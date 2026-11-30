@@ -63,6 +63,16 @@ export type CancellationFeedback =
   | 'too_expensive' | 'unused' | 'missing_features' | 'switched_service'
   | 'too_complex' | 'low_quality' | 'customer_service' | 'other';
 
+/** The stay-instead-of-cancelling discount (backend: App\Services\Billing\RetentionOffer). */
+export interface RetentionOffer {
+  type: 'discount';
+  percent_off: number;
+  months: number;
+  price: number;
+  discounted_price: number;
+  currency: string;
+}
+
 export interface PlanTier {
   id: number;
   name: string;
@@ -4619,6 +4629,46 @@ class ViewsMaxApiService {
         success: false,
         error: `Network error: ${error.message}`
       };
+    }
+  }
+
+  /**
+   * The offer the cancel dialog can make before a paid subscription is cancelled,
+   * or null when there is none for this reason / customer. Shown between the
+   * reason and the final cancel.
+   */
+  async getRetentionOffer(subscriptionId: string, feedback: CancellationFeedback): Promise<ApiResponse<{ offer: RetentionOffer | null; reason: string | null }>> {
+    try {
+      const response = await fetch(`${this.baseUrl}/api/subscriptions/${subscriptionId}/retention-offer?feedback=${encodeURIComponent(feedback)}`, {
+        headers: this.getAuthHeaders(),
+      });
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ message: 'Unknown error' }));
+        return { success: false, error: errorData.message || `Retention offer failed: ${response.status}` };
+      }
+      const result = await response.json();
+      return { success: true, data: result.data };
+    } catch (error) {
+      return { success: false, error: `Network error: ${error.message}` };
+    }
+  }
+
+  /** Take the retention offer: the discount goes on the subscription and nothing is cancelled. */
+  async acceptRetentionOffer(subscriptionId: string, feedback: CancellationFeedback): Promise<ApiResponse<{ offer: RetentionOffer; ends_at: string | null }>> {
+    try {
+      const response = await fetch(`${this.baseUrl}/api/subscriptions/${subscriptionId}/retention-offer/accept`, {
+        method: 'POST',
+        headers: { ...this.getAuthHeaders(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ feedback }),
+      });
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ message: 'Unknown error' }));
+        return { success: false, error: errorData.message || `Accept offer failed: ${response.status}` };
+      }
+      const result = await response.json();
+      return { success: true, data: result.data, message: result.message };
+    } catch (error) {
+      return { success: false, error: `Network error: ${error.message}` };
     }
   }
 

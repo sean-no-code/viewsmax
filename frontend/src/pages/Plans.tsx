@@ -1,11 +1,11 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Check, ArrowRight, CheckCircle2, AlertTriangle, ExternalLink } from "lucide-react";
+import { Check, ArrowRight, CheckCircle2, AlertTriangle, ExternalLink, BadgePercent } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useNavigate } from "react-router-dom";
-import { viewsMaxApi, type PlanTier, type CancellationFeedback } from "@/lib/api-service";
+import { viewsMaxApi, type PlanTier, type CancellationFeedback, type RetentionOffer } from "@/lib/api-service";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -130,6 +130,11 @@ const Plans = () => {
 	const [showCancelDialog, setShowCancelDialog] = useState(false);
 	const [cancelFeedback, setCancelFeedback] = useState<CancellationFeedback | null>(null);
 	const [cancelComment, setCancelComment] = useState("");
+	// The cancel dialog's second step: the stay offer the backend made for the chosen reason.
+	const [cancelStep, setCancelStep] = useState<"reason" | "offer">("reason");
+	const [retentionOffer, setRetentionOffer] = useState<RetentionOffer | null>(null);
+	const [isCheckingOffer, setIsCheckingOffer] = useState(false);
+	const [isAcceptingOffer, setIsAcceptingOffer] = useState(false);
 	// A plan change is a billed action (Stripe prorates immediately), so confirm
 	// before firing. Holds the tier + whether it's an upgrade or downgrade.
 	const [pendingChange, setPendingChange] = useState<{ plan: PlanTier; cta: PlanCta } | null>(null);
@@ -384,11 +389,62 @@ const Plans = () => {
 			toast.error(t("billing.plans.unexpectedError", "An unexpected error occurred. Please try again."));
 		} finally {
 			setIsCancelling(false);
-			setShowCancelDialog(false);
+			closeCancelDialog();
 			setCancelFeedback(null);
 			setCancelComment("");
 		}
 	};
+
+	/** Close the cancel dialog and put it back on its first step. */
+	const closeCancelDialog = () => {
+		setShowCancelDialog(false);
+		setCancelStep("reason");
+		setRetentionOffer(null);
+	};
+
+	// "Yes, Cancel" on the main dialog. A paid subscription is first offered a
+	// discount to stay (the backend decides, by reason and history); no offer,
+	// or no answer, cancels straight away. Cancelling is never blocked on it.
+	const continueCancel = async () => {
+		if (!active?.subscriptionId || !cancelFeedback) return;
+		if (isTrialing) { await handleCancelSubscription(); return; }
+		setIsCheckingOffer(true);
+		let offer: RetentionOffer | null = null;
+		try {
+			const result = await viewsMaxApi.getRetentionOffer(active.subscriptionId, cancelFeedback);
+			offer = result.success ? (result.data?.offer ?? null) : null;
+		} catch (_e) { offer = null; }
+		setIsCheckingOffer(false);
+		if (offer) {
+			setRetentionOffer(offer);
+			setCancelStep("offer");
+		} else {
+			await handleCancelSubscription();
+		}
+	};
+
+	const handleAcceptOffer = async () => {
+		if (!active?.subscriptionId || !cancelFeedback || !retentionOffer) return;
+		setIsAcceptingOffer(true);
+		try {
+			const result = await viewsMaxApi.acceptRetentionOffer(active.subscriptionId, cancelFeedback);
+			if (result.success) {
+				toast.success(t("billing.plans.offerApplied", "{{percent}}% off applied to your next {{months}} invoices. Glad you're staying!", { percent: retentionOffer.percent_off, months: retentionOffer.months }));
+				closeCancelDialog();
+				setCancelFeedback(null);
+				setCancelComment("");
+			} else {
+				toast.error(result.error || t("billing.plans.offerFailed", "Couldn't apply the discount. Please try again."));
+			}
+		} catch (error) {
+			console.error("Accept retention offer error:", error);
+			toast.error(t("billing.plans.unexpectedError", "An unexpected error occurred. Please try again."));
+		} finally {
+			setIsAcceptingOffer(false);
+		}
+	};
+
+	const money = (amount: number) => `$${Number.isInteger(amount) ? amount : amount.toFixed(2)}`;
 
 	// A past-due subscription has no paid time left, so the backend ends it now.
 	const handlePastDueCancel = async () => {
@@ -584,31 +640,60 @@ const Plans = () => {
 																	: <Trans i18nKey="billing.plans.renews" defaults="Renews <0>{{date}}</0>" values={{ date: expiryLabel }} components={[<strong key="date" className="text-foreground" />]} />}
 															</p>
 														)}
-														<AlertDialog open={showCancelDialog} onOpenChange={setShowCancelDialog}>
+														<AlertDialog open={showCancelDialog} onOpenChange={(open) => (open ? setShowCancelDialog(true) : closeCancelDialog())}>
 														<AlertDialogTrigger asChild>
 															<Button variant="ghost" size="sm" className="w-full text-destructive hover:text-destructive hover:bg-destructive/10" disabled={isCancelling}>
 																{isCancelling ? t("billing.plans.cancelling", "Cancelling...") : t("billing.plans.cancelSubscription", "Cancel Subscription")}
 															</Button>
 														</AlertDialogTrigger>
 														<AlertDialogContent>
-															<AlertDialogHeader>
-																<AlertDialogTitle className="flex items-center gap-2">
-																	<AlertTriangle className="w-5 h-5 text-destructive" />
-																	{t("billing.plans.cancelConfirmTitle", "Are you sure you want to cancel?")}
-																</AlertDialogTitle>
-																<AlertDialogDescription>
-																	{isTrialing
-																		? t("billing.plans.trialCancelConfirmBody", "Cancelling ends your free trial now. You'll lose access straight away and you won't be charged. You can subscribe again at any time, but the free trial won't restart.")
-																		: t("billing.plans.cancelConfirmBody", "You'll keep access to {{plan}} until your billing period ends, then move to the Free plan.", { plan: plan.display_name })}
-																</AlertDialogDescription>
-															</AlertDialogHeader>
-															<CancelReasonFields feedback={cancelFeedback} onFeedback={setCancelFeedback} comment={cancelComment} onComment={setCancelComment} disabled={isCancelling} />
-															<AlertDialogFooter>
-																<AlertDialogCancel disabled={isCancelling}>{t("billing.plans.keepSubscription", "Keep Subscription")}</AlertDialogCancel>
-																<AlertDialogAction onClick={handleCancelSubscription} disabled={isCancelling || !cancelFeedback} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-																	{isCancelling ? t("billing.plans.cancelling", "Cancelling...") : t("billing.plans.yesCancel", "Yes, Cancel")}
-																</AlertDialogAction>
-															</AlertDialogFooter>
+															{cancelStep === "offer" && retentionOffer ? (
+																<>
+																	<AlertDialogHeader>
+																		<AlertDialogTitle className="flex items-center gap-2">
+																			<BadgePercent className="w-5 h-5 text-primary" />
+																			{t("billing.plans.offerTitle", "Before you go: {{percent}}% off for {{months}} months", { percent: retentionOffer.percent_off, months: retentionOffer.months })}
+																		</AlertDialogTitle>
+																		<AlertDialogDescription>
+																			{t("billing.plans.offerBody", "Stay on {{plan}} for {{discounted}}/mo instead of {{price}}/mo for your next {{months}} months. The discount is applied automatically and your plan stays exactly as it is.", {
+																				plan: plan.display_name,
+																				discounted: money(retentionOffer.discounted_price),
+																				price: money(retentionOffer.price),
+																				months: retentionOffer.months,
+																			})}
+																		</AlertDialogDescription>
+																	</AlertDialogHeader>
+																	<AlertDialogFooter>
+																		<AlertDialogCancel disabled={isCancelling || isAcceptingOffer} onClick={(e) => { e.preventDefault(); void handleCancelSubscription(); }} className="text-destructive hover:text-destructive">
+																			{isCancelling ? t("billing.plans.cancelling", "Cancelling...") : t("billing.plans.offerDecline", "No thanks, cancel")}
+																		</AlertDialogCancel>
+																		<AlertDialogAction disabled={isCancelling || isAcceptingOffer} onClick={(e) => { e.preventDefault(); void handleAcceptOffer(); }}>
+																			{isAcceptingOffer ? t("billing.plans.offerApplying", "Applying…") : t("billing.plans.offerAccept", "Take {{percent}}% off", { percent: retentionOffer.percent_off })}
+																		</AlertDialogAction>
+																	</AlertDialogFooter>
+																</>
+															) : (
+																<>
+																	<AlertDialogHeader>
+																		<AlertDialogTitle className="flex items-center gap-2">
+																			<AlertTriangle className="w-5 h-5 text-destructive" />
+																			{t("billing.plans.cancelConfirmTitle", "Are you sure you want to cancel?")}
+																		</AlertDialogTitle>
+																		<AlertDialogDescription>
+																			{isTrialing
+																				? t("billing.plans.trialCancelConfirmBody", "Cancelling ends your free trial now. You'll lose access straight away and you won't be charged. You can subscribe again at any time, but the free trial won't restart.")
+																				: t("billing.plans.cancelConfirmBody", "You'll keep access to {{plan}} until your billing period ends, then move to the Free plan.", { plan: plan.display_name })}
+																		</AlertDialogDescription>
+																	</AlertDialogHeader>
+																	<CancelReasonFields feedback={cancelFeedback} onFeedback={setCancelFeedback} comment={cancelComment} onComment={setCancelComment} disabled={isCancelling || isCheckingOffer} />
+																	<AlertDialogFooter>
+																		<AlertDialogCancel disabled={isCancelling || isCheckingOffer}>{t("billing.plans.keepSubscription", "Keep Subscription")}</AlertDialogCancel>
+																		<AlertDialogAction onClick={(e) => { e.preventDefault(); void continueCancel(); }} disabled={isCancelling || isCheckingOffer || !cancelFeedback} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+																			{isCancelling || isCheckingOffer ? t("billing.plans.cancelling", "Cancelling...") : t("billing.plans.yesCancel", "Yes, Cancel")}
+																		</AlertDialogAction>
+																	</AlertDialogFooter>
+																</>
+															)}
 														</AlertDialogContent>
 													</AlertDialog>
 													</>

@@ -3,12 +3,14 @@
 namespace App\Services;
 
 use App\Models\User;
+use Carbon\Carbon;
 use Exception;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Log;
 use Stripe\BillingPortal\Session as BillingPortalSession;
 use Stripe\Checkout\Session as CheckoutSession;
 use Stripe\Customer;
+use Stripe\Exception\InvalidRequestException;
 use Stripe\Invoice;
 use Stripe\InvoicePayment;
 use Stripe\PaymentIntent;
@@ -16,6 +18,7 @@ use Stripe\PaymentMethod;
 use Stripe\Price;
 use Stripe\SetupIntent;
 use Stripe\Stripe;
+use Stripe\StripeClient;
 use Stripe\Subscription;
 use Stripe\Webhook;
 use Stripe\WebhookEndpoint;
@@ -140,11 +143,7 @@ class StripeService
 
         try {
             if ($immediately) {
-                $subscription = Subscription::retrieve($subscriptionId);
-                // Already ended: nothing to stop (Stripe refuses a second cancel).
-                $result = in_array($subscription->status, ['canceled', 'incomplete_expired'], true)
-                    ? $subscription
-                    : $subscription->cancel($details ? ['cancellation_details' => $details] : []);
+                $result = $this->cancelNow($subscriptionId, $details);
             } else {
                 $result = Subscription::update($subscriptionId, array_filter([
                     'cancel_at_period_end' => true,
@@ -166,6 +165,44 @@ class StripeService
             ]);
             throw new Exception('Stripe cancel subscription error: '.$e->getMessage(), 0, $e);
         }
+    }
+
+    /**
+     * End a subscription now. Already ended: nothing to stop (Stripe refuses a
+     * second cancel). Stripe may also refuse because it ended between our read
+     * and our cancel: two cancels at once (a double-submitted form, the app's
+     * cancel racing the portal webhook). Re-read it, and if it is ended now
+     * that is the outcome asked for; any other refusal is rethrown.
+     *
+     * @param  array<string, string>  $details  cancellation_details to record
+     */
+    private function cancelNow(string $subscriptionId, array $details): Subscription
+    {
+        $subscription = Subscription::retrieve($subscriptionId);
+        if ($this->hasEnded($subscription)) {
+            return $subscription;
+        }
+
+        try {
+            return $subscription->cancel($details ? ['cancellation_details' => $details] : []);
+        } catch (InvalidRequestException $e) {
+            $subscription = Subscription::retrieve($subscriptionId);
+            if ($this->hasEnded($subscription)) {
+                Log::info('Stripe cancel subscription: ended by a concurrent cancel', [
+                    'subscription_id' => $subscriptionId,
+                    'status' => $subscription->status,
+                ]);
+
+                return $subscription;
+            }
+
+            throw $e;
+        }
+    }
+
+    private function hasEnded(Subscription $subscription): bool
+    {
+        return in_array($subscription->status, ['canceled', 'incomplete_expired'], true);
     }
 
     /**
@@ -285,7 +322,7 @@ class StripeService
      */
     public static function onePeriodAfter(int $from, string $interval, int $count): int
     {
-        $at = \Carbon\Carbon::createFromTimestamp($from, 'UTC');
+        $at = Carbon::createFromTimestamp($from, 'UTC');
         $count = max(1, $count);
 
         $next = match ($interval) {
@@ -444,7 +481,7 @@ class StripeService
             Log::info('Stripe customer deleted', ['stripe_customer_id' => $customerId]);
 
             return true;
-        } catch (\Stripe\Exception\InvalidRequestException $e) {
+        } catch (InvalidRequestException $e) {
             if ($e->getHttpStatus() === 404) {
                 return true;
             }
@@ -503,6 +540,13 @@ class StripeService
             'success_url' => $successUrl ?? config('services.stripe.success_url').'?session_id={CHECKOUT_SESSION_ID}',
             'cancel_url' => $cancelUrl ?? config('services.stripe.cancel_url'),
             'client_reference_id' => $referralId ?: (string) $user->id,
+            // "I'm purchasing as a business": Stripe asks for the business
+            // name and tax ID and prints them on every invoice. The customer
+            // already exists, so Stripe requires name=auto to write the
+            // business name back; address=auto lets it offer the tax ID types
+            // for the customer's country.
+            'tax_id_collection' => ['enabled' => true],
+            'customer_update' => ['name' => 'auto', 'address' => 'auto'],
             'subscription_data' => [
                 'metadata' => array_filter([
                     'user_id' => (string) $user->id,
@@ -685,7 +729,7 @@ class StripeService
      */
     public function eventDestinations(): array
     {
-        $client = new \Stripe\StripeClient(['api_key' => (string) config('services.stripe.secret')]);
+        $client = new StripeClient(['api_key' => (string) config('services.stripe.secret')]);
         $destinations = [];
 
         foreach ($client->v2->core->eventDestinations->all(['include' => ['webhook_endpoint.url'], 'limit' => 100])->autoPagingIterator() as $destination) {

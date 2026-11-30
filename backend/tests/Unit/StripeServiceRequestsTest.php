@@ -2,7 +2,12 @@
 
 namespace Tests\Unit;
 
+use App\Models\User;
 use App\Services\StripeService;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\Exceptions;
+use Stripe\Exception\InvalidRequestException;
+use Stripe\Exception\UnknownApiErrorException;
 use Tests\Support\FakeStripeClient;
 use Tests\TestCase;
 
@@ -87,7 +92,7 @@ class StripeServiceRequestsTest extends TestCase
 
     public function test_void_open_invoices_reports_a_failure_and_carries_on(): void
     {
-        \Illuminate\Support\Facades\Exceptions::fake();
+        Exceptions::fake();
         $this->stripe
             ->on('GET', '/v1/invoices', $this->invoiceList(['in_1', 'in_2']))
             ->failOn('POST', '/v1/invoices/in_1/void', 400, 'This invoice can no longer be voided.')
@@ -95,20 +100,20 @@ class StripeServiceRequestsTest extends TestCase
 
         $this->assertSame(1, $this->service()->voidOpenInvoices('sub_1'));
 
-        \Illuminate\Support\Facades\Exceptions::assertReported(
-            fn (\Stripe\Exception\InvalidRequestException $e) => str_contains($e->getMessage(), 'can no longer be voided')
+        Exceptions::assertReported(
+            fn (InvalidRequestException $e) => str_contains($e->getMessage(), 'can no longer be voided')
         );
     }
 
     public function test_void_open_invoices_never_throws_when_the_listing_fails(): void
     {
-        \Illuminate\Support\Facades\Exceptions::fake();
+        Exceptions::fake();
         $this->stripe->failOn('GET', '/v1/invoices', 500, 'Stripe is down');
 
         $this->assertSame(0, $this->service()->voidOpenInvoices('sub_1'));
 
-        \Illuminate\Support\Facades\Exceptions::assertReported(
-            fn (\Stripe\Exception\UnknownApiErrorException $e) => str_contains($e->getMessage(), 'Stripe is down')
+        Exceptions::assertReported(
+            fn (UnknownApiErrorException $e) => str_contains($e->getMessage(), 'Stripe is down')
         );
     }
 
@@ -146,7 +151,7 @@ class StripeServiceRequestsTest extends TestCase
 
     public function test_resubscribe_starts_the_same_price_one_period_after_the_payment_on_the_paying_card(): void
     {
-        $paidAt = \Carbon\Carbon::parse('2026-01-31 10:00:00', 'UTC')->getTimestamp();
+        $paidAt = Carbon::parse('2026-01-31 10:00:00', 'UTC')->getTimestamp();
         $this->stripe
             ->on('GET', '/v1/invoices/in_late', $this->invoiceWithPayment('succeeded', 'pm_1'))
             ->on('GET', '/v1/payment_methods/pm_1', ['id' => 'pm_1', 'object' => 'payment_method', 'customer' => 'cus_1'])
@@ -162,7 +167,7 @@ class StripeServiceRequestsTest extends TestCase
         $this->assertSame('none', $params['proration_behavior']);
         $this->assertSame('pm_1', $params['default_payment_method']);
         // Jan 31 + 1 month clamps to Feb 28: Stripe refuses an anchor past one period.
-        $this->assertSame(\Carbon\Carbon::parse('2026-02-28 10:00:00', 'UTC')->getTimestamp(), $params['billing_cycle_anchor']);
+        $this->assertSame(Carbon::parse('2026-02-28 10:00:00', 'UTC')->getTimestamp(), $params['billing_cycle_anchor']);
         $this->assertSame(['user_id' => '7', 'late_payment_invoice' => 'in_late', 'resubscribed_from' => 'sub_old'], $params['metadata']);
         $this->assertArrayNotHasKey('trial_end', $params);
         $this->assertContains('Idempotency-Key: resubscribe_in_late', $request['headers']);
@@ -183,7 +188,7 @@ class StripeServiceRequestsTest extends TestCase
 
     public function test_resubscribe_still_happens_when_the_card_lookup_fails(): void
     {
-        \Illuminate\Support\Facades\Exceptions::fake();
+        Exceptions::fake();
         $this->stripe
             ->failOn('GET', '/v1/invoices/in_late', 500, 'Stripe is down')
             ->on('POST', '/v1/subscriptions', $this->subscription('sub_new'));
@@ -199,19 +204,19 @@ class StripeServiceRequestsTest extends TestCase
             ->on('GET', '/v1/invoices/in_late', $this->invoiceWithPayment('succeeded', null))
             ->failOn('POST', '/v1/subscriptions', 400, 'No such price');
 
-        $this->expectException(\Stripe\Exception\InvalidRequestException::class);
+        $this->expectException(InvalidRequestException::class);
 
         $this->service()->resubscribeAfterLatePayment($this->cancelledSubscription(), 'in_late', 1_794_000_000);
     }
 
     public function test_one_period_after_follows_the_price_interval(): void
     {
-        $from = \Carbon\Carbon::parse('2024-02-29 08:00:00', 'UTC');
+        $from = Carbon::parse('2024-02-29 08:00:00', 'UTC');
 
         $this->assertSame($from->copy()->addDays(3)->getTimestamp(), StripeService::onePeriodAfter($from->getTimestamp(), 'day', 3));
         $this->assertSame($from->copy()->addWeeks(2)->getTimestamp(), StripeService::onePeriodAfter($from->getTimestamp(), 'week', 2));
-        $this->assertSame(\Carbon\Carbon::parse('2024-03-29 08:00:00', 'UTC')->getTimestamp(), StripeService::onePeriodAfter($from->getTimestamp(), 'month', 1));
-        $this->assertSame(\Carbon\Carbon::parse('2025-02-28 08:00:00', 'UTC')->getTimestamp(), StripeService::onePeriodAfter($from->getTimestamp(), 'year', 1));
+        $this->assertSame(Carbon::parse('2024-03-29 08:00:00', 'UTC')->getTimestamp(), StripeService::onePeriodAfter($from->getTimestamp(), 'month', 1));
+        $this->assertSame(Carbon::parse('2025-02-28 08:00:00', 'UTC')->getTimestamp(), StripeService::onePeriodAfter($from->getTimestamp(), 'year', 1));
     }
 
     public function test_list_subscriptions_asks_for_every_status(): void
@@ -258,13 +263,13 @@ class StripeServiceRequestsTest extends TestCase
 
     public function test_keep_card_never_throws(): void
     {
-        \Illuminate\Support\Facades\Exceptions::fake();
+        Exceptions::fake();
         $this->stripe->failOn('GET', '/v1/invoices', 500, 'Stripe is down');
 
         $this->service()->keepCardOfUnpaidInvoices('sub_old');
 
-        \Illuminate\Support\Facades\Exceptions::assertReported(
-            fn (\Stripe\Exception\UnknownApiErrorException $e) => str_contains($e->getMessage(), 'Stripe is down')
+        Exceptions::assertReported(
+            fn (UnknownApiErrorException $e) => str_contains($e->getMessage(), 'Stripe is down')
         );
     }
 
@@ -287,6 +292,36 @@ class StripeServiceRequestsTest extends TestCase
             ->on('DELETE', '/v1/subscriptions/sub_1', $this->subscription('sub_1', ['status' => 'canceled']));
 
         $this->assertSame('canceled', $this->service()->cancelSubscription('sub_1', null, true)['status']);
+    }
+
+    public function test_immediate_cancel_lost_to_a_concurrent_cancel_returns_the_cancelled_subscription(): void
+    {
+        // Two cancels at once (a double-submitted form, or the app's cancel racing
+        // the portal webhook): both read the subscription live, the other cancels
+        // first, Stripe refuses ours. Re-reading shows it cancelled: that is the
+        // outcome we wanted, not an error.
+        $this->stripe
+            ->on('GET', '/v1/subscriptions/sub_1', $this->subscription('sub_1'))
+            ->failOn('DELETE', '/v1/subscriptions/sub_1', 400, 'A canceled subscription can only update its cancellation_details.')
+            ->on('GET', '/v1/subscriptions/sub_1', $this->subscription('sub_1', ['status' => 'canceled']));
+
+        $result = $this->service()->cancelSubscription('sub_1', 'Too expensive', true, 'too_expensive');
+
+        $this->assertSame('canceled', $result['status']);
+        $this->assertCount(2, $this->stripe->requestsTo('GET', '/v1/subscriptions/sub_1'));
+    }
+
+    public function test_immediate_cancel_refused_for_another_reason_still_throws(): void
+    {
+        $this->stripe
+            ->on('GET', '/v1/subscriptions/sub_1', $this->subscription('sub_1'))
+            ->failOn('DELETE', '/v1/subscriptions/sub_1', 400, 'Invalid cancellation_details[feedback].')
+            ->on('GET', '/v1/subscriptions/sub_1', $this->subscription('sub_1'));
+
+        $this->expectException(\Exception::class);
+        $this->expectExceptionMessage('Invalid cancellation_details[feedback].');
+
+        $this->service()->cancelSubscription('sub_1', null, true, 'too_expensive');
     }
 
     // --- The invoice behind a payment intent ----------------------------------
@@ -338,8 +373,35 @@ class StripeServiceRequestsTest extends TestCase
             $this->service()->cancelSubscription('sub_gone', null, true);
             $this->fail('Expected an exception');
         } catch (\Exception $e) {
-            $this->assertInstanceOf(\Stripe\Exception\InvalidRequestException::class, $e->getPrevious());
+            $this->assertInstanceOf(InvalidRequestException::class, $e->getPrevious());
             $this->assertSame(404, $e->getPrevious()->getHttpStatus());
         }
+    }
+
+    // --- Checkout: let businesses give their tax ID -------------------------
+
+    /**
+     * Stripe's "I'm purchasing as a business" checkbox (business name + tax
+     * ID on the invoice) is tax_id_collection. With an existing customer
+     * Stripe insists on customer_update[name]=auto so the business name can
+     * be written back; address goes with it so Stripe can pick the tax ID
+     * types for the customer's country.
+     */
+    public function test_checkout_session_lets_a_business_enter_its_tax_id(): void
+    {
+        $this->stripe
+            ->on('GET', '/v1/customers/cus_1', ['id' => 'cus_1', 'object' => 'customer'])
+            ->on('POST', '/v1/checkout/sessions', ['id' => 'cs_1', 'object' => 'checkout.session', 'url' => 'https://checkout.stripe.com/c/cs_1']);
+
+        $user = new User(['email' => 'biz@example.com', 'stripe_customer_id' => 'cus_1']);
+        $user->id = 7;
+
+        $this->service()->createCheckoutSession($user, 'price_1');
+
+        $params = $this->stripe->requestsTo('POST', '/v1/checkout/sessions')[0]['params'];
+        // Stripe's SDK encodes booleans as strings on the wire.
+        $this->assertSame(['enabled' => 'true'], $params['tax_id_collection']);
+        $this->assertSame(['name' => 'auto', 'address' => 'auto'], $params['customer_update']);
+        $this->assertSame('cus_1', $params['customer']);
     }
 }

@@ -26,6 +26,17 @@ class UserEvent extends Model
     /** metadata: feedback (Stripe's enum or null), comment, plan, stripe_subscription_id. */
     public const SUBSCRIPTION_CANCELLED = 'subscription.cancelled';
 
+    /**
+     * The cancel dialog showed the stay-instead-of-cancelling discount
+     * (App\Services\Billing\RetentionOffer). Shown with no `accepted` after it
+     * means they cancelled anyway or closed the dialog. metadata: feedback,
+     * plan, stripe_subscription_id.
+     */
+    public const RETENTION_OFFER_SHOWN = 'retention_offer.shown';
+
+    /** metadata: feedback, plan, stripe_subscription_id, percent_off, months, ends_at. */
+    public const RETENTION_OFFER_ACCEPTED = 'retention_offer.accepted';
+
     protected $fillable = ['user_id', 'event_name', 'metadata', 'created_at'];
 
     protected static function booted(): void

@@ -397,6 +397,23 @@ class McpOAuthTest extends TestCase
         $this->get('/.well-known/openai-apps-challenge')->assertNotFound();
     }
 
+    public function test_google_connected_apps_verification_lists_the_configured_tokens(): void
+    {
+        config(['services.google.connected_apps_verification_tokens' => 'g-token-one, g-token-two']);
+
+        $this->get('/.well-known/google-connected-apps')
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/json')
+            ->assertExactJson(['verification_tokens' => ['g-token-one', 'g-token-two']]);
+    }
+
+    public function test_google_connected_apps_verification_is_absent_until_configured(): void
+    {
+        config(['services.google.connected_apps_verification_tokens' => null]);
+
+        $this->get('/.well-known/google-connected-apps')->assertNotFound();
+    }
+
     public function test_oauth_token_without_the_mcp_scope_is_rejected(): void
     {
         $user = User::factory()->create();

@@ -12,6 +12,8 @@ const api = vi.hoisted(() => ({
   getCurrentPlan: vi.fn(),
   getBillingStatus: vi.fn(),
   cancelSubscription: vi.fn(),
+  getRetentionOffer: vi.fn(),
+  acceptRetentionOffer: vi.fn(),
   createBillingPortalSession: vi.fn(),
   changePlan: vi.fn(),
 }));
@@ -102,6 +104,85 @@ describe("Plans billing recovery", () => {
 
     await waitFor(() => expect(api.cancelSubscription).toHaveBeenCalledWith("sub_t", "too_expensive", ""));
     await waitFor(() => expect(authState.refreshUser).toHaveBeenCalled());
+    // Nothing has been paid on a trial, so no stay offer is looked up.
+    expect(api.getRetentionOffer).not.toHaveBeenCalled();
+  });
+
+  // --- The stay offer in the cancel dialog (paid subscriptions only) --------
+
+  const creatorPlan = { id: 1, name: "creator", display_name: "Creator", price: "39", currency: "USD", billing_cycle: "monthly", is_active: true, stripe_price_id: "price_creator", max_channels: 5, max_posts_per_month: 100 };
+  const offer = { type: "discount", percent_off: 35, months: 3, price: 39, discounted_price: 25.35, currency: "USD" };
+
+  const payingCustomer = () => {
+    api.getPlans.mockResolvedValue({ success: true, data: [creatorPlan] });
+    api.getCurrentPlan.mockResolvedValue({
+      success: true,
+      data: { plan: creatorPlan, pivot: { stripe_subscription_id: "sub_a", status: "active", stripe_price_id: "price_creator", expires_at: "2030-01-15T12:00:00Z", cancelled_at: null } },
+    });
+    api.getBillingStatus.mockResolvedValue({ success: true, data: { has_subscription: true, status: "active", has_billing_account: true } });
+    api.cancelSubscription.mockResolvedValue({ success: true, data: { message: "ok" } });
+  };
+
+  const startCancelling = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(await screen.findByRole("button", { name: "Cancel Subscription" }));
+    await user.click(screen.getByRole("radio", { name: "It's too expensive" }));
+    await user.click(screen.getByRole("button", { name: "Yes, Cancel" }));
+  };
+
+  it("offers a paying customer the discount and keeps the subscription when they take it", async () => {
+    payingCustomer();
+    api.getRetentionOffer.mockResolvedValue({ success: true, data: { offer, reason: null } });
+    api.acceptRetentionOffer.mockResolvedValue({ success: true, data: { offer, ends_at: "2027-03-01T00:00:00Z" }, message: "ok" });
+    const user = userEvent.setup();
+    renderPlans();
+
+    await startCancelling(user);
+
+    await waitFor(() => expect(api.getRetentionOffer).toHaveBeenCalledWith("sub_a", "too_expensive"));
+    expect(await screen.findByText("Before you go: 35% off for 3 months")).toBeInTheDocument();
+    expect(screen.getByText(/\$25\.35\/mo instead of \$39\/mo/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Take 35% off" }));
+
+    await waitFor(() => expect(api.acceptRetentionOffer).toHaveBeenCalledWith("sub_a", "too_expensive"));
+    expect(api.cancelSubscription).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByText("Before you go: 35% off for 3 months")).toBeNull());
+  });
+
+  it("cancels anyway when the offer is declined", async () => {
+    payingCustomer();
+    api.getRetentionOffer.mockResolvedValue({ success: true, data: { offer, reason: null } });
+    const user = userEvent.setup();
+    renderPlans();
+
+    await startCancelling(user);
+    await user.click(await screen.findByRole("button", { name: "No thanks, cancel" }));
+
+    await waitFor(() => expect(api.cancelSubscription).toHaveBeenCalledWith("sub_a", "too_expensive", ""));
+    expect(api.acceptRetentionOffer).not.toHaveBeenCalled();
+  });
+
+  it("cancels straight away when there is no offer, and when the offer lookup fails", async () => {
+    payingCustomer();
+    api.getRetentionOffer.mockResolvedValueOnce({ success: true, data: { offer: null, reason: "reason_not_eligible" } });
+    const user = userEvent.setup();
+    renderPlans();
+
+    await startCancelling(user);
+
+    await waitFor(() => expect(api.cancelSubscription).toHaveBeenCalledWith("sub_a", "too_expensive", ""));
+    expect(screen.queryByText(/Before you go/)).toBeNull();
+  });
+
+  it("never blocks cancelling on a failed offer lookup", async () => {
+    payingCustomer();
+    api.getRetentionOffer.mockRejectedValue(new Error("network"));
+    const user = userEvent.setup();
+    renderPlans();
+
+    await startCancelling(user);
+
+    await waitFor(() => expect(api.cancelSubscription).toHaveBeenCalledWith("sub_a", "too_expensive", ""));
   });
 
   it("shows no billing link without a Stripe customer", async () => {

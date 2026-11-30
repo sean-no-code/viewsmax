@@ -32,6 +32,16 @@ Route::get('/.well-known/openai-apps-challenge', function () {
     return response((string) $token, 200, ['Content-Type' => 'text/plain']);
 });
 
+// Google Connected Apps domain verification: their console fetches this JSON
+// and looks for the token it issued among verification_tokens.
+Route::get('/.well-known/google-connected-apps', function () {
+    $tokens = array_values(array_filter(array_map('trim', explode(',', (string) config('services.google.connected_apps_verification_tokens')))));
+
+    abort_if($tokens === [], 404);
+
+    return response()->json(['verification_tokens' => $tokens]);
+});
+
 // This app is otherwise API-only (the SPA does its own token-based login),
 // but Passport's OAuth authorize/consent screen needs a real browser session
 // (the 'web' guard) — this is the one place a session-based login is needed,

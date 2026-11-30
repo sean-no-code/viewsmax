@@ -187,6 +187,12 @@ return [
         'client_id' => env('GOOGLE_CLIENT_ID'),
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),
         'redirect_uri' => env('GOOGLE_REDIRECT_URI'),
+
+        // Google Connected Apps domain verification: the console hands out a
+        // token that /.well-known/google-connected-apps must publish. Paste it
+        // here (comma-separate several to verify more than one app); the route
+        // 404s while this is empty.
+        'connected_apps_verification_tokens' => env('GOOGLE_CONNECTED_APPS_VERIFICATION_TOKENS'),
     ],
 
     'replicates' => [

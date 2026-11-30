@@ -66,7 +66,14 @@ Tests use in-memory SQLite (see `phpunit.xml`) — no external DB needed.
   (`promo_expires_at = now`), so `UserAccess::denial` refuses from then on and subscribing again charges straight
   away. Called by the cancel endpoint (which ends it on Stripe now), by `customer.subscription.updated` with
   `cancel_at_period_end` on a trial (a portal cancel; the handler ends it on Stripe) and by
-  `customer.subscription.deleted`; a new path that cancels a subscription must call it for a `trialing` row. Customer emails (invoice per paid cycle with Stripe's PDF attached, cancel confirmation, payment failed — once per invoice via
+  `customer.subscription.deleted`; a new path that cancels a subscription must call it for a `trialing` row.
+  Before a paid (`active`, not yet cancelled) subscription is cancelled from the app, the cancel dialog offers a
+  discount to stay (`App\Services\Billing\RetentionOffer`: 35% off the next 3 invoices, for the reasons
+  too_expensive / unused / switched_service / other, once per user ever via `users.retention_offer_accepted_at`;
+  `RetentionCoupon` creates the Stripe coupon `retention-35-off-3-months` on first use and refuses an already
+  discounted subscription; `RetentionOfferController`, `GET/POST /subscriptions/{id}/retention-offer[/accept]`).
+  Changing the terms means a new coupon id (Stripe coupons are immutable). Events `retention_offer.shown` /
+  `.accepted` measure it; `storage/logs/retention.log` has every offer made, withheld (with why) or applied. Customer emails (invoice per paid cycle with Stripe's PDF attached, cancel confirmation, payment failed — once per invoice via
   `user_plans.payment_failed_notified_invoice_id`) go through
   `App\Services\Billing\BillingEmails` (`config/billing.php` switches; never throw) and log to
   `storage/logs/billing-YYYY-MM-DD.log` (`BillingLog`, `BILLING_LOG_ENABLED`). Every Stripe webhook writes two

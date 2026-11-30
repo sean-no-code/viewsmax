@@ -292,6 +292,24 @@ return [
             'permission' => 0777,
         ],
 
+        // The stay-instead-of-cancelling discount (RetentionOfferController):
+        // one line per offer shown or withheld (with why), accepted or failed,
+        // in storage/logs/retention.log. Kept like billing: "did they take the
+        // offer?" comes up when the discounted invoices stop.
+        'retention' => [
+            'driver' => 'stack',
+            'channels' => ['retention_file', 'sentry'],
+            'ignore_exceptions' => false,
+        ],
+        'retention_file' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/retention.log'),
+            'level' => 'debug',
+            'days' => 90,
+            'replace_placeholders' => true,
+            'permission' => 0777,
+        ],
+
         // Queue heartbeat (config/monitoring.php, queue:heartbeat +
         // App\Jobs\QueueHeartbeatJob): one line per dispatch, per processed
         // heartbeat (with its lag) and per stuck/recovered email,

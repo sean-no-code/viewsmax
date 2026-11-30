@@ -6,6 +6,6 @@
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
   ],
   "theme_color": "#FF1F3D",
-  "background_color": "#FF1F3D",
+  "background_color": "#FF0000",
   "display": "standalone"
 }

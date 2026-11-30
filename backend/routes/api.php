@@ -31,6 +31,7 @@ use App\Http\Controllers\TitleController;
 use App\Http\Controllers\TitleScoreController;
 use App\Http\Controllers\TrackingEventController;
 use App\Http\Controllers\TrackingLinkController;
+use App\Http\Controllers\RetentionOfferController;
 use App\Http\Controllers\UserPlanController;
 use App\Http\Controllers\VideoController;
 use App\Http\Controllers\ViralTitleController;
@@ -307,6 +308,9 @@ Route::middleware(['api.auth', 'api.audit', 'access.active'])->group(function ()
     // Subscription management routes (authenticated users)
     Route::prefix('subscriptions')->group(function () {
         Route::post('/{subscriptionId}/cancel', [UserPlanController::class, 'cancelSubscriptionViaStripe']);
+        // The stay-instead-of-cancelling discount the cancel dialog offers.
+        Route::get('/{subscriptionId}/retention-offer', [RetentionOfferController::class, 'show']);
+        Route::post('/{subscriptionId}/retention-offer/accept', [RetentionOfferController::class, 'accept']);
     });
 
     // YouTube OAuth routes (authenticated users)
