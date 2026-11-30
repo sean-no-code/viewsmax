@@ -72,6 +72,23 @@ class RetentionCouponTest extends TestCase
         $this->assertCount(1, $this->stripe->requestsTo('POST', '/v1/subscriptions/sub_1'));
     }
 
+    public function test_uses_the_coupon_named_in_config_as_it_is(): void
+    {
+        // A coupon made in the Stripe dashboard (STRIPE_RETENTION_COUPON_ID):
+        // applied by that id, never created or altered here.
+        config(['services.stripe.retention_coupon_id' => 'SAVE35']);
+        $this->stripe
+            ->on('GET', '/v1/subscriptions/sub_1', $this->subscription())
+            ->on('GET', '/v1/coupons/SAVE35', ['id' => 'SAVE35', 'object' => 'coupon'])
+            ->on('POST', '/v1/subscriptions/sub_1', $this->subscription([$this->discount()]));
+
+        (new RetentionCoupon)->apply('sub_1');
+
+        $this->assertCount(0, $this->stripe->requestsTo('POST', '/v1/coupons'));
+        $update = $this->stripe->requestsTo('POST', '/v1/subscriptions/sub_1')[0]['params'];
+        $this->assertSame([['coupon' => 'SAVE35']], $update['discounts']);
+    }
+
     public function test_refuses_a_subscription_that_already_has_a_discount(): void
     {
         $this->stripe->on('GET', '/v1/subscriptions/sub_1', $this->subscription([$this->discount()]));

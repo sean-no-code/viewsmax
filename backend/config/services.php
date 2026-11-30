@@ -309,6 +309,11 @@ return [
         'portal_return_url' => env('STRIPE_PORTAL_RETURN_URL'),
         // Fallback recurring price (the Starter tier) when checkout is started without a price_id.
         'trial_price_id' => env('STRIPE_TRIAL_PRICE_ID'),
+        // The coupon the cancel dialog's retention offer puts on a subscription
+        // (RetentionOffer). Set it to a coupon made in the dashboard; left empty,
+        // RetentionCoupon creates one with RetentionOffer's terms on first use.
+        // Stripe coupons are immutable, so new terms mean a NEW coupon here.
+        'retention_coupon_id' => env('STRIPE_RETENTION_COUPON_ID'),
         // The recurring Stripe price behind each paid tier on sale, keyed by plans.name.
         // A retired tier (pro, creator_*) is not listed: its row keeps the price id
         // it was sold at, which is what renewals and the price sync go by.

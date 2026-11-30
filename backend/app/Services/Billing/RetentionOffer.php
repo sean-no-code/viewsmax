@@ -24,11 +24,23 @@ final class RetentionOffer
     public const MONTHS = 3;
 
     /**
-     * The Stripe coupon behind the offer, created on first use. Stripe coupons
-     * are immutable, so a change to the terms above needs a NEW id here (the
-     * old coupon stays on the subscriptions that already took it).
+     * The Stripe coupon behind the offer when STRIPE_RETENTION_COUPON_ID is not
+     * set: created on first use with the terms above. Stripe coupons are
+     * immutable, so a change to the terms needs a NEW id (the old coupon stays
+     * on the subscriptions that already took it).
      */
     public const COUPON_ID = 'retention-35-off-3-months';
+
+    /**
+     * The coupon id to apply: STRIPE_RETENTION_COUPON_ID (a coupon made in the
+     * dashboard, used as it is), else COUPON_ID. The terms shown to the customer
+     * (PERCENT_OFF, MONTHS) are not read from Stripe, so a dashboard coupon must
+     * match them.
+     */
+    public static function couponId(): string
+    {
+        return (string) (config('services.stripe.retention_coupon_id') ?: self::COUPON_ID);
+    }
 
     /** Cancellation feedback values (StripeService::CANCELLATION_FEEDBACK) the offer is shown for. */
     public const ELIGIBLE_FEEDBACK = ['too_expensive', 'unused', 'switched_service', 'other'];

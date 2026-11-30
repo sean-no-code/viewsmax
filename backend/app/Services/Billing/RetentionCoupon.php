@@ -12,8 +12,9 @@ use Stripe\Subscription;
 
 /**
  * Puts the RetentionOffer discount on a Stripe subscription. The coupon is
- * created the first time it is needed (same id in test and live mode), so
- * nothing has to be set up in the dashboard.
+ * RetentionOffer::couponId(): one made in the dashboard
+ * (STRIPE_RETENTION_COUPON_ID), or else created the first time it is needed
+ * (same id in test and live mode), so nothing has to be set up in the dashboard.
  */
 class RetentionCoupon
 {
@@ -42,7 +43,7 @@ class RetentionCoupon
         $this->ensureCouponExists();
 
         $updated = Subscription::update($subscriptionId, [
-            'discounts' => [['coupon' => RetentionOffer::COUPON_ID]],
+            'discounts' => [['coupon' => RetentionOffer::couponId()]],
             'expand' => ['discounts'],
         ]);
 
@@ -55,7 +56,7 @@ class RetentionCoupon
     private function ensureCouponExists(): void
     {
         try {
-            Coupon::retrieve(RetentionOffer::COUPON_ID);
+            Coupon::retrieve(RetentionOffer::couponId());
 
             return;
         } catch (InvalidRequestException $e) {
@@ -66,7 +67,7 @@ class RetentionCoupon
 
         try {
             Coupon::create([
-                'id' => RetentionOffer::COUPON_ID,
+                'id' => RetentionOffer::couponId(),
                 'name' => sprintf('%d%% off for %d months (stayed instead of cancelling)', RetentionOffer::PERCENT_OFF, RetentionOffer::MONTHS),
                 'percent_off' => RetentionOffer::PERCENT_OFF,
                 'duration' => 'repeating',

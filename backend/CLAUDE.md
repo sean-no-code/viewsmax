@@ -70,7 +70,8 @@ Tests use in-memory SQLite (see `phpunit.xml`) — no external DB needed.
   Before a paid (`active`, not yet cancelled) subscription is cancelled from the app, the cancel dialog offers a
   discount to stay (`App\Services\Billing\RetentionOffer`: 35% off the next 3 invoices, for the reasons
   too_expensive / unused / switched_service / other, once per user ever via `users.retention_offer_accepted_at`;
-  `RetentionCoupon` creates the Stripe coupon `retention-35-off-3-months` on first use and refuses an already
+  `RetentionCoupon` applies `STRIPE_RETENTION_COUPON_ID` (a dashboard coupon, used as is; its terms must match
+  `RetentionOffer::PERCENT_OFF`/`MONTHS`) or, when unset, creates `retention-35-off-3-months` on first use; it refuses an already
   discounted subscription; `RetentionOfferController`, `GET/POST /subscriptions/{id}/retention-offer[/accept]`).
   Changing the terms means a new coupon id (Stripe coupons are immutable). Events `retention_offer.shown` /
   `.accepted` measure it; `storage/logs/retention.log` has every offer made, withheld (with why) or applied. Customer emails (invoice per paid cycle with Stripe's PDF attached, cancel confirmation, payment failed — once per invoice via
