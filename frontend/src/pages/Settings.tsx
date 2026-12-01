@@ -21,7 +21,8 @@ import { useAuth } from "@/hooks/useAuth";
 import ConnectAccounts from "@/components/ConnectAccounts";
 import AiAssistantAccess from "@/components/AiAssistantAccess";
 import AiActivityLog from "@/components/AiActivityLog";
-import { isAgencyMember } from "@/lib/access";
+import { isAgencyAdmin, isAgencyMember } from "@/lib/access";
+import AgencyReportSettings from "@/components/agency/AgencyReportSettings";
 
 interface BackendChannel {
   id: number;
@@ -273,6 +274,8 @@ const Settings = () => {
         </CardContent>
       </Card>
 
+
+      {isAgencyAdmin(user) && <AgencyReportSettings />}
 
       {!agencyMember && <AiAssistantAccess />}
 

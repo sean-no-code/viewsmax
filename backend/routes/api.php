@@ -487,6 +487,17 @@ Route::middleware(['api.auth', 'agency.actor', 'api.audit', 'access.active'])->g
         Route::patch('/members/{id}', [\App\Http\Controllers\Agency\AgencyMemberController::class, 'update'])->whereNumber('id');
         Route::delete('/members/{id}', [\App\Http\Controllers\Agency\AgencyMemberController::class, 'destroy'])->whereNumber('id');
         Route::post('/members/{id}/resend-invite', [\App\Http\Controllers\Agency\AgencyMemberController::class, 'resend'])->whereNumber('id')->middleware('throttle:auth-mail');
+
+        // Report branding and scheduled PDF reports (Settings).
+        Route::get('/branding', [\App\Http\Controllers\Agency\AgencyReportController::class, 'branding']);
+        Route::post('/branding', [\App\Http\Controllers\Agency\AgencyReportController::class, 'saveBranding']);
+        Route::delete('/branding/logo', [\App\Http\Controllers\Agency\AgencyReportController::class, 'deleteLogoAction']);
+        Route::get('/report-schedules', [\App\Http\Controllers\Agency\AgencyReportController::class, 'index']);
+        Route::post('/report-schedules', [\App\Http\Controllers\Agency\AgencyReportController::class, 'store']);
+        Route::patch('/report-schedules/{id}', [\App\Http\Controllers\Agency\AgencyReportController::class, 'update'])->whereNumber('id');
+        Route::delete('/report-schedules/{id}', [\App\Http\Controllers\Agency\AgencyReportController::class, 'destroy'])->whereNumber('id');
+        Route::post('/report-schedules/{id}/send', [\App\Http\Controllers\Agency\AgencyReportController::class, 'send'])->whereNumber('id')->middleware('throttle:10,1');
+        Route::get('/reports/preview', [\App\Http\Controllers\Agency\AgencyReportController::class, 'preview'])->middleware('throttle:20,1');
     });
 
     // Multi-platform Posts (compose + schedule)

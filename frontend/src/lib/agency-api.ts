@@ -69,6 +69,32 @@ export interface MemberInput {
   brand_ids?: number[];
 }
 
+export interface AgencyBranding {
+  agency_name: string | null;
+  accent_color: string;
+  logo_url: string | null;
+}
+
+/** profile = Profile Performance, posts = Post Performance, revenue = Revenue Growth, youtube = Channel Analytics. */
+export type ReportKey = "profile" | "posts" | "revenue" | "youtube";
+export const REPORT_KEYS: ReportKey[] = ["profile", "posts", "revenue", "youtube"];
+
+export interface ReportSchedule {
+  id: number;
+  brand: AgencyBrand | null;
+  frequency: "weekly" | "monthly";
+  recipients: string[];
+  reports: ReportKey[];
+  last_sent_at: string | null;
+}
+
+export interface ReportScheduleInput {
+  brand_id: number | null;
+  frequency: "weekly" | "monthly";
+  recipients: string[];
+  reports: ReportKey[];
+}
+
 export interface Assignee {
   id: number;
   name: string;
@@ -95,6 +121,40 @@ export const agencyApi = {
       method: "POST",
       body: { decision, body: body || undefined, ...(assignedToUserId !== undefined ? { assigned_to_user_id: assignedToUserId } : {}) },
     }, (json) => json as unknown as Post);
+  },
+
+  // ── Reports ──
+  branding() {
+    return call<AgencyBranding>("/api/agency/branding");
+  },
+  saveBranding(input: { agency_name?: string; accent_color?: string; logo?: File | null }) {
+    const form = new FormData();
+    if (input.agency_name !== undefined) form.append("agency_name", input.agency_name);
+    if (input.accent_color) form.append("accent_color", input.accent_color);
+    if (input.logo) form.append("logo", input.logo);
+    return call<AgencyBranding>("/api/agency/branding", { method: "POST", body: form });
+  },
+  deleteLogo() {
+    return call<AgencyBranding>("/api/agency/branding/logo", { method: "DELETE" });
+  },
+  reportSchedules() {
+    return call<ReportSchedule[]>("/api/agency/report-schedules");
+  },
+  saveReportSchedule(id: number | null, input: ReportScheduleInput) {
+    return id
+      ? call<ReportSchedule>(`/api/agency/report-schedules/${id}`, { method: "PATCH", body: input })
+      : call<ReportSchedule>("/api/agency/report-schedules", { method: "POST", body: input });
+  },
+  deleteReportSchedule(id: number) {
+    return call<null>(`/api/agency/report-schedules/${id}`, { method: "DELETE" });
+  },
+  sendReportNow(id: number) {
+    return call<null>(`/api/agency/report-schedules/${id}/send`, { method: "POST" });
+  },
+  /** The PDF as a blob URL (revoke it when done). */
+  async previewReport(input: { brand_id?: number | null; reports?: ReportKey[] }): Promise<AgencyResult<string>> {
+    const { ok, status, blob } = await viewsMaxApi.requestBlob("/api/agency/reports/preview", { brand_id: input.brand_id ?? undefined, reports: input.reports });
+    return ok && blob ? { success: true, data: URL.createObjectURL(blob) } : { success: false, error: `Couldn't build the preview (${status})` };
   },
 
   // ── Members ──

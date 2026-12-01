@@ -67,6 +67,12 @@ final class BrandScope
         return $scope;
     }
 
+    /** Make $scope the scope of $request (reports run page endpoints in a job). */
+    public static function bind(Request $request, self $scope): void
+    {
+        $request->attributes->set(self::ATTRIBUTE, $scope);
+    }
+
     /** For jobs and commands: one brand of this owner, or all of them (null). */
     public static function forBrand(User $owner, ?int $brandId): self
     {

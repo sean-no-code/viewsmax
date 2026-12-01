@@ -49,6 +49,12 @@ return Application::configure(basePath: dirname(__DIR__))
             ->withoutOverlapping(30)
             ->onFailure(fn () => \Illuminate\Support\Facades\Log::error('subscriptions:process-expired scheduled run failed'));
 
+        // Scheduled agency PDF reports (weekly on a new week, monthly on a new month).
+        $schedule->command('agency:send-reports')
+            ->dailyAt('06:30')
+            ->withoutOverlapping(30)
+            ->onFailure(fn () => \Illuminate\Support\Facades\Log::error('agency:send-reports scheduled run failed'));
+
         // The Stripe endpoint must stay subscribed to every event the webhook
         // handles; an error-level billing log line (Sentry) when it isn't. Only
         // production has a registered endpoint (local uses `stripe listen`).

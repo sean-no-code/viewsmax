@@ -124,10 +124,10 @@ final class AgencyAccess
         return self::isLive($user) ? AgencyMember::ROLE_ADMIN : null;
     }
 
-    /** What the agency is called in emails and on the review page. */
+    /** What the agency is called in emails, reports and on the review page. */
     public static function displayName(User $owner): string
     {
-        return $owner->name ?: 'Your agency';
+        return $owner->agencyBranding?->agency_name ?: ($owner->name ?: 'Your agency');
     }
 
     /** The workspace this user works in: their agency's owner, or themselves. */

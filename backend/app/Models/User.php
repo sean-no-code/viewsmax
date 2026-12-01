@@ -431,6 +431,12 @@ class User extends Authenticatable implements Wallet
         return $this->hasOne(AgencyMember::class);
     }
 
+    /** How this agency owner signs reports and emails (Settings → Report branding). */
+    public function agencyBranding(): HasOne
+    {
+        return $this->hasOne(AgencyBranding::class);
+    }
+
     /** The people this agency owner has added to their workspace. */
     public function agencyMembers(): HasMany
     {

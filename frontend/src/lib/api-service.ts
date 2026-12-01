@@ -1624,6 +1624,23 @@ class ViewsMaxApiService {
     this.authSession = session;
   }
 
+  /** An authenticated GET that returns a file (e.g. a PDF preview). Never throws. */
+  public async requestBlob(path: string, query: Record<string, string | number | (string | number)[] | null | undefined> = {}): Promise<{ ok: boolean; status: number; blob: Blob | null }> {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(query)) {
+      if (value === null || value === undefined || value === "") continue;
+      if (Array.isArray(value)) value.forEach((v) => params.append(`${key}[]`, String(v)));
+      else params.append(key, String(value));
+    }
+    const qs = params.toString();
+    try {
+      const response = await fetch(`${this.baseUrl}${path}${qs ? `?${qs}` : ""}`, { headers: this.getAuthHeaders() });
+      return { ok: response.ok, status: response.status, blob: response.ok ? await response.blob() : null };
+    } catch {
+      return { ok: false, status: 0, blob: null };
+    }
+  }
+
   /**
    * One authenticated JSON call, for feature modules that keep their endpoints
    * out of this file (src/lib/agency-api.ts). Never throws: a network failure
