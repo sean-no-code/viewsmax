@@ -190,6 +190,31 @@ Tests use in-memory SQLite (see `phpunit.xml`) — no external DB needed.
   `AnalyticsAccess::backfill($user)` instead of an observer. In tests, `$this->analyticsUser()` /
   `$this->planNamed('starter')` (`tests/TestCase.php`) give a user with or without analytics.
 
+- **Agency workspaces.** The workspace is the owner's user: the customer whose live plan (active/trialing) is
+  `agency` (`App\Support\AgencyAccess::isLive`, read live, so a cancel runs to period end and members lose access
+  when it lapses). The owner holds the `agency_admin` role while live (`AgencyAccess::sync`, called by every
+  `user_plans` writer — pinned by `AgencyAccessSyncTest` — and reconciled daily in `subscriptions:process-expired`).
+  Members are their own users in `agency_members` (`owner_user_id`, `user_id`, one `role`: `agency_admin` |
+  `agency_staff` | `client`, `accepted_at`) with brands in `agency_member_brands`; invited by email with a
+  set-password link (reset token, 7 days while pending; `AgencyInvites`). `App\Http\Middleware\AgencyActor` runs a
+  member's data routes (`MEMBER_PATTERNS`) **as the owner** (`Auth::setUser`), keeps the member as
+  `AgencyContext::actor()`, runs self routes (profile, settings, `api/agency/*`) as the member, limits connecting
+  accounts and brand changes to admins (`ADMIN_ONLY`) and 403s everything else (billing, keys, outliers, AI). So a
+  new owner-scoped endpoint needs adding to `MEMBER_PATTERNS` for members to reach it, and anything that records
+  *who* did something uses `AgencyContext::actor()`, not `Auth::user()`. `UserAccess::denial` and the profile payload
+  delegate a member's entitlements to the owner. MCP refuses member tokens. `App\Support\BrandScope` is the second
+  layer: `X-Brand-Id` narrows to one brand (owner/admins: optional, 404 if not theirs; staff/clients: one of their
+  assigned brands, 403 otherwise, all of theirs without the header). A brand means its accounts (both stores), so
+  list endpoints filter by account ids (`applyToPosts` also matches `posts.brand_id`); offers and media carry a
+  `brand_id` stamped from the current brand. A new list endpoint over owner data must apply the scope. Posts add
+  `review` / `approved` statuses (never published by `posts:publish-due`, never a trial slot; staff/clients may only
+  leave a post draft/review), `assigned_to_user_id` and `post_review_comments` (not `post_comments`, which are
+  published to platforms). Clients can also review through a per-brand no-login link (`BrandReviewLink`, token =
+  HMAC of the row; public `api/review/{token}`); approving never schedules. Scheduled PDF reports
+  (`agency:send-reports`, dompdf) run the analytics pages' own endpoints inside `ReportContext`. Everything logs to
+  `storage/logs/agency-YYYY-MM-DD.log`. Tests: `tests/Feature/Agency/AgencyTestHelpers` (`agencyOwner()`,
+  `agencyMember()`, `as()`).
+
 ## Conventions
 
 - API responses use a `{ success, message, data }` shape (see existing controllers).
