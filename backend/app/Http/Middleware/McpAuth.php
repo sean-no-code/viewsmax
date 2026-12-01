@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Http\Controllers\Oauth\McpOAuthMetadataController;
 use App\Models\User;
+use App\Support\AgencyAccess;
 use Closure;
 use Illuminate\Http\Request as LaravelRequest;
 use Illuminate\Support\Facades\Auth;
@@ -47,6 +48,10 @@ class McpAuth
     public function handle(LaravelRequest $request, Closure $next): SymfonyResponse
     {
         if ($user = $this->resolveOAuthUser($request)) {
+            if ($refusal = self::agencyMemberRefusal($user)) {
+                return $refusal;
+            }
+
             $request->setUserResolver(fn () => $user);
             Auth::setUser($user);
             $request->attributes->set('mcp_auth_mode', 'oauth');
@@ -73,6 +78,10 @@ class McpAuth
             );
         }
 
+        if ($refusal = self::agencyMemberRefusal($accessToken->tokenable)) {
+            return $refusal;
+        }
+
         $request->attributes->set(self::SCOPES_ATTRIBUTE, $scopes);
         $request->setUserResolver(fn () => $accessToken->tokenable);
 
@@ -85,6 +94,22 @@ class McpAuth
         $accessToken->forceFill(['last_used_at' => now()])->save();
 
         return $next($request);
+    }
+
+    /**
+     * Agency members work through the web app only: over MCP they would act as
+     * themselves, an account with no channels, plan or credits of its own.
+     */
+    private static function agencyMemberRefusal(?User $user): ?SymfonyResponse
+    {
+        if (! $user || ! AgencyAccess::membership($user)) {
+            return null;
+        }
+
+        return ResponseFacade::json([
+            'success' => false,
+            'message' => 'Agency members can’t connect AI apps yet. Ask your agency owner to connect ViewsMax instead.',
+        ], 403);
     }
 
     /**

@@ -4,6 +4,7 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 
+use App\Support\AgencyAccess;
 use App\Support\AnalyticsAccess;
 use Bavix\Wallet\Interfaces\Wallet;
 use Bavix\Wallet\Traits\HasWallet;
@@ -14,6 +15,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\DB;
@@ -423,6 +425,18 @@ class User extends Authenticatable implements Wallet
         return $this->hasMany(Brand::class);
     }
 
+    /** This user's place in someone else's agency, if any (App\Support\AgencyAccess). */
+    public function agencyMembership(): HasOne
+    {
+        return $this->hasOne(AgencyMember::class);
+    }
+
+    /** The people this agency owner has added to their workspace. */
+    public function agencyMembers(): HasMany
+    {
+        return $this->hasMany(AgencyMember::class, 'owner_user_id');
+    }
+
     /**
      * The feature request votes cast by the user.
      */
@@ -438,19 +452,24 @@ class User extends Authenticatable implements Wallet
      */
     public function apiPayload(): array
     {
+        // An agency member has no plan or window of their own; what they may
+        // use is their agency's (AgencyAccess). Without this the SPA's
+        // onboarding gate would send every member to billing.
+        $entitled = AgencyAccess::workspaceOf($this);
+
         return [
             'id' => $this->id,
             'name' => $this->name,
             'email' => $this->email,
             'email_verified_at' => optional($this->email_verified_at)->toIso8601String(),
             'onboarding_completed_at' => optional($this->onboarding_completed_at)->toIso8601String(),
-            'connections_count' => $this->connections()->count(),
-            'has_active_subscription' => $this->hasActiveSubscription(),
+            'connections_count' => $entitled->connections()->count(),
+            'has_active_subscription' => $entitled->hasActiveSubscription(),
             // Promotional access: a card-backed plan vs a free window, and
             // whether that window has closed without a plan replacing it.
-            'has_active_plan' => $this->hasActivePlan(),
-            'promo_expires_at' => optional($this->promo_expires_at)->toIso8601String(),
-            'access_expired' => $this->accessExpired(),
+            'has_active_plan' => $entitled->hasActivePlan(),
+            'promo_expires_at' => optional($entitled->promo_expires_at)->toIso8601String(),
+            'access_expired' => $entitled->accessExpired(),
             // SIGNUP_CARD_REQUIRED: the SPA offers "Skip for now" on the card step when false.
             'card_required' => \App\Support\UserAccess::cardRequired(),
             'is_admin' => $this->isAdmin(),
@@ -458,12 +477,15 @@ class User extends Authenticatable implements Wallet
             // users and admins (inLimitedReleaseAudience in src/lib/access.ts).
             'is_promotional' => $this->isPromotional(),
             // Analytics starts at the Creator tier (App\Support\AnalyticsAccess).
-            'can_use_analytics' => AnalyticsAccess::allows($this),
+            'can_use_analytics' => AnalyticsAccess::allows($entitled),
             // Legacy extras retained for backward compatibility.
             'roles' => $this->roles,
-            'active_plan' => $this->activePlan(),
+            'active_plan' => $entitled->activePlan(),
             'created_at' => $this->created_at,
             'public_id' => $this->public_id,
+            // Agency workspace (App\Support\AgencyAccess::payload): null outside
+            // an agency, else {role, owner_id, owner_name, is_owner, brands}.
+            'agency' => AgencyAccess::payload($this),
         ];
     }
 

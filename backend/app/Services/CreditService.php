@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\AgencyAccess;
 use App\Models\User;
 use App\Support\AnalyticsAccess;
 use App\Models\Plan;
@@ -323,6 +324,7 @@ class CreditService
             // A plan that includes analytics backfills the imports the user
             // missed on a lower tier (the pivot fires no model events).
             AnalyticsAccess::backfill($user);
+            AgencyAccess::sync($user);
         } catch (\Exception $e) {
             Log::error("Failed to attach subscription", [
                 'user_id' => $user->id,

@@ -139,8 +139,9 @@ Route::post('/telegram/webhook', [\App\Http\Controllers\TelegramController::clas
 // whose subscription has ended or whose free window has closed to the billing
 // endpoints; everything else answers HTTP 402. `api.audit` logs calls made
 // with a vmx_ API key (api_key_requests); it sits before access.active so
-// refused calls are logged too.
-Route::middleware(['api.auth', 'api.audit', 'access.active'])->group(function () {
+// refused calls are logged too. `agency.actor` runs an agency member's data
+// requests as their agency's owner and refuses the rest (AgencyActor).
+Route::middleware(['api.auth', 'agency.actor', 'api.audit', 'access.active'])->group(function () {
 
     // Outlier Multiplier Endpoint
     Route::get('/multiplier/{videoId}', [OutlierController::class, 'getMultiplier']);

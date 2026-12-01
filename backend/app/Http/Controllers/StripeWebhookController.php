@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\AgencyAccess;
 use App\Models\Plan;
 use App\Models\User;
 use App\Services\Billing\BillingEmails;
@@ -310,6 +311,8 @@ class StripeWebhookController extends Controller
             ->where('user_id', $user->id)
             ->where('stripe_subscription_id', $subscriptionId)
             ->update($updates + ['updated_at' => now()]);
+
+        AgencyAccess::sync($user);
     }
 
     /**
@@ -575,6 +578,8 @@ class StripeWebhookController extends Controller
                 'expires_at' => $newExpiresAt->toDateTimeString(),
             ]);
 
+            AgencyAccess::sync($user);
+
             $this->did($isTrial ? 'trial credits allocated, plan '.$localStatus : 'credits allocated, plan '.$localStatus, true, $user);
 
             return [$user, $targetPlan->display_name ?: $targetPlan->name];
@@ -722,6 +727,7 @@ class StripeWebhookController extends Controller
         $this->stripeService->voidOpenInvoices($oldSubscriptionId);
 
         AnalyticsAccess::backfill($user);
+        AgencyAccess::sync($user);
 
         Log::info('Stripe webhook: Re-subscribed after a late payment', [
             'user_id' => $user->id,
@@ -972,8 +978,10 @@ class StripeWebhookController extends Controller
         }
 
         // A plan that includes analytics backfills the imports the user missed
-        // on a lower tier (the pivot fires no model events).
+        // on a lower tier (the pivot fires no model events). The agency role
+        // follows the (possibly repointed) plan.
         AnalyticsAccess::backfill($user);
+        AgencyAccess::sync($user);
 
         Log::info('Stripe webhook: Subscription updated', [
             'user_id' => $user->id,

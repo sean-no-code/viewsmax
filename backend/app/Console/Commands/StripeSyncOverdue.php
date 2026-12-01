@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Support\AgencyAccess;
 use App\Http\Controllers\StripeWebhookController;
 use App\Models\User;
 use App\Models\UserPlan;
@@ -250,6 +251,7 @@ class StripeSyncOverdue extends Command
                 ]));
                 // The pivot fires no model events (see AnalyticsAccess::backfill).
                 AnalyticsAccess::backfill($user);
+                AgencyAccess::sync($user);
 
                 return "row set to {$plan['status']}";
 
@@ -259,6 +261,7 @@ class StripeSyncOverdue extends Command
                 }
 
                 DB::table('user_plans')->where('id', $row->id)->update(['status' => 'past_due', 'updated_at' => now()]);
+                AgencyAccess::sync($user);
 
                 return 'row set to past_due';
 
@@ -268,6 +271,7 @@ class StripeSyncOverdue extends Command
                     'cancelled_at' => $row->cancelled_at ?? now(),
                     'updated_at' => now(),
                 ]);
+                AgencyAccess::sync($user);
 
                 // As the daily expiry run does: an ended plan keeps no credits.
                 // Not when another plan of theirs is live.

@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Support\AgencyAccess;
 use App\Models\Plan;
 use App\Models\User;
 use Carbon\Carbon;
@@ -102,6 +103,7 @@ class DevMakeClockSub extends Command
                 'expires_at' => $expiresAt,
             ],
         ]);
+        AgencyAccess::sync($user);
 
         $this->newLine();
         $this->info('Done. IDs:');

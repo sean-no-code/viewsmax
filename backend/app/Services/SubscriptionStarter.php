@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\AgencyAccess;
 use App\Models\Plan;
 use App\Models\User;
 use App\Support\AnalyticsAccess;
@@ -82,6 +83,7 @@ class SubscriptionStarter
         // A plan that includes analytics backfills the imports the user missed
         // on a lower tier (the pivot fires no model events).
         AnalyticsAccess::backfill($user);
+        AgencyAccess::sync($user);
 
         return [
             'subscription_id' => $subscriptionId,

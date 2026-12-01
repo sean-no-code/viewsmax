@@ -161,6 +161,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => \App\Http\Middleware\CheckRole::class,
             'plan' => \App\Http\Middleware\CheckPlan::class,
             'api.auth' => \App\Http\Middleware\ApiAuth::class,
+            'agency.actor' => \App\Http\Middleware\AgencyActor::class,
             'mcp.auth' => \App\Http\Middleware\McpAuth::class,
             'allowed-ips' => \App\Http\Middleware\RestrictToAllowedIps::class,
             'mcp.audit' => \App\Http\Middleware\McpAuditLog::class,

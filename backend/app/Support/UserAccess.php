@@ -71,6 +71,14 @@ final class UserAccess
             return null;
         }
 
+        // An agency member has no plan or window of their own: they may use
+        // ViewsMax exactly while their agency may (App\Support\AgencyAccess).
+        // Not mirrored in User::scopeWithAccess — background work runs on the
+        // owner's records, never on a member's.
+        if (($membership = AgencyAccess::membership($user)) !== null) {
+            return self::denial($membership->owner);
+        }
+
         if ($user->accessExpired()) {
             $url = self::billingUrl();
 

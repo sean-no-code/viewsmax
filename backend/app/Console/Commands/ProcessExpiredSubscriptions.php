@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Support\AgencyAccess;
 use App\Models\User;
 use App\Services\CreditService;
 use App\Services\StripeService;
@@ -139,6 +140,7 @@ class ProcessExpiredSubscriptions extends Command
                     $user->plans()->updateExistingPivot($expiredPlan->id, [
                         'status' => $localStatus,
                     ]);
+                    AgencyAccess::sync($user);
 
                     $targetCredits = 0;
                     if ($shouldResetCredits) {
@@ -187,6 +189,11 @@ class ProcessExpiredSubscriptions extends Command
                     ]);
                 }
             }
+        }
+
+        // A plan write that missed AgencyAccess::sync is put right here, once a day.
+        if (($fixed = AgencyAccess::reconcile()) > 0) {
+            $this->info("Agency admin role corrected for {$fixed} user(s)");
         }
 
         $processEndedAt = now();

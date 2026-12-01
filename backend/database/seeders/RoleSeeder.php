@@ -29,6 +29,11 @@ class RoleSeeder extends Seeder
                 'display_name' => 'Promotional customer',
                 'description' => 'Free access for a fixed window (or unlimited) with no card on file',
             ],
+            [
+                'name' => 'agency_admin',
+                'display_name' => 'Agency admin',
+                'description' => 'Owner of a live agency plan: manages the agency users, brands and reports',
+            ],
         ];
 
         foreach ($roles as $role) {

@@ -143,6 +143,26 @@ return [
             'permission' => 0777,
         ],
 
+        // Agency workspaces (App\Support\AgencyAccess and friends): the
+        // agency_admin role granted or removed with the agency plan, member
+        // invites / accepts / removals, member requests refused by
+        // App\Http\Middleware\AgencyActor, client review-link decisions and
+        // scheduled report sends, in storage/logs/agency-YYYY-MM-DD.log.
+        'agency' => [
+            'driver' => 'stack',
+            'channels' => ['agency_file', 'sentry'],
+            'ignore_exceptions' => false,
+        ],
+
+        'agency_file' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/agency.log'),
+            'level' => 'debug',
+            'days' => 30,
+            'replace_placeholders' => true,
+            'permission' => 0777,
+        ],
+
         // Trial post limit (App\Support\PostAllowance): one line per refused
         // schedule/publish with the user id, how many posts they have used and
         // their cap, in storage/logs/post-limit-YYYY-MM-DD.log.

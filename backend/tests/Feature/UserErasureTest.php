@@ -265,6 +265,23 @@ class UserErasureTest extends TestCase
         $this->assertSame([], $result['failures']);
     }
 
+    /** An agency owner's memberships go with them; the members keep their own accounts. */
+    public function test_erasing_an_agency_owner_unlinks_their_members(): void
+    {
+        $this->fakeRemotes();
+        $owner = $this->fullUser();
+        $this->expectStripeCleanup();
+        $member = User::factory()->create(['email' => 'member@example.com']);
+        $membership = \App\Models\AgencyMember::create(['owner_user_id' => $owner->id, 'user_id' => $member->id, 'role' => 'agency_staff', 'accepted_at' => now()]);
+        $membership->brands()->attach(Brand::create(['user_id' => $owner->id, 'name' => 'Client'])->id);
+
+        app(UserErasure::class)->erase($owner);
+
+        $this->assertSame(0, DB::table('agency_members')->count());
+        $this->assertSame(0, DB::table('agency_member_brands')->count());
+        $this->assertNotNull(User::find($member->id), 'the member keeps their account');
+    }
+
     public function test_a_mailing_list_refusal_is_logged_not_a_failure(): void
     {
         Http::fake([

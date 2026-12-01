@@ -2,6 +2,7 @@
 
 namespace App\Services\Billing;
 
+use App\Support\AgencyAccess;
 use App\Models\User;
 use App\Services\CreditService;
 use Illuminate\Support\Facades\DB;
@@ -48,6 +49,8 @@ class UnpaidTrial
         if ($closed === 0) {
             return false;
         }
+
+        AgencyAccess::sync($user);
 
         // Another live plan (the subscription that replaced this one) keeps
         // its window and its credits.

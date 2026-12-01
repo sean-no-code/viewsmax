@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\AgencyAccess;
 use App\Models\Plan;
 use App\Models\User;
 use App\Models\UserEvent;
@@ -242,6 +243,7 @@ class UserPlanController extends Controller
             // A plan that includes analytics backfills the imports the user
             // missed on a lower tier (the pivot fires no model events).
             AnalyticsAccess::backfill($user);
+            AgencyAccess::sync($user);
 
             $credits = $creditService->getSubscriptionCredits($plan, $hasTrial);
             $creditService->allocateOrResetCredits($user, $credits, $uniqueId, $subscriptionId, $actionType);
@@ -350,6 +352,7 @@ class UserPlanController extends Controller
             // A plan that includes analytics backfills the imports the user
             // missed on a lower tier (the pivot fires no model events).
             AnalyticsAccess::backfill($user);
+            AgencyAccess::sync($user);
             }
 
             return response()->json([
@@ -453,6 +456,7 @@ class UserPlanController extends Controller
                     'cancelled_at' => now(),
                     'status' => $isPastDue ? 'expired' : null,
                 ]));
+                AgencyAccess::sync($user);
             }
 
             UserEvent::record($user, UserEvent::SUBSCRIPTION_CANCELLED, [

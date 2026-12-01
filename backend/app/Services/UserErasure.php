@@ -203,6 +203,11 @@ final class UserErasure
         DB::transaction(function () use ($user) {
             DB::table('youtube_quota_spends')->where('user_id', $user->id)->update(['user_id' => null]);
             $this->deleteWallet($user);
+            // An agency owner's memberships point at them by owner_user_id, not
+            // user_id: the members keep their own accounts, unlinked.
+            $memberIds = DB::table('agency_members')->where('owner_user_id', $user->id)->pluck('id');
+            DB::table('agency_member_brands')->whereIn('agency_member_id', $memberIds)->delete();
+            DB::table('agency_members')->whereIn('id', $memberIds)->delete();
             foreach ($this->userTables() as $table) {
                 DB::table($table)->where('user_id', $user->id)->delete();
             }
