@@ -90,6 +90,50 @@ export function canUseAnalytics(
   return !!plan && ANALYTICS_PLANS.includes(plan);
 }
 
+/** Agency roles (App\Models\AgencyMember::ROLES). The owner is always an agency_admin. */
+export type AgencyRole = "agency_admin" | "agency_staff" | "client";
+
+export const AGENCY_ROLES: AgencyRole[] = ["agency_admin", "agency_staff", "client"];
+
+export interface AgencyBrand {
+  id: number;
+  name: string;
+}
+
+/** `agency` in the profile payload (App\Support\AgencyAccess::payload); null outside an agency. */
+export interface AgencyInfo {
+  role: AgencyRole;
+  owner_id: number;
+  owner_name: string;
+  is_owner: boolean;
+  brands: AgencyBrand[];
+}
+
+type AgencyUser = { agency?: AgencyInfo | null } | null | undefined;
+
+export function agencyRole(user: AgencyUser): AgencyRole | null {
+  return user?.agency?.role ?? null;
+}
+
+/** Owner of a live agency plan, or a member with the agency_admin role. */
+export function isAgencyAdmin(user: AgencyUser): boolean {
+  return agencyRole(user) === "agency_admin";
+}
+
+/**
+ * Someone working in another person's agency (not the owner). Billing, AI
+ * connectors and account deletion belong to the owner, so the SPA hides them.
+ */
+export function isAgencyMember(user: AgencyUser): boolean {
+  return !!user?.agency && !user.agency.is_owner;
+}
+
+/** Staff and clients: limited to their assigned brands, no account connecting. */
+export function isBrandRestricted(user: AgencyUser): boolean {
+  const role = agencyRole(user);
+  return role === "agency_staff" || role === "client";
+}
+
 export function isAccessExpired(user: AccessUser | null | undefined, now: number = Date.now()): boolean {
   if (!user) return false;
   if (user.access_expired) return true;

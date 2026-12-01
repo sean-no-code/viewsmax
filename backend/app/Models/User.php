@@ -555,8 +555,13 @@ class User extends Authenticatable implements Wallet
             return false;
         }
 
-        // Check if token is expired (60 minutes)
-        if (\Illuminate\Support\Carbon::parse($record->created_at)->addMinutes(60)->isPast()) {
+        // Expires after 60 minutes; an agency invite not yet accepted is a
+        // set-password link and stays good for days (App\Services\AgencyInvites).
+        $minutes = $this->agencyMembership()->whereNull('accepted_at')->exists()
+            ? \App\Services\AgencyInvites::INVITE_DAYS * 24 * 60
+            : 60;
+
+        if (\Illuminate\Support\Carbon::parse($record->created_at)->addMinutes($minutes)->isPast()) {
             $this->deletePasswordResetToken();
 
             return false;

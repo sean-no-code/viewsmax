@@ -9,7 +9,7 @@ import {
   BatteryFull, AlertTriangle, AlertCircle, Send, CalendarClock, TrendingUp,
   Heart, MessageCircle, MessageSquare, Share2, Bookmark, ThumbsUp, Calendar,
   Trash2, Clock, Plug, Filter, ChevronUp, Zap, Image as ImageIcon, Type,
-  SquarePen, Eye, BarChart3, Download, LogIn,
+  SquarePen, Eye, BarChart3, Download, LogIn, Crown, Users, Upload, Lock, UserCheck,
   type LucideIcon,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -40,6 +40,7 @@ const ICONS: Record<string, LucideIcon> = {
   clock: Clock, plug: Plug, filter: Filter, "chevron-up": ChevronUp,
   zap: Zap, image: ImageIcon, type: Type, edit: SquarePen, eye: Eye, login: LogIn,
   "bar-chart": BarChart3, download: Download,
+  crown: Crown, users: Users, upload: Upload, lock: Lock, "user-check": UserCheck,
 };
 
 export function Icon({ name, size = 18, stroke, style }: { name: string; size?: number; stroke?: string; style?: CSSProperties }) {

@@ -21,6 +21,7 @@ import { useAuth } from "@/hooks/useAuth";
 import ConnectAccounts from "@/components/ConnectAccounts";
 import AiAssistantAccess from "@/components/AiAssistantAccess";
 import AiActivityLog from "@/components/AiActivityLog";
+import { isAgencyMember } from "@/lib/access";
 
 interface BackendChannel {
   id: number;
@@ -39,6 +40,8 @@ interface BackendChannel {
 const Settings = () => {
   const { t } = useTranslation();
   const { user } = useAuth();
+  // Agency members: AI connectors and the YouTube/Google data belong to the agency owner.
+  const agencyMember = isAgencyMember(user);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isDisconnecting, setIsDisconnecting] = useState(false);
   const [isConnected, setIsConnected] = useState(false);
@@ -78,7 +81,7 @@ const Settings = () => {
 
   // Fetch backend channels to check connection status
   const fetchBackendChannels = useCallback(async () => {
-    if (!user) return;
+    if (!user || isAgencyMember(user)) return;
 
     try {
       const storedSession = localStorage.getItem('auth_session');
@@ -271,11 +274,11 @@ const Settings = () => {
       </Card>
 
 
-      <AiAssistantAccess />
+      {!agencyMember && <AiAssistantAccess />}
 
-      <AiActivityLog />
+      {!agencyMember && <AiActivityLog />}
 
-      <Card>
+      {!agencyMember && <Card>
         <CardHeader>
           <CardTitle>{t("settings.account.title", "Account & Data")}</CardTitle>
           <CardDescription>{t("settings.account.description", "Manage your YouTube connection and the data ViewsMax stores from it.")}</CardDescription>
@@ -329,7 +332,7 @@ const Settings = () => {
             </Dialog>
           </div>
         </CardContent>
-      </Card>
+      </Card>}
     </div>
   );
 };

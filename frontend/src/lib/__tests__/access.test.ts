@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canUseAnalytics, cardOptional, checkoutTerms, inLimitedReleaseAudience, isAccessExpired, promoWindowLabel, skipsCardStep } from "../access";
+import { agencyRole, canUseAnalytics, cardOptional, checkoutTerms, inLimitedReleaseAudience, isAccessExpired, isAgencyAdmin, isAgencyMember, isBrandRestricted, promoWindowLabel, skipsCardStep } from "../access";
 
 const NOW = Date.parse("2026-09-28T10:00:00Z");
 const past = "2026-09-27T10:00:00Z";
@@ -138,5 +138,40 @@ describe("skipsCardStep with a card-free trial (SIGNUP_CARD_REQUIRED=false)", ()
     expect(skipsCardStep({ ...signup, card_required: true }, now)).toBe(false);
     expect(skipsCardStep(signup, now)).toBe(false);
     expect(skipsCardStep({ ...signup, card_required: false }, Date.parse("2026-10-10T00:00:00Z"))).toBe(false);
+  });
+});
+
+describe("agency roles", () => {
+  const brands = [{ id: 1, name: "Acme" }];
+  const owner = { agency: { role: "agency_admin" as const, owner_id: 1, owner_name: "Agency", is_owner: true, brands } };
+  const adminMember = { agency: { ...owner.agency, is_owner: false } };
+  const staff = { agency: { ...owner.agency, role: "agency_staff" as const, is_owner: false } };
+  const client = { agency: { ...owner.agency, role: "client" as const, is_owner: false } };
+
+  it("knows nothing outside an agency", () => {
+    expect(agencyRole(null)).toBeNull();
+    expect(agencyRole({ agency: null })).toBeNull();
+    expect(isAgencyAdmin({})).toBe(false);
+    expect(isAgencyMember({})).toBe(false);
+    expect(isBrandRestricted({})).toBe(false);
+  });
+
+  it("treats the owner and admin members as admins, never brand-restricted", () => {
+    expect(isAgencyAdmin(owner)).toBe(true);
+    expect(isAgencyAdmin(adminMember)).toBe(true);
+    expect(isBrandRestricted(owner)).toBe(false);
+    expect(isBrandRestricted(adminMember)).toBe(false);
+  });
+
+  it("tells members apart from the owner", () => {
+    expect(isAgencyMember(owner)).toBe(false);
+    expect(isAgencyMember(adminMember)).toBe(true);
+    expect(isAgencyMember(staff)).toBe(true);
+  });
+
+  it("limits staff and clients to their brands", () => {
+    expect(isBrandRestricted(staff)).toBe(true);
+    expect(isBrandRestricted(client)).toBe(true);
+    expect(isAgencyAdmin(client)).toBe(false);
   });
 });

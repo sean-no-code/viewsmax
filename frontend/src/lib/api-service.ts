@@ -1598,6 +1598,40 @@ class ViewsMaxApiService {
     this.authSession = session;
   }
 
+  /**
+   * One authenticated JSON call, for feature modules that keep their endpoints
+   * out of this file (src/lib/agency-api.ts). Never throws: a network failure
+   * is `{ ok: false, status: 0 }`. `body` that is FormData is sent as is.
+   */
+  public async requestJson<T = Record<string, unknown>>(
+    path: string,
+    init: { method?: string; body?: unknown; query?: Record<string, string | number | (string | number)[] | null | undefined> } = {},
+  ): Promise<{ ok: boolean; status: number; json: T | null }> {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(init.query ?? {})) {
+      if (value === null || value === undefined || value === "") continue;
+      if (Array.isArray(value)) value.forEach((v) => params.append(`${key}[]`, String(v)));
+      else params.append(key, String(value));
+    }
+    const qs = params.toString();
+    const isForm = typeof FormData !== "undefined" && init.body instanceof FormData;
+    const headers = this.getAuthHeaders();
+    if (isForm) delete headers["Content-Type"];
+    headers["Accept"] = "application/json";
+
+    try {
+      const response = await fetch(`${this.baseUrl}${path}${qs ? `?${qs}` : ""}`, {
+        method: init.method ?? "GET",
+        headers,
+        body: init.body === undefined ? undefined : isForm ? (init.body as FormData) : JSON.stringify(init.body),
+      });
+      const json = (await response.json().catch(() => null)) as T | null;
+      return { ok: response.ok, status: response.status, json };
+    } catch {
+      return { ok: false, status: 0, json: null };
+    }
+  }
+
   private ensureAuthSession() {
     if (!this.authSession) {
       this.loadAuthSession();

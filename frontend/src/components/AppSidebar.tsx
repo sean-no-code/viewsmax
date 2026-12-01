@@ -1,4 +1,4 @@
-import { BarChart3, DollarSign, Send, Plug, Zap, CalendarDays, ScrollText, TrendingUp, Crown, type LucideIcon } from "lucide-react";
+import { BarChart3, DollarSign, Send, Plug, Zap, CalendarDays, ScrollText, TrendingUp, Crown, Users, type LucideIcon } from "lucide-react";
 
 type NavSubItem = { title: string; i18nKey?: string; url: string; analyticsOnly?: boolean };
 type NavItem = {
@@ -8,13 +8,17 @@ type NavItem = {
   icon: LucideIcon;
   isProFeature?: boolean;
   subItems?: NavSubItem[];
+  /** Only for agency admins (the agency's Users page). */
+  agencyAdminOnly?: boolean;
+  /** Hidden from agency members: owner-only features that spend the owner's credits. */
+  hiddenForAgencyMembers?: boolean;
 };
 import appIcon from "@/assets/icon.svg";
 import { NavLink, useLocation, Link } from "react-router-dom";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/hooks/useAuth";
-import { canUseAnalytics, isAccessExpired } from "@/lib/access";
+import { canUseAnalytics, isAccessExpired, isAgencyAdmin, isAgencyMember } from "@/lib/access";
 
 import {
   Sidebar,
@@ -66,6 +70,7 @@ const allNavigationItems: NavItem[] = [
     url: "/dashboard/outliers",
     icon: TrendingUp,
     isProFeature: true,
+    hiddenForAgencyMembers: true,
     subItems: [
       { title: "Browse", i18nKey: "nav.outliersBrowse", url: "/dashboard/outliers" },
       { title: "Library", i18nKey: "nav.outliersLibrary", url: "/dashboard/outliers/library" },
@@ -96,6 +101,7 @@ const allNavigationItems: NavItem[] = [
   { title: "Boosts", i18nKey: "nav.boosts", url: "/dashboard/boosts", icon: Zap, isProFeature: false },
   { title: "Calendar", i18nKey: "nav.calendar", url: "/dashboard/calendar", icon: CalendarDays, isProFeature: false },
   { title: "Connections", i18nKey: "nav.connections", url: "/dashboard/connections", icon: Plug, isProFeature: false },
+  { title: "Users", i18nKey: "nav.agencyUsers", url: "/dashboard/agency/users", icon: Users, isProFeature: false, agencyAdminOnly: true },
   // Settings lives in the top-nav user menu; feature requests under top-nav Support.
 ];
 
@@ -109,9 +115,13 @@ export function AppSidebar() {
   // Profile/Post Performance start at the Creator tier (plus admins and
   // promotional customers); a lower tier never sees them offered.
   const analytics = canUseAnalytics(user);
-  const baseItems = allNavigationItems.map((item) =>
-    item.subItems ? { ...item, subItems: item.subItems.filter((sub) => !sub.analyticsOnly || analytics) } : item,
-  );
+  const agencyAdmin = isAgencyAdmin(user);
+  const agencyMember = isAgencyMember(user);
+  const baseItems = allNavigationItems
+    .filter((item) => (!item.agencyAdminOnly || agencyAdmin) && (!item.hiddenForAgencyMembers || !agencyMember))
+    .map((item) =>
+      item.subItems ? { ...item, subItems: item.subItems.filter((sub) => !sub.analyticsOnly || analytics) } : item,
+    );
 
   // An expired promotional customer can only reach Billing until they subscribe.
   const navigationItems: NavItem[] = isAccessExpired(user)

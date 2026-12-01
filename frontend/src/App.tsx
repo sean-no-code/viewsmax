@@ -80,6 +80,8 @@ import { UserCreditsProvider } from "./contexts/UserCreditsContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 import ProFeatureRoute from "./components/ProFeatureRoute";
 import AnalyticsRoute from "./components/AnalyticsRoute";
+import AgencyAdminRoute from "./components/AgencyAdminRoute";
+import AgencyUsers from "./pages/agency/Users";
 import Outliers from "./pages/Outliers";
 import OutliersLibrary from "./pages/OutliersLibrary";
 import OutlierBreakdown from "./pages/OutlierBreakdown";
@@ -275,6 +277,7 @@ const App = () => (
                   <Route path="tracking/new" element={<TrackingNew />} />
                   <Route path="tracking/edit/:id" element={<TrackingEdit />} />
                   <Route path="settings" element={<Settings />} />
+                  <Route path="agency/users" element={<AgencyAdminRoute><AgencyUsers /></AgencyAdminRoute>} />
                   <Route path="feature-requests" element={<FeatureRequests />} />
                 </Route>
                 {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}

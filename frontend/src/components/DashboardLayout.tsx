@@ -7,7 +7,7 @@ import { useTranslation } from "react-i18next";
 import LanguageMenu from "@/components/LanguageMenu";
 import { viewsMaxApi } from "@/lib/api-service";
 import { useAuth } from "@/hooks/useAuth";
-import { isAccessExpired } from "@/lib/access";
+import { isAccessExpired, isAgencyMember } from "@/lib/access";
 import { useUserCredits } from "@/contexts/UserCreditsContext";
 import { Link } from "react-router-dom";
 import {
@@ -27,6 +27,8 @@ export default function DashboardLayout() {
   const { credits, isAnimating } = useUserCredits();
   // Expired promotional customer: nav is reduced to Billing + sign out.
   const locked = isAccessExpired(user);
+  // Agency members work in the owner's workspace: billing and AI connectors are the owner's.
+  const agencyMember = isAgencyMember(user);
   const promoEndedOn = user?.promo_expires_at
     ? new Date(user.promo_expires_at).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" })
     : null;
@@ -59,6 +61,7 @@ export default function DashboardLayout() {
     if (path.startsWith('/dashboard/analytics')) return t("layout.pageTitle.analytics", "Analytics");
     if (path === '/dashboard/feature-requests') return t("layout.pageTitle.requestFeature", "Request a Feature");
     if (path === '/dashboard/settings') return t("layout.pageTitle.settings", "Settings");
+    if (path === '/dashboard/agency/users') return t("layout.pageTitle.agencyUsers", "Users");
     if (path === '/dashboard/billing') return t("layout.pageTitle.billing", "Billing");
     if (path === '/dashboard/review') return t("layout.pageTitle.review", "Review");
     if (path.startsWith('/dashboard/review/video/')) return t("layout.pageTitle.videoReview", "Video Review");
@@ -81,7 +84,7 @@ export default function DashboardLayout() {
             </div>
 
             <div className="flex items-center gap-1 sm:gap-4">
-              {!locked && <ConnectAiAppsButton />}
+              {!locked && !agencyMember && <ConnectAiAppsButton />}
               {/* Balance/credits indicator temporarily hidden
               <div className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-secondary/50 border border-border transition-all duration-300 ${isAnimating ? 'animate-pulse scale-105 border-primary/50' : ''}`}>
                 <Coins className={`w-4 h-4 text-primary transition-transform ${isAnimating ? 'animate-bounce' : ''}`} />
@@ -132,12 +135,12 @@ export default function DashboardLayout() {
                       {t("layout.userMenu.settings", "Settings")}
                     </Link>
                   </DropdownMenuItem>}
-                  <DropdownMenuItem asChild>
+                  {!agencyMember && <DropdownMenuItem asChild>
                     <Link to="/dashboard/billing" className="flex items-center">
                       <Crown className="w-4 h-4 mr-2" />
                       {t("layout.userMenu.billing", "Billing")}
                     </Link>
-                  </DropdownMenuItem>
+                  </DropdownMenuItem>}
                   <DropdownMenuItem onClick={signOut}>
                     <LogOut className="w-4 h-4 mr-2" />
                     {t("layout.userMenu.signOut", "Sign Out")}

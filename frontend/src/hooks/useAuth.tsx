@@ -2,6 +2,7 @@ import { useState, useEffect, createContext, useContext, ReactNode } from 'react
 import { viewsMaxApi } from '@/lib/api-service';
 import { disableTrackingForAdmin } from '@/lib/tracking';
 import { setSentryUser } from '@/lib/sentry';
+import type { AgencyInfo } from '@/lib/access';
 
 interface CustomUser {
   id: number | string;
@@ -23,6 +24,8 @@ interface CustomUser {
   // Analytics starts at the Creator tier (see canUseAnalytics in src/lib/access.ts).
   can_use_analytics?: boolean;
   active_plan?: { name?: string } | null;
+  // Agency workspace (see AgencyInfo in src/lib/access.ts); null outside an agency.
+  agency?: AgencyInfo | null;
 }
 
 interface CustomSession {

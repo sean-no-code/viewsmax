@@ -476,6 +476,16 @@ Route::middleware(['api.auth', 'agency.actor', 'api.audit', 'access.active'])->g
     // Brands: named groups of connected accounts for one-click composer selection.
     Route::apiResource('brands', BrandController::class)->only(['index', 'store', 'update', 'destroy']);
 
+    // Agency management (owner of a live agency plan, or its agency admins).
+    Route::prefix('agency')->middleware('agency.admin')->group(function () {
+        Route::get('/members', [\App\Http\Controllers\Agency\AgencyMemberController::class, 'index']);
+        Route::get('/members/suggest', [\App\Http\Controllers\Agency\AgencyMemberController::class, 'suggest']);
+        Route::post('/members', [\App\Http\Controllers\Agency\AgencyMemberController::class, 'store'])->middleware('throttle:auth-mail');
+        Route::patch('/members/{id}', [\App\Http\Controllers\Agency\AgencyMemberController::class, 'update'])->whereNumber('id');
+        Route::delete('/members/{id}', [\App\Http\Controllers\Agency\AgencyMemberController::class, 'destroy'])->whereNumber('id');
+        Route::post('/members/{id}/resend-invite', [\App\Http\Controllers\Agency\AgencyMemberController::class, 'resend'])->whereNumber('id')->middleware('throttle:auth-mail');
+    });
+
     // Multi-platform Posts (compose + schedule)
     Route::post('/posts/media', [PostMediaController::class, 'store']);
     // Presigned direct-to-R2 media uploads (browser → bucket, no server relay).

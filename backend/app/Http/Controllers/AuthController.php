@@ -486,6 +486,9 @@ class AuthController extends Controller
             // Reset the password
             $user->resetPassword($request->password);
 
+            // An agency invite's link is this reset: setting the password joins.
+            app(\App\Services\AgencyInvites::class)->accept($user);
+
             Log::info('Password reset completed successfully', ['user_id' => $user->id, 'email' => $user->email]);
 
             return response()->json([

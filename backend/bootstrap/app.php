@@ -162,6 +162,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'plan' => \App\Http\Middleware\CheckPlan::class,
             'api.auth' => \App\Http\Middleware\ApiAuth::class,
             'agency.actor' => \App\Http\Middleware\AgencyActor::class,
+            'agency.admin' => \App\Http\Middleware\EnsureAgencyAdmin::class,
             'mcp.auth' => \App\Http\Middleware\McpAuth::class,
             'allowed-ips' => \App\Http\Middleware\RestrictToAllowedIps::class,
             'mcp.audit' => \App\Http\Middleware\McpAuditLog::class,

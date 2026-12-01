@@ -32,6 +32,8 @@ const ResetPassword = () => {
   // The reset email links here as /reset-password?token=...&email=...
   const token = searchParams.get("token") ?? "";
   const email = searchParams.get("email") ?? "";
+  // An agency invite links here too (?invite=1): same form, "set your password" wording.
+  const invite = searchParams.get("invite") === "1";
 
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -59,7 +61,9 @@ const ResetPassword = () => {
       const result = await viewsMaxApi.resetPassword(email, token, password, confirmPassword);
       if (result.success) {
         setDone(true);
-        toast.success(t("resetPassword.toast.success", "Password reset! You can now sign in."));
+        toast.success(invite
+          ? t("resetPassword.invite.toast", "You're in! Sign in to get started.")
+          : t("resetPassword.toast.success", "Password reset! You can now sign in."));
       } else {
         toast.error(result.error || t("resetPassword.errors.failed", "Couldn't reset your password. The link may have expired."));
       }
@@ -100,8 +104,8 @@ const ResetPassword = () => {
         <Card className="w-full max-w-md">
           <CardHeader className="text-center">
             <CheckCircle2 className="mx-auto h-10 w-10 text-green-500" />
-            <CardTitle className="mt-4 text-2xl">{t("resetPassword.done.title", "Password reset")}</CardTitle>
-            <CardDescription>{t("resetPassword.done.description", "Your password has been updated. Sign in with your new password.")}</CardDescription>
+            <CardTitle className="mt-4 text-2xl">{invite ? t("resetPassword.invite.doneTitle", "Your account is ready") : t("resetPassword.done.title", "Password reset")}</CardTitle>
+            <CardDescription>{invite ? t("resetPassword.invite.doneDescription", "Sign in with your email and the password you just set.") : t("resetPassword.done.description", "Your password has been updated. Sign in with your new password.")}</CardDescription>
           </CardHeader>
           <CardContent>
             <Button className="w-full" onClick={() => navigate("/auth")}>
@@ -117,7 +121,7 @@ const ResetPassword = () => {
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle className="text-2xl text-center">{t("resetPassword.form.title", "Reset your password")}</CardTitle>
+          <CardTitle className="text-2xl text-center">{invite ? t("resetPassword.invite.title", "Set your password") : t("resetPassword.form.title", "Reset your password")}</CardTitle>
           <CardDescription className="text-center">
             <Trans
               i18nKey="resetPassword.form.description"
