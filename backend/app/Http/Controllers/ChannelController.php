@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\BrandScope;
 use App\Models\Channel;
 use App\Models\Video;
 use App\Services\Social\YouTubeDisconnector;
@@ -19,12 +20,24 @@ class ChannelController extends Controller
         private YouTubeAnalyticsService $analyticsService
     ) {}
     /**
+     * The caller's channels, narrowed to the brands in scope (a channel belongs
+     * to a brand through its YouTube account).
+     */
+    private function channels(): \Illuminate\Database\Eloquent\Builder
+    {
+        $scope = BrandScope::for();
+
+        return Channel::where('user_id', Auth::id())
+            ->when($scope->restricted(), fn ($q) => $q->whereIn('youtube_channel_id', $scope->youtubeChannelIds()));
+    }
+
+    /**
      * Get user's connected channel(s)
      */
     public function index()
     {
         try {
-            $channels = Channel::where('user_id', Auth::id())
+            $channels = $this->channels()
                 ->orderBy('created_at', 'desc')
                 ->get();
             
@@ -54,7 +67,7 @@ class ChannelController extends Controller
     public function fetchVideos(Request $request, $channelId)
     {
         try {
-            $channel = Channel::where('user_id', Auth::id())
+            $channel = $this->channels()
                 ->findOrFail($channelId);
             
             // Check if token is expired and refresh if needed
@@ -176,7 +189,7 @@ class ChannelController extends Controller
     public function getVideos(Request $request, $channelId)
     {
         try {
-            $channel = Channel::where('user_id', Auth::id())
+            $channel = $this->channels()
                 ->findOrFail($channelId);
             
             // Get pagination parameters
@@ -253,7 +266,7 @@ class ChannelController extends Controller
     public function show($channelId)
     {
         try {
-            $channel = Channel::where('user_id', Auth::id())
+            $channel = $this->channels()
                 ->findOrFail($channelId);
             
             // Load relationship counts
@@ -370,7 +383,7 @@ class ChannelController extends Controller
     public function getComprehensiveAnalytics($channelId)
     {
         try {
-            $channel = Channel::where('user_id', Auth::id())
+            $channel = $this->channels()
                 ->findOrFail($channelId);
 
             // Return stored analytics data from JSON fields
@@ -412,7 +425,7 @@ class ChannelController extends Controller
     public function getPlaylists($channelId)
     {
         try {
-            $channel = Channel::where('user_id', Auth::id())
+            $channel = $this->channels()
                 ->findOrFail($channelId);
 
             return response()->json([
@@ -445,7 +458,7 @@ class ChannelController extends Controller
     public function destroy($channelId)
     {
         try {
-            $channel = Channel::where('user_id', Auth::id())
+            $channel = $this->channels()
                 ->findOrFail($channelId);
 
             // Revokes the Google grant and deletes the channel (videos cascade)

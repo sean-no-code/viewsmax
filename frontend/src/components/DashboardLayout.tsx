@@ -18,6 +18,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { AIModelProcessingLoader } from "@/components/AIModelProcessingLoader";
 import ConnectAiAppsButton from "@/components/ConnectAiAppsButton";
+import BrandSwitcher from "@/components/BrandSwitcher";
+import { useBrandScope } from "@/hooks/useBrandScope";
 
 export default function DashboardLayout() {
   const { user, signOut } = useAuth();
@@ -29,6 +31,8 @@ export default function DashboardLayout() {
   const locked = isAccessExpired(user);
   // Agency members work in the owner's workspace: billing and AI connectors are the owner's.
   const agencyMember = isAgencyMember(user);
+  // Pages fetch on mount: keying the outlet on the brand reloads them on a switch.
+  const { currentBrandId } = useBrandScope();
   const promoEndedOn = user?.promo_expires_at
     ? new Date(user.promo_expires_at).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" })
     : null;
@@ -80,6 +84,7 @@ export default function DashboardLayout() {
               <div className="flex items-center gap-3">
                 <h1 className="text-lg font-semibold text-foreground">{getPageTitle()}</h1>
               </div>
+              {!locked && <BrandSwitcher />}
               <AIModelProcessingLoader />
             </div>
 
@@ -161,7 +166,7 @@ export default function DashboardLayout() {
             </div>
           )}
           <main className="flex-1 p-6">
-            <Outlet />
+            <Outlet key={currentBrandId ?? "all"} />
           </main>
         </div>
       </div>

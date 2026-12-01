@@ -2,6 +2,7 @@
 // "Landing Page.dc.html" design): a toolbar with Install-tracking + Conversion-
 // events buttons and a date filter, a sortable links table, and three modals
 // (install snippet, conversion-events CRUD, new tracked link).
+import { isAgencyAdmin } from "@/lib/access";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -521,6 +522,31 @@ function EditLinkModal({ link, onClose, onSaved }: { link: LinkMetric; onClose: 
 }
 
 /* ---------- body ---------- */
+/**
+ * Agency admins file an offer under a brand, so the brand switcher can narrow
+ * offers and revenue to it. Offers made inside a brand are filed automatically.
+ */
+function OfferBrandSelect({ page, onSaved }: { page: PageMetric; onSaved: () => void }) {
+  const { t } = useTranslation();
+  const { user } = useAuth();
+  const brands = user?.agency?.brands ?? [];
+  if (!isAgencyAdmin(user) || brands.length === 0) return null;
+
+  const save = async (value: string) => {
+    const res = await viewsMaxApi.updateTrackingEvent(page.id, { offer_url: page.raw.offer_url, brand_id: value ? Number(value) : null });
+    if (res.success) { toast.success(t("offers.detail.brand.saved", "Brand updated")); onSaved(); }
+    else toast.error(res.error || t("offers.detail.brand.failed", "Couldn't change the brand."));
+  };
+
+  return (
+    <select aria-label={t("offers.detail.brand.label", "Brand")} value={page.raw.brand_id ?? ""} onChange={(e) => void save(e.target.value)}
+      style={{ background: "var(--paper-0)", border: "1px solid var(--line-1)", borderRadius: 999, padding: "9px 14px", fontWeight: 600, fontSize: 13.5, color: "var(--ink-on-paper-1)", fontFamily: "var(--font-body)" }}>
+      <option value="">{t("offers.detail.brand.none", "No brand")}</option>
+      {brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+    </select>
+  );
+}
+
 function Body({ page, links, goalTypes, reload }: { page: PageMetric; links: LinkMetric[]; goalTypes: GoalType[]; reload: () => void }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -604,6 +630,7 @@ function Body({ page, links, goalTypes, reload }: { page: PageMetric; links: Lin
               <span style={{ fontFamily: "var(--font-mono)", fontWeight: 700, fontSize: 12, background: "var(--vm-red)", color: "#fff", borderRadius: 999, minWidth: 20, height: 20, display: "inline-flex", alignItems: "center", justifyContent: "center", padding: "0 6px" }}>{page.goals.length}</span>
             </button>
           )}
+          <OfferBrandSelect page={page} onSaved={reload} />
         </div>
         <Segmented options={RANGE_OPTS} value={range} onChange={(v) => setRange(v as Range)} />
       </div>

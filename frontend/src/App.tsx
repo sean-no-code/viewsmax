@@ -81,6 +81,7 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import ProFeatureRoute from "./components/ProFeatureRoute";
 import AnalyticsRoute from "./components/AnalyticsRoute";
 import AgencyAdminRoute from "./components/AgencyAdminRoute";
+import { BrandScopeProvider } from "./hooks/useBrandScope";
 import AgencyUsers from "./pages/agency/Users";
 import Outliers from "./pages/Outliers";
 import OutliersLibrary from "./pages/OutliersLibrary";
@@ -116,6 +117,7 @@ const App = () => (
         <AuthProvider>
           <UserCreditsProvider>
             <UserRoleProvider>
+              <BrandScopeProvider>
               <SentryRoutes>
                 <Route path="/" element={<Index />} />
                 {HOME_LOCALES.filter((l) => l.path !== "/").map((l) => (
@@ -283,6 +285,7 @@ const App = () => (
                 {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                 <Route path="*" element={<NotFound />} />
               </SentryRoutes>
+              </BrandScopeProvider>
             </UserRoleProvider>
           </UserCreditsProvider>
         </AuthProvider>

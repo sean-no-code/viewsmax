@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\BrandScope;
 use App\Http\Resources\SocialPostResource;
 use App\Jobs\PublishSocialPostJob;
 use App\Models\SocialPost;
@@ -25,7 +26,18 @@ class SocialPostController extends Controller
      */
     public function xPosts(\App\Services\XPublishedPostsService $service)
     {
-        return ['data' => $service->listFor(Auth::id())];
+        $scope = BrandScope::for();
+
+        return ['data' => $service->listFor(Auth::id(), 50, $scope->restricted() ? $scope->socialAccountIds() : null)];
+    }
+
+    /** The caller's legacy posts, narrowed to the brands in scope by their targets' accounts. */
+    private function socialPosts(): \Illuminate\Database\Eloquent\Builder
+    {
+        $scope = BrandScope::for();
+
+        return Auth::user()->socialPosts()->getQuery()
+            ->when($scope->restricted(), fn ($q) => $q->whereHas('targets', fn ($t) => $t->whereIn('social_account_id', $scope->socialAccountIds())));
     }
 
     /**
@@ -33,7 +45,7 @@ class SocialPostController extends Controller
      */
     public function index(Request $request)
     {
-        $posts = Auth::user()->socialPosts()
+        $posts = $this->socialPosts()
             ->with('targets')
             ->latest()
             ->paginate($request->integer('per_page', 20));
@@ -44,7 +56,7 @@ class SocialPostController extends Controller
 
     public function show(int $id)
     {
-        $post = Auth::user()->socialPosts()->with('targets')->findOrFail($id);
+        $post = $this->socialPosts()->with('targets')->findOrFail($id);
 
         return (new SocialPostResource($post))->additional(['success' => true]);
     }
@@ -150,7 +162,7 @@ class SocialPostController extends Controller
      */
     public function retry(int $id)
     {
-        $post = Auth::user()->socialPosts()->with('targets')->findOrFail($id);
+        $post = $this->socialPosts()->with('targets')->findOrFail($id);
 
         $failed = $post->targets->where('status', SocialPostTarget::STATUS_FAILED);
 

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\BrandScope;
 use App\Http\Resources\SocialAccountResource;
 use App\Models\SocialAccount;
 use App\Services\Social\SocialConnect;
@@ -40,7 +41,7 @@ class SocialAccountController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Auth::user()->socialAccounts()->latest();
+        $query = BrandScope::for($request)->applyToSocialAccounts(Auth::user()->socialAccounts()->getQuery())->latest();
 
         if ($request->filled('platform')) {
             $query->where('platform', $request->string('platform'));

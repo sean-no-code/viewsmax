@@ -11,6 +11,7 @@ import { PLATFORMS, PMAP, PAvatar, MediaTile, PostPreview, CountChip, usePostCom
 import { viewsMaxApi, resolveMediaUrl, type Brand, type PinterestBoard } from "@/lib/api-service";
 import { useAccountDirectory } from "@/components/post/useAccountDirectory";
 import { useBrands } from "@/components/post/useBrands";
+import { useBrandScope } from "@/hooks/useBrandScope";
 import MentionTextarea from "@/components/post/MentionTextarea";
 import { autoSplitX, xWeightedLength, X_LIMIT, X_MAX_IMAGES, type XThreadStatus } from "@/lib/text-metrics";
 
@@ -408,6 +409,22 @@ export default function CreatePost({ onSaved, editId }: { onSaved?: () => void; 
   // Loading/missing state while fetching an existing post to edit.
   const [loadingPost, setLoadingPost] = useState(isEditing);
   const [loadError, setLoadError] = useState<string | null>(null);
+
+  // Working in one agency brand: a new post starts with that brand's accounts
+  // selected (once; the user can still change it).
+  const { currentBrandId } = useBrandScope();
+  const brandPreselected = useRef(false);
+  useEffect(() => {
+    if (isEditing || brandPreselected.current || connLoading || currentBrandId === null || c.selected.length > 0) return;
+    const brand = brands.find((b) => b.id === currentBrandId);
+    if (!brand) return;
+    const { sel, acctSel } = expandBrand(brand);
+    brandPreselected.current = true;
+    if (sel.length === 0) return;
+    c.setSelected(sel);
+    c.setAccountSel(acctSel);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isEditing, connLoading, currentBrandId, brands, accountsByPlatform]);
 
   // Editing an existing post: fetch it once and seed the composer.
   useEffect(() => {

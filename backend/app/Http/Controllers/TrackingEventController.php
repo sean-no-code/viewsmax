@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Validation\ValidationException;
+use App\Support\BrandScope;
 use App\Models\TrackingClick;
 use App\Models\TrackingConversion;
 use App\Models\TrackingPageView;
@@ -36,9 +38,28 @@ class TrackingEventController extends Controller
     /**
      * Get a list of distinct offer URLs used by the authenticated user.
      */
+    /**
+     * The caller's offers, narrowed to the brands in scope (agency brand
+     * switcher). Offers filed under no brand show under "All brands" only.
+     */
+    private function offers(): \Illuminate\Database\Eloquent\Builder
+    {
+        $scope = BrandScope::for();
+
+        return Auth::user()->offers()->getQuery()
+            ->when($scope->restricted(), fn ($q) => $q->whereIn('brand_id', $scope->brandIds()));
+    }
+
+    /** Page views of the offers in scope. */
+    private function pageViews(): \Illuminate\Database\Eloquent\Builder
+    {
+        return TrackingPageView::where('user_id', Auth::id())
+            ->when(BrandScope::for()->restricted(), fn ($q) => $q->whereIn('tracking_event_id', $this->offers()->select('id')));
+    }
+
     public function getOffers()
     {
-        $offers = Auth::user()->offers()
+        $offers = $this->offers()
             ->select('offer_url')
             ->distinct()
             ->whereNotNull('offer_url')
@@ -52,18 +73,22 @@ class TrackingEventController extends Controller
      */
     public function getStats(Request $request)
     {
-        $query = Auth::user()->offers()->with(['links.video', 'goals']);
+        $query = $this->offers()->with(['links.video', 'goals']);
 
         $from = $request->input('from') ? Carbon::parse($request->input('from'))->startOfDay() : null;
         $to = $request->input('to') ? Carbon::parse($request->input('to'))->endOfDay() : null;
 
+        // Grouped: an ungrouped orWhereHas would escape the owner scope and
+        // pull in other users' offers whose links fall in the range.
         $query->when($from || $to, function ($q) use ($from, $to) {
-            $q->where(function ($sub) use ($from, $to) {
-                $sub->when($from, fn($q) => $q->where('created_at', '>=', $from))
-                    ->when($to, fn($q) => $q->where('created_at', '<=', $to));
-            })->orWhereHas('links', function ($linkQ) use ($from, $to) {
-                $linkQ->when($from, fn($q) => $q->where('created_at', '>=', $from))
-                      ->when($to, fn($q) => $q->where('created_at', '<=', $to));
+            $q->where(function ($range) use ($from, $to) {
+                $range->where(function ($sub) use ($from, $to) {
+                    $sub->when($from, fn($q) => $q->where('created_at', '>=', $from))
+                        ->when($to, fn($q) => $q->where('created_at', '<=', $to));
+                })->orWhereHas('links', function ($linkQ) use ($from, $to) {
+                    $linkQ->when($from, fn($q) => $q->where('created_at', '>=', $from))
+                          ->when($to, fn($q) => $q->where('created_at', '<=', $to));
+                });
             });
         });
 
@@ -80,7 +105,7 @@ class TrackingEventController extends Controller
         // the pageview beacon) — not just people who came through a tracking
         // link. Falls back to click-derived visitors until pageview data
         // exists (older tracker installs pick the beacon up automatically).
-        $totalVisitors = TrackingPageView::where('user_id', Auth::id())
+        $totalVisitors = $this->pageViews()
             ->distinct('tracking_visitor_id')
             ->count('tracking_visitor_id');
         if ($totalVisitors === 0) {
@@ -147,7 +172,7 @@ class TrackingEventController extends Controller
         $from = $request->input('from') ? Carbon::parse($request->input('from'))->startOfDay() : (clone $to)->subDays(27)->startOfDay();
 
         // Scope to this user's events / links (optionally a single event).
-        $eventIds = Auth::user()->offers()->pluck('id');
+        $eventIds = $this->offers()->pluck('id');
         if ($request->filled('event_id')) {
             $eventIds = $eventIds->filter(fn($id) => (string) $id === (string) $request->input('event_id'))->values();
         }
@@ -212,7 +237,7 @@ class TrackingEventController extends Controller
 
         // Visitors per day: distinct people who loaded a tracked page (GA-style).
         // Click-derived only as a fallback until pageview data exists.
-        $pageViewVisitors = TrackingPageView::where('user_id', Auth::id())
+        $pageViewVisitors = $this->pageViews()
             ->when($request->filled('event_id'), fn ($q) => $q->where('tracking_event_id', $request->input('event_id')))
             ->whereBetween('created_at', [$from, $to])
             ->select(DB::raw('DATE(created_at) as day'), DB::raw('COUNT(DISTINCT tracking_visitor_id) as visitors'))
@@ -260,7 +285,7 @@ class TrackingEventController extends Controller
         $to = $request->input('to') ? Carbon::parse($request->input('to'))->endOfDay() : Carbon::now()->endOfDay();
         $from = $request->input('from') ? Carbon::parse($request->input('from'))->startOfDay() : (clone $to)->subDays(27)->startOfDay();
 
-        $pageViews = TrackingPageView::where('user_id', Auth::id())
+        $pageViews = $this->pageViews()
             ->when($request->filled('event_id'), fn ($q) => $q->where('tracking_event_id', $request->input('event_id')))
             ->whereBetween('created_at', [$from, $to]);
 
@@ -272,7 +297,7 @@ class TrackingEventController extends Controller
             // No pageview beacons yet — derive acquisition from link clicks so
             // the tables aren't empty on older tracker installs.
             $basis = 'clicks';
-            $eventIds = Auth::user()->offers()->pluck('id');
+            $eventIds = $this->offers()->pluck('id');
             if ($request->filled('event_id')) {
                 $eventIds = $eventIds->filter(fn ($id) => (string) $id === (string) $request->input('event_id'))->values();
             }
@@ -449,19 +474,23 @@ class TrackingEventController extends Controller
     public function index(Request $request)
     {
 
-        $query = Auth::user()->offers()
+        $query = $this->offers()
             ->with(['links.video', 'goals']);
 
         $from = $request->input('from') ? Carbon::parse($request->input('from'))->startOfDay() : null;
         $to = $request->input('to') ? Carbon::parse($request->input('to'))->endOfDay() : null;
 
+        // Grouped: an ungrouped orWhereHas would escape the owner scope and
+        // pull in other users' offers whose links fall in the range.
         $query->when($from || $to, function ($q) use ($from, $to) {
-            $q->where(function ($sub) use ($from, $to) {
-                $sub->when($from, fn($q) => $q->where('created_at', '>=', $from))
-                    ->when($to, fn($q) => $q->where('created_at', '<=', $to));
-            })->orWhereHas('links', function ($linkQ) use ($from, $to) {
-                $linkQ->when($from, fn($q) => $q->where('created_at', '>=', $from))
-                      ->when($to, fn($q) => $q->where('created_at', '<=', $to));
+            $q->where(function ($range) use ($from, $to) {
+                $range->where(function ($sub) use ($from, $to) {
+                    $sub->when($from, fn($q) => $q->where('created_at', '>=', $from))
+                        ->when($to, fn($q) => $q->where('created_at', '<=', $to));
+                })->orWhereHas('links', function ($linkQ) use ($from, $to) {
+                    $linkQ->when($from, fn($q) => $q->where('created_at', '>=', $from))
+                          ->when($to, fn($q) => $q->where('created_at', '<=', $to));
+                });
             });
         });
 
@@ -640,7 +669,7 @@ class TrackingEventController extends Controller
         $plan = Auth::user()->activePlan()
             ?? (Auth::user()->hasActivePromo() ? null : Plan::where('name', 'free')->where('is_active', true)->first());
         if ($plan && $plan->max_offers !== null) {
-            $activeOffers = Auth::user()->offers()->count();
+            $activeOffers = Auth::user()->offers()->count(); // every brand: the limit is the account's
             if ($activeOffers >= $plan->max_offers) {
                 return response()->json([
                     'success' => false,
@@ -695,7 +724,18 @@ class TrackingEventController extends Controller
             'links.*.description' => 'nullable|string|max:255',
         ]);
 
-        $event = $this->trackingService->createEventWithLinksAndGoals($data); 
+        // Filed under the brand picked, else the brand being worked in.
+        $brandId = $this->brandIdFrom($request) ?? BrandScope::for($request)->currentBrandId();
+        if ($brandId === null && BrandScope::for($request)->restricted()) {
+            throw ValidationException::withMessages(['brand_id' => 'Pick the brand this offer is for.']);
+        }
+
+        $event = $this->trackingService->createEventWithLinksAndGoals($data);
+
+        if ($brandId !== null) {
+            $event->forceFill(['brand_id' => $brandId])->save();
+        }
+
         return response()->json($event, 201);
     }
 
@@ -704,7 +744,7 @@ class TrackingEventController extends Controller
      */
     public function show(string $id)
     {
-        $event = Auth::user()->offers()->with(['links', 'goals'])->findOrFail($id);
+        $event = $this->offers()->with(['links', 'goals'])->findOrFail($id);
         return $event;
     }
 
@@ -713,7 +753,7 @@ class TrackingEventController extends Controller
      */
     public function update(Request $request, string $id)
     {
-        $event = Auth::user()->offers()->findOrFail($id);
+        $event = $this->offers()->findOrFail($id);
 
         // Backward-compat: accept the SPA's legacy `landing_page_url` as `offer_url`.
         if (! $request->has('offer_url') && $request->has('landing_page_url')) {
@@ -766,7 +806,32 @@ class TrackingEventController extends Controller
 
         $event = $this->trackingService->updateEventWithLinksAndGoals($event, $data);
 
+        if ($request->has('brand_id')) {
+            $event->forceFill(['brand_id' => $this->brandIdFrom($request)])->save();
+        }
+
         return $event->load(['links', 'goals']);
+    }
+
+    /**
+     * The `brand_id` sent with an offer: one of the owner's brands, and inside
+     * the brand scope when there is one. Null clears it ("All brands").
+     */
+    private function brandIdFrom(Request $request): ?int
+    {
+        $data = $request->validate([
+            'brand_id' => ['nullable', 'integer', Rule::exists('brands', 'id')->where('user_id', Auth::id())],
+        ]);
+        $brandId = isset($data['brand_id']) ? (int) $data['brand_id'] : null;
+        $scope = BrandScope::for($request);
+
+        // Under a scope a brand is required: an offer filed under none would
+        // drop out of sight of the person who made it.
+        if ($scope->restricted() && $request->has('brand_id') && ! in_array($brandId, $scope->brandIds(), true)) {
+            throw ValidationException::withMessages(['brand_id' => 'Pick one of the brands you work on.']);
+        }
+
+        return $brandId;
     }
 
     /**
@@ -774,7 +839,7 @@ class TrackingEventController extends Controller
      */
     public function destroy(string $id)
     {
-        $event = Auth::user()->offers()->findOrFail($id);
+        $event = $this->offers()->findOrFail($id);
         $event->delete();
 
         return response()->noContent();

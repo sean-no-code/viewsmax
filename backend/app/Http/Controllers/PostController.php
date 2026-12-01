@@ -6,6 +6,7 @@ use App\Models\Post;
 use App\Models\PostTarget;
 use App\Services\Social\MediaRules;
 use App\Services\Social\PostPublishDispatcher;
+use App\Support\BrandScope;
 use App\Support\PostAllowance;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -30,7 +31,7 @@ class PostController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Auth::user()->posts()->with('targets.socialAccount', 'comments.targetComments')->latest();
+        $query = $this->posts()->with('targets.socialAccount', 'comments.targetComments')->latest();
 
         if ($request->filled('status')) {
             $query->where('status', $request->input('status'));
@@ -47,7 +48,7 @@ class PostController extends Controller
 
     public function show(string $id)
     {
-        return Auth::user()->posts()->with('targets.socialAccount', 'comments.targetComments')->findOrFail($id);
+        return $this->posts()->with('targets.socialAccount', 'comments.targetComments')->findOrFail($id);
     }
 
     /**
@@ -88,7 +89,8 @@ class PostController extends Controller
         $data = $this->validatePayload($request);
 
         $post = Auth::user()->posts()->create([
-            'brand_id' => $data['brand_id'] ?? null,
+            // The brand being worked in (agency brand switcher) files the post.
+            'brand_id' => $data['brand_id'] ?? BrandScope::for($request)->currentBrandId(),
             'caption' => $data['caption'] ?? null,
             'media' => $data['media'] ?? [],
             'status' => $data['status'] ?? Post::STATUS_DRAFT,
@@ -113,7 +115,7 @@ class PostController extends Controller
 
     public function update(Request $request, string $id)
     {
-        $post = Auth::user()->posts()->findOrFail($id);
+        $post = $this->posts()->findOrFail($id);
         $data = $this->validatePayload($request, $post);
 
         $wasPosted = $post->status === Post::STATUS_POSTED;
@@ -124,6 +126,7 @@ class PostController extends Controller
         $data = $this->applyShortLinks($post, $data);
 
         if (array_key_exists('brand_id', $data)) $post->brand_id = $data['brand_id'];
+        elseif ($post->brand_id === null) $post->brand_id = BrandScope::for($request)->currentBrandId();
         if (array_key_exists('caption', $data)) $post->caption = $data['caption'];
         if (array_key_exists('media', $data)) $post->media = $data['media'];
         if (array_key_exists('status', $data) && $data['status'] !== null) $post->status = $data['status'];
@@ -157,7 +160,7 @@ class PostController extends Controller
 
     public function destroy(string $id)
     {
-        $post = Auth::user()->posts()->findOrFail($id);
+        $post = $this->posts()->findOrFail($id);
         $post->delete();
 
         return response()->noContent();
@@ -171,7 +174,7 @@ class PostController extends Controller
      */
     public function retryTarget(string $id, string $targetId)
     {
-        $post = Auth::user()->posts()->findOrFail($id);
+        $post = $this->posts()->findOrFail($id);
         /** @var PostTarget $target */
         $target = $post->targets()->findOrFail($targetId);
 
@@ -261,6 +264,7 @@ class PostController extends Controller
 
         $this->validatePlatforms($data);
         $this->validateTargetAccounts($data['targets'] ?? null);
+        $this->validateBrandScope($request, $data);
 
         // Honour the offset: "18:00+07:00" is 11:00 UTC. The datetime cast
         // alone keeps the wall-clock and drops the zone, so a REST caller in
@@ -515,6 +519,42 @@ class PostController extends Controller
      * Every pinned account must belong to the caller and match its platform;
      * the same account (or the same legacy platform entry) can't repeat.
      */
+    /**
+     * Under a brand scope (an agency brand selected, or a staff member's
+     * brands) a post may only target that brand's accounts, by account: a
+     * legacy platform-only target would publish through whichever account of
+     * the platform is newest, possibly another brand's. A brand_id given must
+     * be in scope too.
+     */
+    private function validateBrandScope(Request $request, array $data): void
+    {
+        $scope = BrandScope::for($request);
+
+        if (! $scope->restricted()) {
+            return;
+        }
+
+        if (isset($data['brand_id']) && ! in_array((int) $data['brand_id'], $scope->brandIds(), true)) {
+            abort(response()->json(['message' => 'That brand isn’t one you can post for.'], 422));
+        }
+
+        if (! array_key_exists('targets', $data) && ! array_key_exists('platforms', $data)) {
+            return;
+        }
+
+        foreach ($this->targetEntries($data) as $entry) {
+            if (! $scope->allowsSocialAccount(isset($entry['social_account_id']) ? (int) $entry['social_account_id'] : null)) {
+                abort(response()->json(['message' => 'Pick accounts from the brand you are working in.'], 422));
+            }
+        }
+    }
+
+    /** The caller's posts, narrowed to the brands in scope. */
+    private function posts(): \Illuminate\Database\Eloquent\Builder
+    {
+        return BrandScope::for()->applyToPosts(Auth::user()->posts()->getQuery());
+    }
+
     private function validateTargetAccounts(?array $targets): void
     {
         if (! $targets) {

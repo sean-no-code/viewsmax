@@ -2,6 +2,7 @@
 // Handles all communication with api.viewsmax.ai backend
 
 import { isMockApi, mockApi } from "@/lib/mock-api";
+import { brandHeader, BRAND_HEADER } from "@/lib/brand-scope";
 import {
   putWithProgress,
   uploadMultipartParts,
@@ -481,6 +482,8 @@ export interface TrackingEvent {
   name: string | null;
   offer_url: string;
   conversion_value: string; // Decimal from DB comes as string usually
+  /** Agency brand the offer is filed under (null = none). */
+  brand_id?: number | null;
   goals?: TrackingGoal[]; // New Relationship
   created_at: string;
   updated_at: string;
@@ -1347,6 +1350,7 @@ class ViewsMaxApiService {
         // Only forward Authorization — let the browser set the multipart
         // Content-Type (with boundary) itself.
         if (headers['Authorization']) xhr.setRequestHeader('Authorization', headers['Authorization']);
+        if (headers[BRAND_HEADER]) xhr.setRequestHeader(BRAND_HEADER, headers[BRAND_HEADER]);
 
         xhr.upload.onprogress = (e) => {
           if (e.lengthComputable && onProgress) onProgress(Math.round((e.loaded / e.total) * 100));
@@ -1657,6 +1661,9 @@ class ViewsMaxApiService {
       headers['Authorization'] = `${this.authSession.token_type || 'Bearer'} ${this.authSession.token}`;
     }
 
+    // The agency brand being worked in (src/lib/brand-scope.ts).
+    Object.assign(headers, brandHeader());
+
     return headers;
   }
 
@@ -1811,7 +1818,8 @@ class ViewsMaxApiService {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
+          'Authorization': `Bearer ${token}`,
+          ...brandHeader(),
         },
         body: JSON.stringify({
           code: code,
@@ -1977,7 +1985,8 @@ class ViewsMaxApiService {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
+          'Authorization': `Bearer ${token}`,
+          ...brandHeader(),
         },
       });
 
@@ -2482,7 +2491,8 @@ class ViewsMaxApiService {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
+          'Authorization': `Bearer ${token}`,
+          ...brandHeader(),
         },
       });
 
@@ -2562,7 +2572,8 @@ class ViewsMaxApiService {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
+          'Authorization': `Bearer ${token}`,
+          ...brandHeader(),
         },
       });
 
@@ -2705,7 +2716,8 @@ class ViewsMaxApiService {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
+          'Authorization': `Bearer ${token}`,
+          ...brandHeader(),
         },
       });
 
@@ -2753,7 +2765,8 @@ class ViewsMaxApiService {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
+          'Authorization': `Bearer ${token}`,
+          ...brandHeader(),
         },
       });
 
@@ -2793,7 +2806,8 @@ class ViewsMaxApiService {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
+          'Authorization': `Bearer ${token}`,
+          ...brandHeader(),
         },
       });
 
@@ -2832,7 +2846,8 @@ class ViewsMaxApiService {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
+          'Authorization': `Bearer ${token}`,
+          ...brandHeader(),
         },
       });
 
@@ -2882,7 +2897,8 @@ class ViewsMaxApiService {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
+          'Authorization': `Bearer ${token}`,
+          ...brandHeader(),
         },
       });
 
@@ -2959,7 +2975,8 @@ class ViewsMaxApiService {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
+          'Authorization': `Bearer ${token}`,
+          ...brandHeader(),
         },
       });
 
@@ -3163,7 +3180,8 @@ class ViewsMaxApiService {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
+          'Authorization': `Bearer ${token}`,
+          ...brandHeader(),
         },
       });
 
@@ -3855,7 +3873,8 @@ class ViewsMaxApiService {
         method: 'DELETE',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
+          'Authorization': `Bearer ${token}`,
+          ...brandHeader(),
         },
       });
 

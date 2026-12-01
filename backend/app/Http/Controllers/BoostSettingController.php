@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\BrandScope;
 use App\Models\BoostCheck;
 use App\Models\BoostSetting;
 use App\Services\Social\CaptionRules;
@@ -22,8 +23,8 @@ class BoostSettingController extends Controller
     /** All of the user's boost settings, keyed for the Boosts page. */
     public function index(): JsonResponse
     {
-        $settings = BoostSetting::with('socialAccount')
-            ->where('user_id', Auth::id())
+        $settings = BrandScope::for()->applyToSocialAccounts(BoostSetting::with('socialAccount')
+            ->where('user_id', Auth::id()), 'social_account_id')
             ->get();
 
         return response()->json(['success' => true, 'message' => 'OK', 'data' => $settings]);
@@ -32,7 +33,7 @@ class BoostSettingController extends Controller
     /** Create or update one feature's setting on one connected account. */
     public function update(Request $request, int $socialAccountId): JsonResponse
     {
-        $account = Auth::user()->socialAccounts()
+        $account = BrandScope::for($request)->applyToSocialAccounts(Auth::user()->socialAccounts()->getQuery())
             ->where('platform', 'x')
             ->findOrFail($socialAccountId);
 
@@ -70,7 +71,7 @@ class BoostSettingController extends Controller
     public function activity(): JsonResponse
     {
         $checks = BoostCheck::with(['target.post', 'setting'])
-            ->whereHas('setting', fn ($q) => $q->where('user_id', Auth::id()))
+            ->whereHas('setting', fn ($q) => BrandScope::for()->applyToSocialAccounts($q->where('user_id', Auth::id()), 'social_account_id'))
             ->latest('updated_at')
             ->limit(50)
             ->get();

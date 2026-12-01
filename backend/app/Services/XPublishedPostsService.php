@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\BrandScope;
 use App\Models\PostTarget;
 use App\Models\SocialPostTarget;
 use App\Services\Social\CaptionRules;
@@ -19,13 +20,14 @@ class XPublishedPostsService
     /**
      * @return array<int, array{id:string, text:string, url:string, posted_at:?string}>
      */
-    public function listFor(int $userId, int $limit = 50): array
+    public function listFor(int $userId, int $limit = 50, ?array $socialAccountIds = null): array
     {
         $legacy = PostTarget::query()
             ->where('platform', 'x')
             ->where('status', PostTarget::STATUS_PUBLISHED)
             ->whereNotNull('platform_post_id')
             ->whereHas('post', fn ($q) => $q->where('user_id', $userId))
+            ->when($socialAccountIds !== null, fn ($q) => $q->whereIn('social_account_id', $socialAccountIds))
             ->with('post')
             ->get()
             ->map(fn (PostTarget $t) => [
@@ -40,6 +42,7 @@ class XPublishedPostsService
             ->where('status', SocialPostTarget::STATUS_PUBLISHED)
             ->whereNotNull('remote_post_id')
             ->whereHas('post', fn ($q) => $q->where('user_id', $userId))
+            ->when($socialAccountIds !== null, fn ($q) => $q->whereIn('social_account_id', $socialAccountIds))
             ->with('post')
             ->get()
             ->map(fn (SocialPostTarget $t) => [

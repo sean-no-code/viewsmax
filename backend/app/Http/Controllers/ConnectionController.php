@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\BrandScope;
 use App\Services\OAuthConnectionService;
 use App\Services\Social\YouTubeDisconnector;
 use App\Services\TikTokPublishService;
@@ -22,8 +23,10 @@ class ConnectionController extends Controller
      */
     public function index(Request $request)
     {
+        $scope = BrandScope::for($request);
         $connections = $request->user()
             ->connections()
+            ->when($scope->restricted(), fn ($q) => $q->whereIn('id', $scope->connectionIds()))
             ->orderBy('created_at')
             ->get();
 

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\BrandScope;
 use App\Http\Resources\BrandResource;
 use App\Models\Brand;
 use Illuminate\Http\Request;
@@ -24,7 +25,9 @@ class BrandController extends Controller
      */
     public function index()
     {
+        $scope = BrandScope::for();
         $brands = Auth::user()->brands()
+            ->when($scope->restricted(), fn ($q) => $q->whereIn('id', $scope->brandIds()))
             ->with(['socialAccounts', 'connections'])
             ->orderBy('name')
             ->get();

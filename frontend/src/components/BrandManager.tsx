@@ -20,6 +20,7 @@ import {
 } from "@/lib/api-service";
 import { PAvatar, PMAP } from "@/components/post/composer";
 import { useBrands, refreshBrands } from "@/components/post/useBrands";
+import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 
@@ -46,6 +47,8 @@ interface MemberRow {
 const BrandManager = () => {
   const { t } = useTranslation();
   const { loading: brandsLoading, brands } = useBrands();
+  // The agency brand switcher lists brands from the profile: refresh it too.
+  const { refreshUser } = useAuth();
   const [accounts, setAccounts] = useState<SocialAccount[]>([]);
   const [connections, setConnections] = useState<Connection[]>([]);
   const [accountsLoading, setAccountsLoading] = useState(true);
@@ -134,6 +137,7 @@ const BrandManager = () => {
       return;
     }
     refreshBrands();
+    void refreshUser();
     setDialogOpen(false);
     toast.success(editing ? t("brands.manager.updated", "Brand updated.") : t("brands.manager.created", "Brand created."));
   };
@@ -148,6 +152,7 @@ const BrandManager = () => {
       return;
     }
     refreshBrands();
+    void refreshUser();
     toast.success(t("brands.manager.deleted", "Brand deleted."));
   };
 

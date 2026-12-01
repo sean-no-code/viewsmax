@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\BrandScope;
 use App\Models\AudienceSnapshot;
 use App\Models\PostMetricSnapshot;
 use App\Models\SocialAccount;
@@ -60,7 +61,7 @@ class AnalyticsPerformanceController extends Controller
         }
         $index = array_flip($days);
 
-        $accounts = SocialAccount::where('user_id', Auth::id())
+        $accounts = BrandScope::for($request)->applyToSocialAccounts(SocialAccount::where('user_id', Auth::id()))
             ->orderBy('platform')
             ->orderBy('name')
             ->get();
