@@ -24,7 +24,7 @@ class SubscriptionStarter
      * @throws BillingNotConfiguredException when no price can be resolved
      * @throws \Exception from Stripe (e.g. a declined card)
      */
-    public function start(User $user, string $paymentMethodId, ?string $priceId, ?string $referralId = null): array
+    public function start(User $user, string $paymentMethodId, ?string $priceId, ?string $referralId = null, ?string $businessName = null): array
     {
         // Subscribe to the tier the user actually selected. Only honour a
         // price that maps to an active plan; otherwise fall back to the
@@ -38,6 +38,15 @@ class SubscriptionStarter
         }
 
         $this->stripe->attachPaymentMethod($user, $paymentMethodId);
+
+        // "I'm purchasing as a business": remembered on the account (it
+        // decides who gets the invoice email) and put on the Stripe customer
+        // before the first invoice exists, so the invoice PDF carries it.
+        $businessName = trim((string) $businessName);
+        if ($businessName !== '') {
+            $user->forceFill(['business_name' => $businessName])->save();
+            $this->stripe->nameCustomer($user, $businessName);
+        }
 
         $subscription = $this->stripe->createSubscription($user, $priceId, $user->subscriptionTrialTerms(), $referralId);
 

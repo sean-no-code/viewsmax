@@ -74,7 +74,7 @@ Tests use in-memory SQLite (see `phpunit.xml`) — no external DB needed.
   `RetentionOffer::PERCENT_OFF`/`MONTHS`) or, when unset, creates `retention-35-off-3-months` on first use; it refuses an already
   discounted subscription; `RetentionOfferController`, `GET/POST /subscriptions/{id}/retention-offer[/accept]`).
   Changing the terms means a new coupon id (Stripe coupons are immutable). Events `retention_offer.shown` /
-  `.accepted` measure it; `storage/logs/retention.log` has every offer made, withheld (with why) or applied. Customer emails (invoice per paid cycle with Stripe's PDF attached, cancel confirmation, payment failed — once per invoice via
+  `.accepted` measure it; `storage/logs/retention.log` has every offer made, withheld (with why) or applied. Customer emails (invoice per paid cycle with Stripe's PDF attached — only to a customer who ticked "I'm purchasing as a business" on the card step, `users.business_name` / `User::isBusiness()`, the name also goes on the Stripe customer via `StripeService::nameCustomer`; cancel confirmation; payment failed — once per invoice via
   `user_plans.payment_failed_notified_invoice_id`) go through
   `App\Services\Billing\BillingEmails` (`config/billing.php` switches; never throw) and log to
   `storage/logs/billing-YYYY-MM-DD.log` (`BillingLog`, `BILLING_LOG_ENABLED`). Every Stripe webhook writes two

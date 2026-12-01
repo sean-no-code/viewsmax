@@ -510,6 +510,12 @@
     },
     "defaultDescription": "Assinatura mensal",
     "payment": {
+      "business": {
+        "hint": "Suas faturas são enviadas por e-mail e levam este nome.",
+        "nameLabel": "Nome da empresa",
+        "namePlaceholder": "Aparece nas suas faturas",
+        "toggle": "Estou comprando como empresa"
+      },
       "chargeNow": {
         "busy": "Assinando…",
         "cta": "Assinar agora",
@@ -517,6 +523,7 @@
         "note": "Seu cartão será cobrado agora e depois mensalmente. Cancele quando quiser."
       },
       "errors": {
+        "businessName": "Informe o nome da sua empresa.",
         "cardNotSaved": "Não foi possível salvar o cartão. Tente novamente.",
         "generic": "Algo deu errado.",
         "loadFailed": "Não foi possível carregar o formulário de pagamento. Tente novamente.",

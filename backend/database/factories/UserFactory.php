@@ -58,6 +58,12 @@ class UserFactory extends Factory
         return $this->state(fn (array $attributes) => ['disabled_at' => now()]);
     }
 
+    /** Ticked "I'm purchasing as a business" on the payment step: named on Stripe invoices, gets the invoice email. */
+    public function business(string $name = 'Acme Ltd'): static
+    {
+        return $this->state(fn (array $attributes) => ['business_name' => $name]);
+    }
+
     public function promotional(): static
     {
         return $this->afterCreating(fn (User $user) => $user->roles()->attach(

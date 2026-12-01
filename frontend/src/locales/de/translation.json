@@ -499,6 +499,12 @@
     },
     "defaultDescription": "Monatsabo",
     "payment": {
+      "business": {
+        "hint": "Deine Rechnungen werden dir per E-Mail zugeschickt und tragen diesen Namen.",
+        "nameLabel": "Firmenname",
+        "namePlaceholder": "Erscheint auf deinen Rechnungen",
+        "toggle": "Ich kaufe als Unternehmen"
+      },
       "chargeNow": {
         "busy": "Wird abonniert…",
         "cta": "Jetzt abonnieren",
@@ -506,6 +512,7 @@
         "note": "Deine Karte wird jetzt und danach monatlich belastet. Jederzeit kündbar."
       },
       "errors": {
+        "businessName": "Gib deinen Firmennamen ein.",
         "cardNotSaved": "Karte konnte nicht gespeichert werden. Bitte erneut versuchen.",
         "generic": "Etwas ist schiefgelaufen.",
         "loadFailed": "Zahlungsformular konnte nicht geladen werden. Bitte erneut versuchen.",

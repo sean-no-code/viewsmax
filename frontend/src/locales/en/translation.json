@@ -499,6 +499,12 @@
     },
     "defaultDescription": "Monthly Subscription",
     "payment": {
+      "business": {
+        "hint": "Your invoices are emailed to you and carry this name.",
+        "nameLabel": "Business name",
+        "namePlaceholder": "Shown on your invoices",
+        "toggle": "I'm purchasing as a business"
+      },
       "chargeNow": {
         "busy": "Subscribing…",
         "cta": "Subscribe now",
@@ -506,6 +512,7 @@
         "note": "Your card is charged now and then monthly. Cancel anytime."
       },
       "errors": {
+        "businessName": "Enter your business name.",
         "cardNotSaved": "Card couldn't be saved. Please try again.",
         "generic": "Something went wrong.",
         "loadFailed": "Couldn't load the payment form. Please try again.",

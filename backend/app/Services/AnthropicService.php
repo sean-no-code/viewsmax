@@ -15,7 +15,7 @@ class AnthropicService
     {
         $this->apiKey = (string) config('services.anthropic.api_key');
         $this->apiUrl = config('services.anthropic.api_url', 'https://api.anthropic.com/v1/messages');
-        $this->model = config('services.anthropic.model', 'claude-3-5-sonnet-20241022');
+        $this->model = config('services.anthropic.model', 'claude-sonnet-5-5');
     }
 
     /**
@@ -101,8 +101,7 @@ Now you have everything you need to master {$topic}. If this helped you, hit sub
                         'role' => 'user',
                         'content' => $prompt
                     ]
-                ],
-                'temperature' => 0.7
+                ]
             ]);
 
             if ($response->successful()) {
@@ -233,8 +232,7 @@ The updated script maintains the engaging tone and structure you requested, whil
                         'role' => 'user',
                         'content' => $updatePrompt
                     ]
-                ],
-                'temperature' => 0.7
+                ]
             ]);
 
             if ($response->successful()) {

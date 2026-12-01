@@ -33,7 +33,7 @@ class StripeSyncInvoiceCommandTest extends TestCase
             'name' => 'pro', 'display_name' => 'Pro', 'price' => 19.00, 'currency' => 'USD',
             'billing_cycle' => 'monthly', 'is_active' => true, 'stripe_price_id' => 'price_pro',
         ]);
-        $user = User::factory()->create();
+        $user = User::factory()->business()->create();
         $user->plans()->attach($plan->id, [
             'stripe_subscription_id' => 'sub_1', 'stripe_price_id' => 'price_pro',
             'status' => 'trialing', 'starts_at' => now()->subDays(7), 'expires_at' => now(),

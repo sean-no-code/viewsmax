@@ -620,6 +620,17 @@ class StripeService
     }
 
     /**
+     * Put the business the customer is buying for on the Stripe customer, so
+     * Stripe prints it on every invoice and receipt.
+     */
+    public function nameCustomer(User $user, string $name): void
+    {
+        $customer = $this->findOrCreateCustomer($user);
+
+        Customer::update($customer->id, ['name' => $name]);
+    }
+
+    /**
      * Create a subscription on the given price. $trial is Stripe's
      * `trial_end` (nothing is charged today, the plan price when the free
      * window closes); empty charges the plan price now. Either way a

@@ -18,7 +18,7 @@ class ThumbnailAnalyzer
     {
         $this->apiKey = (string) config('services.anthropic.api_key');
         $this->apiUrl = (string) config('services.anthropic.api_url', 'https://api.anthropic.com/v1/messages');
-        $this->model = (string) config('services.anthropic.model', 'claude-sonnet-4-5');
+        $this->model = (string) config('services.anthropic.model', 'claude-sonnet-5-5');
         $this->useFake = (bool) config('app.use_fake', false) || env('USE_FAKE', false);
     }
 
@@ -189,8 +189,7 @@ class ThumbnailAnalyzer
                             ]
                         ]
                     ]
-                ],
-                'temperature' => 0.3
+                ]
             ]);
 
             Log::info("Anthropic Vision API response", [

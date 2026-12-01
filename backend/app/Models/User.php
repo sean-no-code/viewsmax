@@ -66,7 +66,18 @@ class User extends Authenticatable implements Wallet
         'promo_expires_at',
         'signup_source',
         'signup_client',
+        'business_name',
     ];
+
+    /**
+     * Ticked "I'm purchasing as a business" when adding the card (the name is
+     * on the Stripe customer, so on its invoices). Only these customers get
+     * the invoice email; a personal customer finds invoices in the portal.
+     */
+    public function isBusiness(): bool
+    {
+        return trim((string) $this->business_name) !== '';
+    }
 
     /** Where the account was created; see the signup_source migration. */
     public const SIGNUP_SOURCE_APP = 'app';

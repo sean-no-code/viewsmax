@@ -61,7 +61,7 @@ class StripeSyncOverdueCommandTest extends TestCase
 
     private function subscriber(string $subscriptionId, string $status, $expiresAt, string $email = 'dana@example.com'): User
     {
-        $user = User::factory()->create(['email' => $email]);
+        $user = User::factory()->business()->create(['email' => $email]);
         $user->plans()->attach($this->plan->id, [
             'stripe_subscription_id' => $subscriptionId,
             'stripe_price_id' => 'price_creator',

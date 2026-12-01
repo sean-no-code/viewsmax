@@ -511,7 +511,7 @@ class StripeWebhookTest extends TestCase
     public function test_paid_invoice_emails_the_customer_once(): void
     {
         Mail::fake();
-        $user = User::factory()->create(['email' => 'payer@example.com', 'name' => 'Pat']);
+        $user = User::factory()->business()->create(['email' => 'payer@example.com', 'name' => 'Pat']);
         $plan = $this->proPlan();
         $this->subscribeTrialing($user, $plan, 'sub_conv');
         $this->mockStripeConverted('sub_conv', 'in_cycle');
@@ -555,7 +555,7 @@ class StripeWebhookTest extends TestCase
     private function sendInvoiceEmail(array $invoiceExtra = []): InvoicePaidMail
     {
         Mail::fake();
-        $user = User::factory()->create();
+        $user = User::factory()->business()->create();
         $plan = $this->proPlan();
         $this->subscribeTrialing($user, $plan, 'sub_conv');
         $this->mockStripeConverted('sub_conv', 'in_cycle');
@@ -608,7 +608,7 @@ class StripeWebhookTest extends TestCase
     public function test_zero_amount_invoice_sends_no_email(): void
     {
         Mail::fake();
-        $user = User::factory()->create();
+        $user = User::factory()->business()->create();
         $plan = $this->proPlan();
         $this->subscribeTrialing($user, $plan, 'sub_conv');
         $this->mockStripeConverted('sub_conv', 'in_cycle');
@@ -618,11 +618,26 @@ class StripeWebhookTest extends TestCase
         Mail::assertNotSent(InvoicePaidMail::class);
     }
 
+    public function test_a_customer_who_did_not_buy_as_a_business_gets_no_invoice_email(): void
+    {
+        Mail::fake();
+        $user = User::factory()->create(); // never ticked "I'm purchasing as a business"
+        $plan = $this->proPlan();
+        $this->subscribeTrialing($user, $plan, 'sub_conv');
+        $user->deposit(250);
+        $this->mockStripeConverted('sub_conv', 'in_cycle');
+
+        $this->postInvoicePaid($this->paidInvoice())->assertOk();
+
+        Mail::assertNotSent(InvoicePaidMail::class);
+        $this->assertSame(1000, $user->fresh()->balanceInt); // billing itself unaffected
+    }
+
     public function test_invoice_email_can_be_switched_off(): void
     {
         Mail::fake();
         config(['billing.emails.invoice' => false]);
-        $user = User::factory()->create();
+        $user = User::factory()->business()->create();
         $plan = $this->proPlan();
         $this->subscribeTrialing($user, $plan, 'sub_conv');
         $user->deposit(250);
@@ -638,7 +653,7 @@ class StripeWebhookTest extends TestCase
     {
         \Illuminate\Support\Facades\Exceptions::fake();
         Mail::shouldReceive('to')->andThrow(new \RuntimeException('SMTP down'));
-        $user = User::factory()->create();
+        $user = User::factory()->business()->create();
         $plan = $this->proPlan();
         $this->subscribeTrialing($user, $plan, 'sub_conv');
         $user->deposit(250);
@@ -655,7 +670,7 @@ class StripeWebhookTest extends TestCase
     public function test_invoice_paid_for_a_canceled_subscription_sends_no_email(): void
     {
         Mail::fake();
-        $user = User::factory()->create(['stripe_customer_id' => 'cus_dead']);
+        $user = User::factory()->business()->create(['stripe_customer_id' => 'cus_dead']);
         $this->proPlan();
         $this->mock(StripeService::class, fn ($mock) => $mock->shouldReceive('getSubscription')->andReturn([
             'status' => 'canceled', 'customer' => 'cus_dead', 'metadata' => [],

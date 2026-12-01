@@ -139,6 +139,8 @@ class BillingController extends Controller
             'price_id' => 'nullable|string',
             // Rewardful affiliate referral UUID, captured client-side.
             'referral' => 'nullable|string|max:64',
+            // Set when the user ticked "I'm purchasing as a business".
+            'business_name' => 'nullable|string|max:120',
         ]);
 
         if ($validator->fails()) {
@@ -154,6 +156,7 @@ class BillingController extends Controller
                 $request->input('payment_method_id'),
                 $request->input('price_id'),
                 $request->input('referral'),
+                $request->input('business_name'),
             );
 
             return response()->json([

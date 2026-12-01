@@ -32,7 +32,9 @@ class BillingEmails
      * The invoice for one paid billing cycle. The caller guarantees this runs
      * once per Stripe invoice id (StripeWebhookController sends it only when
      * the invoice's credits were allocated for the first time); $0 invoices
-     * (the trial start) are skipped here.
+     * (the trial start) are skipped here, and so is everyone who did not say
+     * they were purchasing as a business (User::isBusiness): a personal
+     * customer has the invoices in the Stripe portal and asked for no email.
      *
      * @param  array<string, mixed>  $invoice  the Stripe invoice object
      */
@@ -51,6 +53,12 @@ class BillingEmails
 
         if (! config('billing.emails.invoice')) {
             BillingLog::info('Invoice email skipped: switched off', $context);
+
+            return;
+        }
+
+        if (! $user->isBusiness()) {
+            BillingLog::info('Invoice email skipped: not purchasing as a business', $context);
 
             return;
         }

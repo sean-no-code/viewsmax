@@ -9,6 +9,8 @@ import {
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { viewsMaxApi } from "@/lib/api-service";
 import { isMockApi } from "@/lib/mock-api";
 import { useAuth } from "@/hooks/useAuth";
@@ -65,15 +67,78 @@ export function checkoutCopy(terms: CheckoutTerms, t: TFunction) {
 
 export type CheckoutCopy = ReturnType<typeof checkoutCopy>;
 
+// "I'm purchasing as a business" on the card step. The name is put on the
+// Stripe customer (so on every invoice) and is what gets the customer the
+// invoice email; a personal purchase sends nothing. Shared by every card form
+// (this page, the onboarding Trial Checkout, and their demo-mode twins).
+export function useBusinessPurchase() {
+  const [isBusiness, setIsBusiness] = useState(false);
+  const [businessName, setBusinessName] = useState("");
+  const name = businessName.trim();
+  return {
+    isBusiness,
+    setIsBusiness,
+    businessName,
+    setBusinessName,
+    /** Ticked without a name: the submit must stop and say so. */
+    missingName: isBusiness && !name,
+    /** What to send with the subscribe call; undefined for a personal purchase. */
+    nameToSend: isBusiness && name ? name : undefined,
+  };
+}
+
+export type BusinessPurchase = ReturnType<typeof useBusinessPurchase>;
+
+// Returns the toast to show, or null when the submit may go ahead.
+export const businessPurchaseError = (business: BusinessPurchase): string | null =>
+  business.missingName ? i18n.t("checkout.payment.errors.businessName", "Enter your business name.") : null;
+
+// The checkbox and, once ticked, the business name, styled for this page's
+// shadcn card. The onboarding Trial Checkout renders its own paper-themed copy.
+export const BusinessPurchaseFields = ({ business }: { business: BusinessPurchase }) => {
+  const { t } = useTranslation();
+  return (
+    <div className="space-y-3">
+      <label className="flex cursor-pointer items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          className="h-4 w-4"
+          style={{ accentColor: "var(--vm-red)" }}
+          checked={business.isBusiness}
+          onChange={(e) => business.setIsBusiness(e.target.checked)}
+        />
+        {t("checkout.payment.business.toggle", "I'm purchasing as a business")}
+      </label>
+      {business.isBusiness && (
+        <div className="space-y-1.5">
+          <Label htmlFor="business-name">{t("checkout.payment.business.nameLabel", "Business name")}</Label>
+          <Input
+            id="business-name"
+            autoComplete="organization"
+            maxLength={120}
+            placeholder={t("checkout.payment.business.namePlaceholder", "Shown on your invoices")}
+            value={business.businessName}
+            onChange={(e) => business.setBusinessName(e.target.value)}
+          />
+          <p className="text-xs text-muted-foreground">
+            {t("checkout.payment.business.hint", "Your invoices are emailed to you and carry this name.")}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+};
+
 // Shared: create the trial subscription, persist it in the shape useUserRole
 // expects, and notify the parent. Returns true on success.
 // Exported for reuse by the onboarding Trial Checkout screen.
 export const activateSubscription = async (
   paymentMethodId: string,
   onSubscribed: StripeTrialStepProps["onSubscribed"],
-  priceId?: string
+  priceId?: string,
+  businessName?: string
 ): Promise<boolean> => {
-  const result = await viewsMaxApi.createStripeSubscription(paymentMethodId, priceId);
+  const result = await viewsMaxApi.createStripeSubscription(paymentMethodId, priceId, businessName);
   if (!result.success || !result.data) {
     toast.error(result.error || i18n.t("checkout.payment.errors.subscribeFailed", "Couldn't start your subscription. Please try again."));
     return false;
@@ -105,11 +170,17 @@ export const activateSubscription = async (
 const MockCardForm = ({ onSubscribed, priceId, copy }: StripeTrialStepProps & { copy: CheckoutCopy }) => {
   const { t } = useTranslation();
   const [submitting, setSubmitting] = useState(false);
+  const business = useBusinessPurchase();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const blocked = businessPurchaseError(business);
+    if (blocked) {
+      toast.error(blocked);
+      return;
+    }
     setSubmitting(true);
-    const ok = await activateSubscription("pm_mock", onSubscribed, priceId);
+    const ok = await activateSubscription("pm_mock", onSubscribed, priceId, business.nameToSend);
     if (!ok) setSubmitting(false);
   };
 
@@ -118,6 +189,7 @@ const MockCardForm = ({ onSubscribed, priceId, copy }: StripeTrialStepProps & { 
       <div className="rounded-md border bg-muted/40 p-4 text-sm text-muted-foreground">
         {t("checkout.payment.mock.notice", "Demo mode — no real card is collected. Click below to simulate adding a card and starting the trial.")}
       </div>
+      <BusinessPurchaseFields business={business} />
       <Button type="submit" className="w-full" disabled={submitting}>
         {submitting ? (
           <>
@@ -140,10 +212,16 @@ const CardForm = ({ onSubscribed, priceId, email, copy }: StripeTrialStepProps &
   const stripe = useStripe();
   const elements = useElements();
   const [submitting, setSubmitting] = useState(false);
+  const business = useBusinessPurchase();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!stripe || !elements) return;
+    const blocked = businessPurchaseError(business);
+    if (blocked) {
+      toast.error(blocked);
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -171,7 +249,7 @@ const CardForm = ({ onSubscribed, priceId, email, copy }: StripeTrialStepProps &
       }
 
       // Create the trial subscription and persist it (shared with mock path).
-      const ok = await activateSubscription(paymentMethodId, onSubscribed, priceId);
+      const ok = await activateSubscription(paymentMethodId, onSubscribed, priceId, business.nameToSend);
       if (!ok) setSubmitting(false);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t("checkout.payment.errors.generic", "Something went wrong."));
@@ -193,6 +271,7 @@ const CardForm = ({ onSubscribed, priceId, email, copy }: StripeTrialStepProps &
           ...(email ? { defaultValues: { billingDetails: { email } } } : {}),
         }}
       />
+      <BusinessPurchaseFields business={business} />
       <Button type="submit" className="w-full" disabled={!stripe || submitting}>
         {submitting ? (
           <>

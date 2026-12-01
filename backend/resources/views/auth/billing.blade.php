@@ -53,6 +53,16 @@
                 @endforeach
             </div>
 
+            <label class="checkbox-row business-toggle" style="margin-top: 18px;">
+                <input type="checkbox" id="business-toggle" @checked(old('business_name'))>
+                <span>I'm purchasing as a business</span>
+            </label>
+            <div id="business-fields" @unless (old('business_name')) hidden @endunless>
+                <label for="business_name">Business name</label>
+                <input type="text" id="business_name" name="business_name" value="{{ old('business_name') }}" maxlength="120" placeholder="Shown on your invoices" autocomplete="organization">
+                <p class="business-hint">Your invoices are emailed to you and carry this name.</p>
+            </div>
+
             @if ($publishableKey && $clientSecret)
                 <div id="payment-element" style="margin-top: 18px;"></div>
                 <div id="payment-error" class="error" style="display: none; margin-top: 12px;"></div>
@@ -85,7 +95,24 @@
         .plan-desc { font-size: 13px; color: var(--muted-foreground); }
         .plan-price { font-weight: 700; font-size: 18px; white-space: nowrap; }
         .plan-price small { font-size: 12px; font-weight: 500; color: var(--muted-foreground); }
+        .business-hint { margin: 6px 0 0; font-size: 13px; color: var(--muted-foreground); }
     </style>
+
+    <script>
+        // The business name is only asked for, and only required, once the box is ticked.
+        (function () {
+            var toggle = document.getElementById('business-toggle');
+            var fields = document.getElementById('business-fields');
+            var name = document.getElementById('business_name');
+            function sync() {
+                fields.hidden = !toggle.checked;
+                name.required = toggle.checked;
+                if (!toggle.checked) name.value = '';
+            }
+            toggle.addEventListener('change', sync);
+            sync();
+        })();
+    </script>
 
     @if ($publishableKey && $clientSecret)
         <script src="https://js.stripe.com/v3/"></script>

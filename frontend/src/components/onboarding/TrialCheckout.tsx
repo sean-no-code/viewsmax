@@ -6,7 +6,15 @@ import { viewsMaxApi, type PlanTier } from "@/lib/api-service";
 import { sortPlansByPrice, planLimitLines, planIncludes } from "@/lib/plan-helpers";
 import { isMockApi } from "@/lib/mock-api";
 import { useAuth } from "@/hooks/useAuth";
-import { activateSubscription, checkoutCopy, stripePromise, type CheckoutCopy } from "@/components/StripeTrialStep";
+import {
+  activateSubscription,
+  businessPurchaseError,
+  checkoutCopy,
+  stripePromise,
+  useBusinessPurchase,
+  type BusinessPurchase,
+  type CheckoutCopy,
+} from "@/components/StripeTrialStep";
 import { ACTIVATION_FEE_USD, checkoutTerms } from "@/lib/access";
 import { toast } from "sonner";
 import i18n, { type TFunction } from "i18next";
@@ -368,15 +376,70 @@ const reassurance = (price: number, trialCopy: CheckoutCopy | null, t: TFunction
   </div>
 );
 
+// "I'm purchasing as a business" in this screen's paper theme (the logic is
+// shared with the Checkout page: useBusinessPurchase in StripeTrialStep).
+function BusinessFields({ business }: { business: BusinessPurchase }) {
+  const { t } = useTranslation();
+  const inputStyle: React.CSSProperties = {
+    width: "100%",
+    boxSizing: "border-box",
+    padding: "10px 12px",
+    fontSize: 14,
+    fontFamily: "var(--font-body)",
+    color: "var(--ink-on-paper-1)",
+    background: "var(--paper-0)",
+    border: "1px solid var(--line-2)",
+    borderRadius: "var(--r-md)",
+  };
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+      <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14, color: "var(--ink-on-paper-1)", cursor: "pointer" }}>
+        <input
+          type="checkbox"
+          style={{ width: 16, height: 16, accentColor: "var(--vm-red)" }}
+          checked={business.isBusiness}
+          onChange={(e) => business.setIsBusiness(e.target.checked)}
+        />
+        {t("checkout.payment.business.toggle", "I'm purchasing as a business")}
+      </label>
+      {business.isBusiness && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+          <label htmlFor="business-name" style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-on-paper-2)" }}>
+            {t("checkout.payment.business.nameLabel", "Business name")}
+          </label>
+          <input
+            id="business-name"
+            autoComplete="organization"
+            maxLength={120}
+            placeholder={t("checkout.payment.business.namePlaceholder", "Shown on your invoices")}
+            value={business.businessName}
+            onChange={(e) => business.setBusinessName(e.target.value)}
+            style={inputStyle}
+          />
+          <div style={{ fontSize: 12.5, color: "var(--ink-on-paper-3)" }}>
+            {t("checkout.payment.business.hint", "Your invoices are emailed to you and carry this name.")}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function CardForm({ priceId, price, trialCopy, onSubscribed, email }: PaymentColumnProps & { email?: string }) {
   const { t } = useTranslation();
   const stripe = useStripe();
   const elements = useElements();
   const [submitting, setSubmitting] = useState(false);
+  const business = useBusinessPurchase();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!stripe || !elements) return;
+    const blocked = businessPurchaseError(business);
+    if (blocked) {
+      toast.error(blocked);
+      return;
+    }
     setSubmitting(true);
     try {
       const { error, setupIntent } = await stripe.confirmSetup({ elements, redirect: "if_required" });
@@ -392,7 +455,7 @@ function CardForm({ priceId, price, trialCopy, onSubscribed, email }: PaymentCol
         setSubmitting(false);
         return;
       }
-      const ok = await activateSubscription(paymentMethodId, onSubscribed, priceId);
+      const ok = await activateSubscription(paymentMethodId, onSubscribed, priceId, business.nameToSend);
       if (!ok) setSubmitting(false);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t("trial.checkout.errors.generic", "Something went wrong."));
@@ -405,6 +468,7 @@ function CardForm({ priceId, price, trialCopy, onSubscribed, email }: PaymentCol
       <PaymentElement
         options={{ layout: "tabs", wallets: { link: "auto" }, ...(email ? { defaultValues: { billingDetails: { email } } } : {}) }}
       />
+      <BusinessFields business={business} />
       <button type="submit" className="tc-cta" style={ctaStyle} disabled={!stripe || submitting}>
         {submitting ? (
           <span style={{ display: "inline-flex", alignItems: "center", gap: 8, justifyContent: "center" }}>
@@ -422,10 +486,16 @@ function CardForm({ priceId, price, trialCopy, onSubscribed, email }: PaymentCol
 function MockPaymentForm({ priceId, price, trialCopy, onSubscribed }: PaymentColumnProps) {
   const { t } = useTranslation();
   const [submitting, setSubmitting] = useState(false);
+  const business = useBusinessPurchase();
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const blocked = businessPurchaseError(business);
+    if (blocked) {
+      toast.error(blocked);
+      return;
+    }
     setSubmitting(true);
-    const ok = await activateSubscription("pm_mock", onSubscribed, priceId);
+    const ok = await activateSubscription("pm_mock", onSubscribed, priceId, business.nameToSend);
     if (!ok) setSubmitting(false);
   };
   return (
@@ -433,6 +503,7 @@ function MockPaymentForm({ priceId, price, trialCopy, onSubscribed }: PaymentCol
       <div style={{ background: "var(--paper-1)", border: "1px solid var(--line-1)", borderRadius: "var(--r-md)", padding: 14, fontSize: 13, color: "var(--ink-on-paper-3)" }}>
         {t("trial.checkout.mock.notice", "Demo mode — no real card is collected. Click below to simulate adding a card and subscribing.")}
       </div>
+      <BusinessFields business={business} />
       <button type="submit" className="tc-cta" style={ctaStyle} disabled={submitting}>
         {submitting ? (
           <span style={{ display: "inline-flex", alignItems: "center", gap: 8, justifyContent: "center" }}>

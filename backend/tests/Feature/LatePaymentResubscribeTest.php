@@ -55,7 +55,7 @@ class LatePaymentResubscribeTest extends TestCase
     private function lapsedCustomer(?Plan $plan = null): User
     {
         $plan ??= $this->plan();
-        $user = User::factory()->expired()->create(['stripe_customer_id' => 'cus_1', 'card_added_at' => null]);
+        $user = User::factory()->expired()->business()->create(['stripe_customer_id' => 'cus_1', 'card_added_at' => null]);
         $user->plans()->attach($plan->id, [
             'stripe_subscription_id' => 'sub_old',
             'stripe_price_id' => $plan->stripe_price_id,

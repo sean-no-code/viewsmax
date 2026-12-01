@@ -510,6 +510,12 @@
     },
     "defaultDescription": "Abonnement mensuel",
     "payment": {
+      "business": {
+        "hint": "Vos factures vous sont envoyées par e-mail et portent ce nom.",
+        "nameLabel": "Nom de l'entreprise",
+        "namePlaceholder": "Figure sur vos factures",
+        "toggle": "J'achète en tant qu'entreprise"
+      },
       "chargeNow": {
         "busy": "Abonnement en cours…",
         "cta": "S'abonner maintenant",
@@ -517,6 +523,7 @@
         "note": "Votre carte est débitée maintenant, puis chaque mois. Résiliable à tout moment."
       },
       "errors": {
+        "businessName": "Saisissez le nom de votre entreprise.",
         "cardNotSaved": "Impossible d'enregistrer la carte. Veuillez réessayer.",
         "generic": "Une erreur s'est produite.",
         "loadFailed": "Impossible de charger le formulaire de paiement. Veuillez réessayer.",

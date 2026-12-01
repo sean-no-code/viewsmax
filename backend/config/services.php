@@ -144,7 +144,7 @@ return [
     'anthropic' => [
         'api_key' => env('ANTHROPIC_API_KEY'),
         'api_url' => env('ANTHROPIC_API_URL', 'https://api.anthropic.com/v1/messages'),
-        'model' => env('ANTHROPIC_MODEL', 'claude-sonnet-4-5'),
+        'model' => env('ANTHROPIC_MODEL', 'claude-sonnet-5-5'),
         'max_output_tokens' => env('ANTHROPIC_MAX_OUTPUT_TOKENS', 16384),
         // Per-user hourly budget shared by every action that calls Anthropic
         // (App\Support\AnthropicRateLimit). 0 = no limit.

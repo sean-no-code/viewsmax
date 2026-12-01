@@ -404,4 +404,17 @@ class StripeServiceRequestsTest extends TestCase
         $this->assertSame(['name' => 'auto', 'address' => 'auto'], $params['customer_update']);
         $this->assertSame('cus_1', $params['customer']);
     }
+
+    public function test_naming_the_customer_puts_the_business_on_its_stripe_invoices(): void
+    {
+        $this->stripe
+            ->on('GET', '/v1/customers/cus_1', ['id' => 'cus_1', 'object' => 'customer'])
+            ->on('POST', '/v1/customers/cus_1', ['id' => 'cus_1', 'object' => 'customer', 'name' => 'Acme Ltd']);
+        $user = new User(['email' => 'biz@example.com', 'stripe_customer_id' => 'cus_1']);
+        $user->id = 7;
+
+        $this->service()->nameCustomer($user, 'Acme Ltd');
+
+        $this->assertSame([['name' => 'Acme Ltd']], array_column($this->stripe->requestsTo('POST', '/v1/customers/cus_1'), 'params'));
+    }
 }

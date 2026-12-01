@@ -58,10 +58,11 @@ class WebBillingController extends Controller
         $data = $request->validate([
             'payment_method_id' => 'required|string',
             'price_id' => 'required|string',
+            'business_name' => 'nullable|string|max:120',
         ]);
 
         try {
-            $starter->start($request->user(), $data['payment_method_id'], $data['price_id']);
+            $starter->start($request->user(), $data['payment_method_id'], $data['price_id'], null, $data['business_name'] ?? null);
         } catch (\Throwable $e) {
             Log::error('Agent signup card step failed', ['user_id' => $request->user()->id, 'error' => $e->getMessage()]);
 

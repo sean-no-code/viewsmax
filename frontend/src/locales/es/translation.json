@@ -510,6 +510,12 @@
     },
     "defaultDescription": "Suscripción mensual",
     "payment": {
+      "business": {
+        "hint": "Tus facturas se envían por correo y llevan este nombre.",
+        "nameLabel": "Nombre de la empresa",
+        "namePlaceholder": "Aparece en tus facturas",
+        "toggle": "Compro como empresa"
+      },
       "chargeNow": {
         "busy": "Suscribiendo…",
         "cta": "Suscribirme ahora",
@@ -517,6 +523,7 @@
         "note": "Se cobrará a tu tarjeta ahora y luego cada mes. Cancela cuando quieras."
       },
       "errors": {
+        "businessName": "Introduce el nombre de tu empresa.",
         "cardNotSaved": "No se pudo guardar la tarjeta. Inténtalo de nuevo.",
         "generic": "Algo salió mal.",
         "loadFailed": "No se pudo cargar el formulario de pago. Inténtalo de nuevo.",

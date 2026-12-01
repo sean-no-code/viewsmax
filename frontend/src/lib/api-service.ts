@@ -5596,7 +5596,7 @@ class ViewsMaxApiService {
     }
   }
 
-  async createStripeSubscription(paymentMethodId: string, priceId?: string): Promise<ApiResponse<{
+  async createStripeSubscription(paymentMethodId: string, priceId?: string, businessName?: string): Promise<ApiResponse<{
     stripe_subscription_id: string;
     status: string;
     current_period_end: string;
@@ -5611,10 +5611,14 @@ class ViewsMaxApiService {
         // referral: Rewardful's visitor UUID when the signup came through an
         // affiliate link — the backend pins it to the Stripe customer so the
         // conversion is credited to the affiliate.
+        // business_name: set when the user ticked "I'm purchasing as a
+        // business" — goes on the Stripe customer (and so on the invoices)
+        // and is what gets them the invoice email.
         body: JSON.stringify({
           payment_method_id: paymentMethodId,
           ...(priceId ? { price_id: priceId } : {}),
           ...(rewardfulReferral() ? { referral: rewardfulReferral() } : {}),
+          ...(businessName ? { business_name: businessName } : {}),
         }),
       });
 
