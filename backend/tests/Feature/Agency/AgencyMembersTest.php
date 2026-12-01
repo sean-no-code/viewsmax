@@ -139,6 +139,21 @@ class AgencyMembersTest extends TestCase
             ->assertUnprocessable();
     }
 
+    public function test_every_agency_role_lists_who_a_post_can_be_assigned_to(): void
+    {
+        $owner = $this->agencyOwner(attributes: ['name' => 'Olive']);
+        $staff = $this->agencyMember($owner, AgencyMember::ROLE_STAFF);
+        $this->agencyMember($owner, AgencyMember::ROLE_ADMIN, accepted: false);
+
+        $this->as($staff)->getJson('/api/agency/assignees')
+            ->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.name', 'Olive')
+            ->assertJsonPath('data.1.id', $staff->id);
+
+        $this->as(User::factory()->create())->getJson('/api/agency/assignees')->assertForbidden();
+    }
+
     public function test_staff_and_clients_cannot_manage_members(): void
     {
         $owner = $this->agencyOwner();

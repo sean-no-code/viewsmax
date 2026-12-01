@@ -304,6 +304,16 @@ abstract class ViewsMaxTool extends Tool
             return ['state' => 'draft', 'message' => 'Saved as a draft. Nothing has been published.'];
         }
 
+        // Agency review workflow: nothing goes out until someone schedules it.
+        if (in_array($post->status, [Post::STATUS_REVIEW, Post::STATUS_APPROVED], true)) {
+            return [
+                'state' => 'awaiting_approval',
+                'message' => $post->status === Post::STATUS_REVIEW
+                    ? 'Waiting for approval in ViewsMax. Nothing has been published.'
+                    : 'Approved in ViewsMax and waiting to be scheduled. Nothing has been published.',
+            ];
+        }
+
         if ($post->status === Post::STATUS_SCHEDULED) {
             return [
                 'state' => 'scheduled',

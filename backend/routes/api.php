@@ -476,6 +476,9 @@ Route::middleware(['api.auth', 'agency.actor', 'api.audit', 'access.active'])->g
     // Brands: named groups of connected accounts for one-click composer selection.
     Route::apiResource('brands', BrandController::class)->only(['index', 'store', 'update', 'destroy']);
 
+    // Reviewers a post can be assigned to: every agency role.
+    Route::get('/agency/assignees', [\App\Http\Controllers\Agency\AgencyMemberController::class, 'assignees']);
+
     // Agency management (owner of a live agency plan, or its agency admins).
     Route::prefix('agency')->middleware('agency.admin')->group(function () {
         Route::get('/members', [\App\Http\Controllers\Agency\AgencyMemberController::class, 'index']);
@@ -494,5 +497,10 @@ Route::middleware(['api.auth', 'agency.actor', 'api.audit', 'access.active'])->g
     Route::post('/posts/media/direct/abort', [\App\Http\Controllers\PostMediaDirectUploadController::class, 'abort']);
     // Retry publishing for a single failed platform target (leaves siblings alone).
     Route::post('/posts/{post}/targets/{target}/retry', [PostController::class, 'retryTarget']);
+    // Review workflow: internal comments and approve / request changes.
+    Route::get('/posts/{post}/review-comments', [\App\Http\Controllers\PostReviewController::class, 'index']);
+    Route::post('/posts/{post}/review-comments', [\App\Http\Controllers\PostReviewController::class, 'store']);
+    Route::delete('/posts/{post}/review-comments/{comment}', [\App\Http\Controllers\PostReviewController::class, 'destroy'])->whereNumber('comment');
+    Route::post('/posts/{post}/review', [\App\Http\Controllers\PostReviewController::class, 'decide']);
     Route::apiResource('posts', PostController::class);
 });

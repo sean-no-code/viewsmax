@@ -208,6 +208,8 @@ final class UserErasure
             $memberIds = DB::table('agency_members')->where('owner_user_id', $user->id)->pluck('id');
             DB::table('agency_member_brands')->whereIn('agency_member_id', $memberIds)->delete();
             DB::table('agency_members')->whereIn('id', $memberIds)->delete();
+            // The user row is soft-deleted, so the FK's nullOnDelete never runs.
+            DB::table('posts')->where('assigned_to_user_id', $user->id)->update(['assigned_to_user_id' => null]);
             foreach ($this->userTables() as $table) {
                 DB::table($table)->where('user_id', $user->id)->delete();
             }

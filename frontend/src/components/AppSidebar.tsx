@@ -1,6 +1,6 @@
 import { BarChart3, DollarSign, Send, Plug, Zap, CalendarDays, ScrollText, TrendingUp, Crown, Users, type LucideIcon } from "lucide-react";
 
-type NavSubItem = { title: string; i18nKey?: string; url: string; analyticsOnly?: boolean };
+type NavSubItem = { title: string; i18nKey?: string; url: string; analyticsOnly?: boolean; agencyOnly?: boolean };
 type NavItem = {
   title: string;
   i18nKey?: string;
@@ -49,6 +49,7 @@ const allNavigationItems: NavItem[] = [
     subItems: [
       { title: "New Post", i18nKey: "nav.newPost", url: "/dashboard/post" },
       { title: "Drafts", i18nKey: "nav.drafts", url: "/dashboard/post/drafts" },
+      { title: "Approvals", i18nKey: "nav.approvals", url: "/dashboard/post/approvals", agencyOnly: true },
       { title: "Scheduled", i18nKey: "nav.scheduled", url: "/dashboard/post/scheduled" },
       { title: "History", i18nKey: "nav.history", url: "/dashboard/post/history" },
     ]
@@ -120,7 +121,7 @@ export function AppSidebar() {
   const baseItems = allNavigationItems
     .filter((item) => (!item.agencyAdminOnly || agencyAdmin) && (!item.hiddenForAgencyMembers || !agencyMember))
     .map((item) =>
-      item.subItems ? { ...item, subItems: item.subItems.filter((sub) => !sub.analyticsOnly || analytics) } : item,
+      item.subItems ? { ...item, subItems: item.subItems.filter((sub) => (!sub.analyticsOnly || analytics) && (!sub.agencyOnly || !!user?.agency)) } : item,
     );
 
   // An expired promotional customer can only reach Billing until they subscribe.

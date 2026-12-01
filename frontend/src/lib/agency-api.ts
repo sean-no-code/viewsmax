@@ -1,5 +1,6 @@
 import { viewsMaxApi } from "@/lib/api-service";
 import type { AgencyBrand, AgencyRole } from "@/lib/access";
+import type { Post, PostReviewComment } from "@/lib/api-service";
 
 /**
  * Agency endpoints (backend App\Http\Controllers\Agency\*). Every call resolves
@@ -68,7 +69,35 @@ export interface MemberInput {
   brand_ids?: number[];
 }
 
+export interface Assignee {
+  id: number;
+  name: string;
+  role: AgencyRole;
+}
+
 export const agencyApi = {
+  // ── Review workflow ──
+  assignees() {
+    return call<Assignee[]>("/api/agency/assignees");
+  },
+  reviewComments(postId: number) {
+    return call<PostReviewComment[]>(`/api/posts/${postId}/review-comments`);
+  },
+  addReviewComment(postId: number, body: string) {
+    return call<PostReviewComment>(`/api/posts/${postId}/review-comments`, { method: "POST", body: { body } });
+  },
+  deleteReviewComment(postId: number, commentId: number) {
+    return call<null>(`/api/posts/${postId}/review-comments/${commentId}`, { method: "DELETE" });
+  },
+  /** Agency admins: approve, or ask for changes (optionally handing it to someone). */
+  reviewPost(postId: number, decision: "approved" | "changes_requested", body?: string, assignedToUserId?: number | null) {
+    return call<Post>(`/api/posts/${postId}/review`, {
+      method: "POST",
+      body: { decision, body: body || undefined, ...(assignedToUserId !== undefined ? { assigned_to_user_id: assignedToUserId } : {}) },
+    }, (json) => json as unknown as Post);
+  },
+
+  // ── Members ──
   listMembers(query: MemberQuery) {
     return call<MemberPage>("/api/agency/members", { query: query as Record<string, string | number | (string | number)[]> }, (json) => ({
       rows: (json.data as AgencyMemberRow[]) ?? [],

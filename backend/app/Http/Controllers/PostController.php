@@ -6,6 +6,8 @@ use App\Models\Post;
 use App\Models\PostTarget;
 use App\Services\Social\MediaRules;
 use App\Services\Social\PostPublishDispatcher;
+use App\Jobs\SendPostAssignedEmailJob;
+use App\Support\AgencyContext;
 use App\Support\BrandScope;
 use App\Support\PostAllowance;
 use Illuminate\Http\Request;
@@ -31,10 +33,15 @@ class PostController extends Controller
      */
     public function index(Request $request)
     {
-        $query = $this->posts()->with('targets.socialAccount', 'comments.targetComments')->latest();
+        $query = $this->posts()->with(self::RELATIONS)->withCount('reviewComments')->latest();
 
+        // One status or several, comma-separated (the Approvals list asks for review,approved).
         if ($request->filled('status')) {
-            $query->where('status', $request->input('status'));
+            $query->whereIn('status', array_filter(explode(',', (string) $request->input('status'))));
+        }
+        // `assigned_to=me`: posts waiting on the signed-in person (an agency member's own id).
+        if ($request->input('assigned_to') === 'me') {
+            $query->where('assigned_to_user_id', AgencyContext::actor($request)?->id);
         }
         if ($request->filled('from')) {
             $query->where('scheduled_at', '>=', Carbon::parse($request->input('from'))->startOfDay());
@@ -48,7 +55,7 @@ class PostController extends Controller
 
     public function show(string $id)
     {
-        return $this->posts()->with('targets.socialAccount', 'comments.targetComments')->findOrFail($id);
+        return $this->posts()->with(self::RELATIONS)->withCount('reviewComments')->findOrFail($id);
     }
 
     /**
@@ -97,6 +104,9 @@ class PostController extends Controller
             'scheduled_at' => $data['scheduled_at'] ?? null,
             'shorten_links' => (bool) ($data['shorten_links'] ?? false),
         ]);
+        if (! empty($data['assigned_to_user_id'])) {
+            $post->assigned_to_user_id = (int) $data['assigned_to_user_id'];
+        }
 
         $data = $this->applyShortLinks($post, $data);
         if ($post->isDirty()) {
@@ -110,7 +120,9 @@ class PostController extends Controller
             $this->dispatchPublishing($post);
         }
 
-        return response()->json($post->load('targets.socialAccount', 'comments.targetComments'), 201);
+        $this->notifyAssignee($request, $post, null);
+
+        return response()->json($this->present($post), 201);
     }
 
     public function update(Request $request, string $id)
@@ -119,6 +131,7 @@ class PostController extends Controller
         $data = $this->validatePayload($request, $post);
 
         $wasPosted = $post->status === Post::STATUS_POSTED;
+        $assignedBefore = $post->assigned_to_user_id;
 
         if (array_key_exists('shorten_links', $data)) {
             $post->shorten_links = (bool) $data['shorten_links'];
@@ -131,6 +144,7 @@ class PostController extends Controller
         if (array_key_exists('media', $data)) $post->media = $data['media'];
         if (array_key_exists('status', $data) && $data['status'] !== null) $post->status = $data['status'];
         if (array_key_exists('scheduled_at', $data)) $post->scheduled_at = $data['scheduled_at'];
+        if (array_key_exists('assigned_to_user_id', $data)) $post->assigned_to_user_id = $data['assigned_to_user_id'];
         $post->save();
 
         if (array_key_exists('platforms', $data) || array_key_exists('targets', $data)) {
@@ -155,7 +169,9 @@ class PostController extends Controller
             $this->dispatchPublishing($post);
         }
 
-        return $post->load('targets.socialAccount', 'comments.targetComments');
+        $this->notifyAssignee($request, $post, $assignedBefore);
+
+        return $this->present($post);
     }
 
     public function destroy(string $id)
@@ -218,7 +234,9 @@ class PostController extends Controller
             'media.*.url' => 'nullable|string|url',
             'media.*.path' => 'nullable|string',
             'media.*.g' => 'nullable|string',
-            'status' => ['nullable', 'string', Rule::in([Post::STATUS_DRAFT, Post::STATUS_SCHEDULED, Post::STATUS_POSTED])],
+            'status' => ['nullable', 'string', Rule::in(Post::STATUSES)],
+            // Review workflow: the agency owner or one of the agency's members.
+            'assigned_to_user_id' => ['nullable', 'integer', Rule::in(self::assignableUserIds())],
             'scheduled_at' => 'nullable|date',
             'brand_id' => ['nullable', 'integer', Rule::exists('brands', 'id')->where('user_id', Auth::id())],
             'platforms' => 'nullable|array',
@@ -265,6 +283,7 @@ class PostController extends Controller
         $this->validatePlatforms($data);
         $this->validateTargetAccounts($data['targets'] ?? null);
         $this->validateBrandScope($request, $data);
+        $this->validateReviewRole($request, $data, $post);
 
         // Honour the offset: "18:00+07:00" is 11:00 UTC. The datetime cast
         // alone keeps the wall-clock and drops the zone, so a REST caller in
@@ -305,7 +324,10 @@ class PostController extends Controller
         // only when the request takes a slot (a new post, or a draft, going
         // to scheduled/posted): editing or rescheduling a post that already
         // holds one is free, as is publishing a scheduled post now.
-        $takesSlot = $resultingStatus !== Post::STATUS_DRAFT && (! $post || $post->status === Post::STATUS_DRAFT);
+        // Review and approved posts haven't gone out and hold no slot.
+        $unsent = [Post::STATUS_DRAFT, Post::STATUS_REVIEW, Post::STATUS_APPROVED];
+        $takesSlot = in_array($resultingStatus, [Post::STATUS_SCHEDULED, Post::STATUS_POSTED], true)
+            && (! $post || in_array($post->status, $unsent, true));
         if ($takesSlot && ($refusal = PostAllowance::refusal(Auth::user()))) {
             abort(response()->json(['success' => false] + $refusal, 422));
         }
@@ -547,6 +569,56 @@ class PostController extends Controller
                 abort(response()->json(['message' => 'Pick accounts from the brand you are working in.'], 422));
             }
         }
+    }
+
+    /**
+     * Agency staff and clients write posts and send them for review; only an
+     * agency admin approves, schedules or posts. Their edit must leave the
+     * post a draft or in review, so changing an approved or scheduled post
+     * sends it back for approval.
+     */
+    private function validateReviewRole(Request $request, array $data, ?Post $post): void
+    {
+        if (AgencyContext::isAdmin($request)) {
+            return;
+        }
+
+        $resulting = $data['status'] ?? $post?->status ?? Post::STATUS_DRAFT;
+        if (! in_array($resulting, [Post::STATUS_DRAFT, Post::STATUS_REVIEW], true)) {
+            abort(response()->json([
+                'success' => false,
+                'code' => 'approval_required',
+                'message' => $post && $post->status !== Post::STATUS_DRAFT && ! isset($data['status'])
+                    ? 'This post is '.$post->status.'. Send it back for review to change it.'
+                    : 'Send it for review: an agency admin approves and schedules posts.',
+            ], 403));
+        }
+    }
+
+    /** The owner and every member of their agency (whoever's data this request runs on). */
+    private static function assignableUserIds(): array
+    {
+        $owner = Auth::user();
+
+        return array_merge([$owner->id], $owner->agencyMembers()->pluck('user_id')->all());
+    }
+
+    /** Email the person newly assigned, unless they assigned it to themselves. */
+    private function notifyAssignee(Request $request, Post $post, ?int $before): void
+    {
+        $actor = AgencyContext::actor($request);
+
+        if ($post->assigned_to_user_id && $post->assigned_to_user_id !== $before && $post->assigned_to_user_id !== $actor?->id) {
+            SendPostAssignedEmailJob::dispatch($post->id, $post->assigned_to_user_id, $actor?->name ?: 'Someone');
+        }
+    }
+
+    /** Relations every post response carries. */
+    public const RELATIONS = ['targets.socialAccount', 'comments.targetComments', 'assignee:id,name', 'latestReviewDecision'];
+
+    private function present(Post $post): Post
+    {
+        return $post->load(self::RELATIONS)->loadCount('reviewComments');
     }
 
     /** The caller's posts, narrowed to the brands in scope. */

@@ -40,7 +40,7 @@ class ListPosts extends ViewsMaxTool
     public function schema(ToolInputSchema $schema): ToolInputSchema
     {
         return $schema
-            ->string('status')->description('draft, scheduled, or posted.')->optional()
+            ->string('status')->description('draft, review, approved, scheduled, or posted (review and approved are the agency approval workflow).')->optional()
             ->string('from')->description('Earliest scheduled_at (ISO-8601 date).')->optional()
             ->string('to')->description('Latest scheduled_at (ISO-8601 date).')->optional()
             ->integer('limit')->description('Posts per page (1-' . self::MAX_PAGE_SIZE . ', default ' . self::PAGE_SIZE . ').')->optional()
@@ -50,7 +50,7 @@ class ListPosts extends ViewsMaxTool
     public function handle(array $arguments): ToolResult
     {
         $validated = Validator::validate($arguments, [
-            'status' => 'nullable|string|in:' . implode(',', [Post::STATUS_DRAFT, Post::STATUS_SCHEDULED, Post::STATUS_POSTED]),
+            'status' => 'nullable|string|in:' . implode(',', Post::STATUSES),
             'from' => 'nullable|date',
             'to' => 'nullable|date',
             ...self::pageRules(),

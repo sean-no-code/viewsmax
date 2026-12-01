@@ -8,10 +8,13 @@ import { Trans, useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { Icon, Btn } from "@/components/analytics/primitives";
 import { PLATFORMS, PMAP, PAvatar, MediaTile, PostPreview, CountChip, usePostComposer, platformAllowedForType, type Composer } from "@/components/post/composer";
-import { viewsMaxApi, resolveMediaUrl, type Brand, type PinterestBoard } from "@/lib/api-service";
+import { viewsMaxApi, resolveMediaUrl, type Brand, type PinterestBoard, type Post as SavedPost, type PostStatus } from "@/lib/api-service";
 import { useAccountDirectory } from "@/components/post/useAccountDirectory";
 import { useBrands } from "@/components/post/useBrands";
 import { useBrandScope } from "@/hooks/useBrandScope";
+import { useAuth } from "@/hooks/useAuth";
+import { isBrandRestricted } from "@/lib/access";
+import ReviewPanel, { ReviewerSelect } from "@/components/post/ReviewPanel";
 import MentionTextarea from "@/components/post/MentionTextarea";
 import { autoSplitX, xWeightedLength, X_LIMIT, X_MAX_IMAGES, type XThreadStatus } from "@/lib/text-metrics";
 
@@ -410,6 +413,14 @@ export default function CreatePost({ onSaved, editId }: { onSaved?: () => void; 
   const [loadingPost, setLoadingPost] = useState(isEditing);
   const [loadError, setLoadError] = useState<string | null>(null);
 
+  // Agency review workflow: staff and clients send posts for review; an agency
+  // admin approves and schedules (ReviewPanel). Outside an agency nothing changes.
+  const { user } = useAuth();
+  const inAgency = !!user?.agency;
+  const reviewOnly = isBrandRestricted(user);
+  const [savedPost, setSavedPost] = useState<SavedPost | null>(null);
+  const [reviewerId, setReviewerId] = useState<number | null>(null);
+
   // Working in one agency brand: a new post starts with that brand's accounts
   // selected (once; the user can still change it).
   const { currentBrandId } = useBrandScope();
@@ -434,7 +445,11 @@ export default function CreatePost({ onSaved, editId }: { onSaved?: () => void; 
     setLoadError(null);
     viewsMaxApi.getPost(editId).then((res) => {
       if (cancelled) return;
-      if (res.success && res.data) c.hydrate(res.data);
+      if (res.success && res.data) {
+        c.hydrate(res.data);
+        setSavedPost(res.data);
+        setReviewerId(res.data.assigned_to_user_id ?? null);
+      }
       else setLoadError(res.error || t("post.composer.loadFailed", "Couldn't load this post."));
       setLoadingPost(false);
     });
@@ -672,43 +687,46 @@ export default function CreatePost({ onSaved, editId }: { onSaved?: () => void; 
     </div>
   );
 
-  const persist = async (status: "draft" | "scheduled" | "posted") => {
+  const persist = async (status: PostStatus) => {
+    // Hard publish checks for what goes out; review is as lenient as a draft.
+    const publishing = status === "scheduled" || status === "posted";
     if (c.selected.length === 0) { toast.error(t("post.composer.pickPlatform", "Pick at least one platform.")); return; }
     if (status === "scheduled" && !c.date) { toast.error(t("post.composer.chooseDate", "Choose a date to schedule.")); return; }
     // Over-limit captions are a hard stop for publishing/scheduling — the
     // backend enforces the same rule with a 422, so don't send a doomed post.
-    if (status !== "draft" && c.issues.length > 0) {
+    if (publishing && c.issues.length > 0) {
       toast.error(t("post.composer.fixOverLimit", "Fix the over-limit captions before posting — drafts can still be saved."));
       return;
     }
-    if (status !== "draft" && c.youtubeTitleMissing) { toast.error(youtubeTitleMsg(t)); return; }
+    if (publishing && c.youtubeTitleMissing) { toast.error(youtubeTitleMsg(t)); return; }
     // The cover counts too: sent mid-upload, the post would go out without it.
     if (c.mediaUploading || c.coverUploading) { toast.error(t("post.composer.waitForUpload", "Wait for media to finish uploading.")); return; }
     if (c.mediaFailed) { toast.error(t("post.composer.removeFailedMedia", "Remove or re-upload the failed media.")); return; }
     // TikTok accepts a video or a photo slideshow (one or more images).
-    if (status !== "draft" && c.selected.includes("tiktok") && !c.media.some((m) => (m.type === "video" || m.type === "image") && m.url)) {
+    if (publishing && c.selected.includes("tiktok") && !c.media.some((m) => (m.type === "video" || m.type === "image") && m.url)) {
       toast.error(t("post.composer.tiktokNeedsMedia", "TikTok needs an uploaded video or image.")); return;
     }
     // TikTok audit compliance — mirror the composer gating (also enforced with a
     // 422 by the backend) so a non-compliant TikTok post can never be sent.
-    if (status !== "draft" && tiktokBlockReason) { toast.error(tiktokBlockReason); return; }
+    if (publishing && tiktokBlockReason) { toast.error(tiktokBlockReason); return; }
     // YouTube uploads the stored video file directly.
-    if (status !== "draft" && c.selected.includes("youtube") && !c.media.some((m) => m.type === "video" && m.url)) {
+    if (publishing && c.selected.includes("youtube") && !c.media.some((m) => m.type === "video" && m.url)) {
       toast.error(t("post.composer.youtubeNeedsVideo", "YouTube needs an uploaded video.")); return;
     }
-    if (status !== "draft" && youtubeBlockReason) { toast.error(youtubeBlockReason); return; }
+    if (publishing && youtubeBlockReason) { toast.error(youtubeBlockReason); return; }
     // Every Pin is an image or a video, and a video Pin needs a cover image.
-    if (status !== "draft" && c.selected.includes("pinterest") && !c.media.some((m) => m.url)) {
+    if (publishing && c.selected.includes("pinterest") && !c.media.some((m) => m.url)) {
       toast.error(t("post.composer.pinterest.needsMedia", "Pinterest needs an uploaded image or video.")); return;
     }
-    if (status !== "draft" && pinterestBlockReason) { toast.error(pinterestBlockReason); return; }
+    if (publishing && pinterestBlockReason) { toast.error(pinterestBlockReason); return; }
     setSaving(true);
     // The date + time inputs are the user's LOCAL wall-clock. Convert to a UTC
     // ISO string (…Z) so the backend stores UTC and every view renders it back
     // in the viewer's own timezone — otherwise 18:30 local was stored as 18:30
     // UTC and showed as a shifted time (e.g. 1:30am) on the calendar.
     let scheduled_at: string | null = null;
-    if (status === "scheduled") {
+    // A post sent for review keeps its planned time for the reviewer.
+    if (status === "scheduled" || (status === "review" && c.mode !== "now" && c.date)) {
       const local = new Date(`${c.date}T${c.time || "09:00"}`);
       scheduled_at = Number.isNaN(local.getTime()) ? `${c.date} ${c.time || "09:00"}` : local.toISOString();
     }
@@ -756,7 +774,9 @@ export default function CreatePost({ onSaved, editId }: { onSaved?: () => void; 
       scheduled_at,
       // Only while the selection still matches a brand exactly — a tweaked
       // selection is no longer "the brand", so it saves unbranded.
-      brand_id: activeBrandId,
+      // Inside an agency brand a tweaked selection still belongs to that brand.
+      brand_id: activeBrandId ?? currentBrandId,
+      ...(status === "review" ? { assigned_to_user_id: reviewerId } : {}),
       // One target per (platform, account). Platforms without account picks
       // (legacy stores, old drafts) publish via the newest connected account.
       targets: c.selected.flatMap((pid) => {
@@ -778,7 +798,11 @@ export default function CreatePost({ onSaved, editId }: { onSaved?: () => void; 
     setSaving(false);
     if (res.success) {
       onSaved?.();
-      if (status === "draft") {
+      if (res.data) setSavedPost(res.data);
+      if (status === "review") {
+        toast.success(t("post.composer.sentForReview", "Sent for review."));
+        navigate("/dashboard/post/approvals");
+      } else if (status === "draft") {
         toast.success(isEditing ? t("post.composer.changesSavedToast", "Changes saved.") : t("post.composer.draftSaved", "Draft saved."));
       } else if (status === "posted") {
         // Publishing runs asynchronously on the queue — the post is NOT live
@@ -1571,17 +1595,33 @@ export default function CreatePost({ onSaved, editId }: { onSaved?: () => void; 
                       <Icon name="alert-circle" size={15} stroke="var(--vm-red)" /> {blockReason}
                     </div>
                   )}
-                  <div className="cp-actions" style={{ display: "flex", gap: 10 }}>
+                  {inAgency && (
+                    <div style={{ marginBottom: 12 }}>
+                      <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 5 }}>{t("post.composer.reviewer", "Reviewer")}</div>
+                      <ReviewerSelect value={reviewerId} onChange={setReviewerId} />
+                    </div>
+                  )}
+                  <div className="cp-actions" style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
                     <Btn kind="ghost" onClick={saving ? undefined : () => persist("draft")}>{t("post.composer.saveDraft", "Save draft")}</Btn>
-                    <div title={blockReason ?? undefined} style={{ flex: 1, opacity: uploadingMedia || failedMedia.length > 0 || c.issues.length > 0 || c.youtubeTitleMissing || blockReason ? 0.55 : 1 }}>
+                    {inAgency && (
+                      <Btn kind={reviewOnly ? "primary" : "ghost"} icon="user-check" onClick={saving ? undefined : () => persist("review")}>
+                        {t("post.composer.sendForReview", "Send for review")}
+                      </Btn>
+                    )}
+                    {!reviewOnly && <div title={blockReason ?? undefined} style={{ flex: 1, opacity: uploadingMedia || failedMedia.length > 0 || c.issues.length > 0 || c.youtubeTitleMissing || blockReason ? 0.55 : 1 }}>
                       <Btn kind={c.issues.length || c.youtubeTitleMissing || uploadingMedia || failedMedia.length || blockReason ? "dark" : "primary"} full icon={uploadingMedia ? "rotate-cw" : c.mode === "now" ? "send" : "calendar-clock"} onClick={saving || blockReason ? undefined : () => persist(c.mode === "now" ? "posted" : "scheduled")}>
                         {saving ? t("post.composer.saving", "Saving…") : uploadingMedia ? t("post.composer.uploadingProgress", "Uploading… {{progress}}%", { progress: uploadingMedia.progress ?? 0 }) : c.mode === "now" ? t("post.composer.postNow", "Post now") : isEditing ? t("post.composer.saveChanges", "Save changes") : t("post.composer.schedulePost", "Schedule post")}
                       </Btn>
-                    </div>
+                    </div>}
                   </div>
                 </>
               )}
             </Card>
+            {inAgency && savedPost && (
+              <Card>
+                <ReviewPanel post={savedPost} onChange={(p) => { setSavedPost(p); setReviewerId(p.assigned_to_user_id ?? null); }} />
+              </Card>
+            )}
           </div>
         </div>
       </div>

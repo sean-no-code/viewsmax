@@ -52,6 +52,10 @@ final class NextSteps
         . 'status "scheduled" and a scheduled_at they agree, or "posted" to publish now. Ask when it should '
         . 'go out.';
 
+    public const POST_AWAITING_APPROVAL = 'The post is in the agency review workflow. Tell the user it waits for '
+        . 'approval in ViewsMax; once approved, schedule it with update_post status "scheduled" and a scheduled_at '
+        . 'they agree, or "posted" to publish now.';
+
     public const POST_SCHEDULED = 'Tell the user when it goes out and on which platforms. Offer to pick the '
         . 'next outlier (list_outliers) and write the next post, so they build a queue.';
 
@@ -91,6 +95,7 @@ final class NextSteps
         return match ($state) {
             'draft' => self::POST_DRAFT,
             'scheduled' => self::POST_SCHEDULED,
+            'awaiting_approval' => self::POST_AWAITING_APPROVAL,
             'in_progress' => self::POST_IN_PROGRESS,
             'published' => self::POST_PUBLISHED,
             default => self::POST_FAILED,

@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\Log;
 
 class Post extends Model
@@ -12,6 +13,12 @@ class Post extends Model
     const STATUS_DRAFT = 'draft';
     const STATUS_SCHEDULED = 'scheduled';
     const STATUS_POSTED = 'posted';
+    /** Waiting for an agency admin (or the client's review link) to approve it. */
+    const STATUS_REVIEW = 'review';
+    /** Approved, waiting for someone to schedule it or post it now. */
+    const STATUS_APPROVED = 'approved';
+
+    const STATUSES = [self::STATUS_DRAFT, self::STATUS_REVIEW, self::STATUS_APPROVED, self::STATUS_SCHEDULED, self::STATUS_POSTED];
 
     protected $fillable = [
         'user_id',
@@ -73,6 +80,27 @@ class Post extends Model
     public function comments(): HasMany
     {
         return $this->hasMany(PostComment::class)->orderBy('position');
+    }
+
+    /** Who should act on the post next in the review workflow. */
+    public function assignee(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'assigned_to_user_id');
+    }
+
+    /** The internal review thread (not the comments published to platforms). */
+    public function reviewComments(): HasMany
+    {
+        return $this->hasMany(PostReviewComment::class)->oldest();
+    }
+
+    /** The most recent approval or change request. */
+    public function latestReviewDecision(): HasOne
+    {
+        return $this->hasOne(PostReviewComment::class)->ofMany(
+            ['id' => 'max'],
+            fn ($q) => $q->whereIn('kind', PostReviewComment::DECISIONS),
+        );
     }
 
     /** Every failure email sent or skipped for this post, newest first. */

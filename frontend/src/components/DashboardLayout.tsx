@@ -53,6 +53,7 @@ export default function DashboardLayout() {
     if (path === '/dashboard/post') return t("layout.pageTitle.newPost", "New Post");
     if (path === '/dashboard/post/drafts') return t("layout.pageTitle.drafts", "Drafts");
     if (path === '/dashboard/post/scheduled') return t("layout.pageTitle.scheduled", "Scheduled");
+    if (path === '/dashboard/post/approvals') return t("layout.pageTitle.approvals", "Approvals");
     if (path === '/dashboard/post/calendar' || path === '/dashboard/calendar') return t("layout.pageTitle.calendar", "Calendar");
     if (path === '/dashboard/connections') return t("layout.pageTitle.connections", "Connections");
     if (path === '/dashboard/channel-analytics') return t("layout.pageTitle.channelAnalytics", "Channel Analytics");

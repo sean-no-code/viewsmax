@@ -100,13 +100,17 @@ export function PlatformTile({ id, size, overlap, ring = true }: { id: string; s
 
 const statusChip = (status: Post["status"]): CSSProperties => ({
   flex: "none", padding: "3px 9px", borderRadius: 999, fontFamily: "var(--font-body)", fontWeight: 700, fontSize: 11.5,
-  background: status === "posted" ? "var(--vm-volt-tint-l)" : status === "draft" ? "var(--paper-2)" : "var(--vm-red-tint-l)",
-  color: status === "posted" ? "#056B5B" : status === "draft" ? "var(--ink-on-paper-2)" : "var(--vm-red-deep)",
+  background: status === "posted" ? "var(--vm-volt-tint-l)" : status === "draft" ? "var(--paper-2)"
+    : status === "review" ? "rgba(255,176,32,.16)" : status === "approved" ? "rgba(15,182,126,.12)" : "var(--vm-red-tint-l)",
+  color: status === "posted" ? "#056B5B" : status === "draft" ? "var(--ink-on-paper-2)"
+    : status === "review" ? "#9A6700" : status === "approved" ? "var(--up)" : "var(--vm-red-deep)",
 });
 
 const statusLabel = (t: TFunction, status: Post["status"]) =>
   status === "posted" ? t("post.calendar.statusPosted", "Posted")
   : status === "draft" ? t("post.calendar.statusDraft", "Draft")
+  : status === "review" ? t("post.calendar.statusReview", "In review")
+  : status === "approved" ? t("post.calendar.statusApproved", "Approved")
   : t("post.calendar.statusScheduled", "Scheduled");
 
 const iconBtn: CSSProperties = {

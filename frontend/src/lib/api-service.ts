@@ -714,14 +714,34 @@ export interface TikTokLogEntry {
   range?: string;
 }
 
+/**
+ * draft → (agency approval) review → approved → scheduled → posted. Review and
+ * approved never publish on their own: an agency admin schedules or posts.
+ */
+export type PostStatus = "draft" | "review" | "approved" | "scheduled" | "posted";
+
+/** One entry in a post's internal review thread (backend PostReviewComment). */
+export interface PostReviewComment {
+  id: number;
+  kind: "comment" | "approved" | "changes_requested";
+  body: string | null;
+  author: { id: number | null; name: string; external: boolean };
+  created_at: string;
+}
+
 export interface Post {
   id: number;
   user_id: number;
-  // The brand selected in the composer when saved (informational).
+  // The brand the post is filed under (agency brand switcher, or the composer's brand).
   brand_id?: number | null;
   caption: string | null;
   media: PostMediaItem[] | null;
-  status: "draft" | "scheduled" | "posted";
+  status: PostStatus;
+  // Review workflow: who should act next, the thread size and the latest decision.
+  assigned_to_user_id?: number | null;
+  assignee?: { id: number; name: string } | null;
+  review_comments_count?: number;
+  latest_review_decision?: { kind: PostReviewComment["kind"]; body: string | null; user_id: number | null; author_name: string | null; created_at: string } | null;
   scheduled_at: string | null;
   // URLs in captions/comments are swapped for tracked /l/{slug} links at save.
   shorten_links?: boolean;
@@ -766,7 +786,8 @@ export interface PostTargetCommentStatus {
 export interface PostPayload {
   caption?: string | null;
   media?: PostMediaItem[];
-  status?: "draft" | "scheduled" | "posted";
+  status?: PostStatus;
+  assigned_to_user_id?: number | null;
   scheduled_at?: string | null;
   // The brand whose accounts the current selection matches (informational).
   brand_id?: number | null;
@@ -1069,11 +1090,12 @@ class ViewsMaxApiService {
   }
 
   // Posts (multi-platform composer)
-  async getPosts(filters?: { status?: string; from?: Date; to?: Date }): Promise<ApiResponse<Post[]>> {
+  async getPosts(filters?: { status?: string; from?: Date; to?: Date; assignedTo?: "me" }): Promise<ApiResponse<Post[]>> {
     try {
       const params = new URLSearchParams();
       const fmt = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
       if (filters?.status) params.append('status', filters.status);
+      if (filters?.assignedTo) params.append('assigned_to', filters.assignedTo);
       if (filters?.from) params.append('from', fmt(filters.from));
       if (filters?.to) params.append('to', fmt(filters.to));
       const response = await fetch(`${this.baseUrl}/api/posts?${params.toString()}`, {

@@ -125,6 +125,29 @@ class AgencyMemberController extends Controller
         return response()->json(['success' => true, 'data' => $values->values()->all()]);
     }
 
+    /**
+     * GET /api/agency/assignees — who a post can be assigned to for review:
+     * the owner and every member who has joined. Open to every agency role
+     * (staff pick their reviewer).
+     */
+    public function assignees(Request $request): JsonResponse
+    {
+        $actor = AgencyContext::actor($request);
+        if (AgencyAccess::roleOf($actor) === null) {
+            return response()->json(['success' => false, 'message' => 'Not in an agency.'], 403);
+        }
+
+        $owner = $this->owner($request);
+        $members = $this->members($owner)->accepted()->with('user:id,name,email')->get()
+            ->map(fn (AgencyMember $m) => ['id' => $m->user->id, 'name' => $m->user->name ?: $m->user->email, 'role' => $m->role]);
+
+        return response()->json([
+            'success' => true,
+            'data' => collect([['id' => $owner->id, 'name' => AgencyAccess::displayName($owner), 'role' => AgencyMember::ROLE_ADMIN]])
+                ->concat($members)->values()->all(),
+        ]);
+    }
+
     public function store(Request $request): JsonResponse
     {
         $owner = $this->owner($request);

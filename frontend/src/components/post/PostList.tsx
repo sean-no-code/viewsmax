@@ -46,7 +46,24 @@ const snippet = (p: Post, t: TFunction) => {
   return text ? (text.length > 120 ? text.slice(0, 120) + "…" : text) : t("post.list.noCaption", "No caption");
 };
 
-export function PostListView({ status, eyebrow, title, emptyLabel }: { status: "draft" | "scheduled"; eyebrow: string; title: string; emptyLabel: string }) {
+/** A post's workflow status as a chip label + tone (review/approved are the agency approval steps). */
+export function statusChip(status: Post["status"], t: TFunction): { label: string; tone: "ghost" | "aqua" | "amber" | "up" } {
+  switch (status) {
+    case "review": return { label: t("post.status.review", "In review"), tone: "amber" };
+    case "approved": return { label: t("post.status.approved", "Approved"), tone: "up" };
+    case "scheduled": return { label: t("post.status.scheduled", "Scheduled"), tone: "aqua" };
+    case "posted": return { label: t("post.status.posted", "Posted"), tone: "ghost" };
+    default: return { label: t("post.status.draft", "Draft"), tone: "ghost" };
+  }
+}
+
+/**
+ * A list of posts in one or more statuses (comma-separated, e.g.
+ * "review,approved" for Approvals). `filters` sits above the list (the
+ * Approvals page's "Assigned to me" switch); `assignedToMe` narrows to posts
+ * waiting on the signed-in person.
+ */
+export function PostListView({ status, eyebrow, title, emptyLabel, assignedToMe = false, filters }: { status: string; eyebrow: string; title: string; emptyLabel: string; assignedToMe?: boolean; filters?: ReactNode }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { directory: accountDirectory } = useAccountDirectory();
@@ -55,10 +72,10 @@ export function PostListView({ status, eyebrow, title, emptyLabel }: { status: "
 
   const load = useCallback(async () => {
     setLoading(true);
-    const res = await viewsMaxApi.getPosts({ status });
+    const res = await viewsMaxApi.getPosts({ status, assignedTo: assignedToMe ? "me" : undefined });
     setPosts(res.success && res.data ? res.data : []);
     setLoading(false);
-  }, [status]);
+  }, [status, assignedToMe]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -71,6 +88,7 @@ export function PostListView({ status, eyebrow, title, emptyLabel }: { status: "
   return (
     <PostShell>
       <SectionHead eyebrow={eyebrow} title={title} />
+      {filters}
       {loading ? (
         <AnalyticsLoading />
       ) : posts.length === 0 ? (
@@ -96,7 +114,14 @@ export function PostListView({ status, eyebrow, title, emptyLabel }: { status: "
                 <div style={{ fontFamily: "var(--font-body)", fontSize: 13.5, fontWeight: 600, color: "var(--ink-on-paper-1)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{snippet(p, t)}</div>
                 <div style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "var(--ink-on-paper-3)", marginTop: 3 }}>{t("post.list.rowMeta", { count: (p.targets || []).length, media: (p.media || []).length, defaultValue_one: "{{count}} platform · {{media}} media", defaultValue_other: "{{count}} platforms · {{media}} media" })}</div>
               </div>
-              <Chip tone={status === "scheduled" ? "aqua" : "ghost"}>{fmtWhen(p, t)}</Chip>
+              {(p.status === "review" || p.status === "approved") && (
+                <>
+                  {p.assignee && <span style={{ fontFamily: "var(--font-body)", fontSize: 12, color: "var(--ink-on-paper-3)", whiteSpace: "nowrap" }}>{t("post.list.assignedTo", "→ {{name}}", { name: p.assignee.name })}</span>}
+                  {!!p.review_comments_count && <span title={t("post.list.comments", "Comments")} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 12, color: "var(--ink-on-paper-3)" }}><Icon name="message-square" size={13} stroke="var(--ink-on-paper-3)" />{p.review_comments_count}</span>}
+                  <Chip tone={statusChip(p.status, t).tone}>{statusChip(p.status, t).label}</Chip>
+                </>
+              )}
+              <Chip tone={p.status === "scheduled" ? "aqua" : "ghost"}>{fmtWhen(p, t)}</Chip>
               <button onClick={(e) => { e.stopPropagation(); remove(p.id); }} title={t("post.list.delete", "Delete")} style={{ width: 34, height: 34, borderRadius: 999, border: "1px solid var(--line-1)", background: "var(--paper-0)", cursor: "pointer", display: "grid", placeItems: "center", flexShrink: 0 }}>
                 <Icon name="trash-2" size={15} stroke="var(--ink-on-paper-3)" />
               </button>
@@ -249,7 +274,7 @@ export function PostHistoryView() {
     const res = await viewsMaxApi.getPosts();
     // Newest first; drafts excluded (nothing to report yet).
     const all = res.success && res.data ? res.data : [];
-    setPosts(all.filter((p) => p.status !== "draft"));
+    setPosts(all.filter((p) => p.status === "scheduled" || p.status === "posted"));
     if (!background) setLoading(false);
   }, []);
 
