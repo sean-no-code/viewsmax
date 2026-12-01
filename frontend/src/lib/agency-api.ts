@@ -69,6 +69,13 @@ export interface MemberInput {
   brand_ids?: number[];
 }
 
+export interface ReviewLink {
+  url: string;
+  has_password: boolean;
+  created_at: string | null;
+  last_viewed_at: string | null;
+}
+
 export interface AgencyBranding {
   agency_name: string | null;
   accent_color: string;
@@ -121,6 +128,17 @@ export const agencyApi = {
       method: "POST",
       body: { decision, body: body || undefined, ...(assignedToUserId !== undefined ? { assigned_to_user_id: assignedToUserId } : {}) },
     }, (json) => json as unknown as Post);
+  },
+
+  // ── Client review link (per brand) ──
+  reviewLink(brandId: number) {
+    return call<ReviewLink | null>(`/api/agency/brands/${brandId}/review-link`);
+  },
+  createReviewLink(brandId: number, password?: string) {
+    return call<ReviewLink>(`/api/agency/brands/${brandId}/review-link`, { method: "POST", body: password ? { password } : {} });
+  },
+  revokeReviewLink(brandId: number) {
+    return call<null>(`/api/agency/brands/${brandId}/review-link`, { method: "DELETE" });
   },
 
   // ── Reports ──

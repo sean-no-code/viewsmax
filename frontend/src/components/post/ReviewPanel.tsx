@@ -90,6 +90,15 @@ export default function ReviewPanel({ post, onChange }: { post: Post; onChange: 
     else toast.error(res.error ?? t("post.review.reassignFailed", "Couldn't change the assignment."));
   };
 
+  // The brand's no-login link, for sending this post to the client.
+  const copyClientLink = async () => {
+    if (!post.brand_id) return;
+    const res = await agencyApi.reviewLink(post.brand_id);
+    if (!res.data) { toast.error(t("post.review.noClientLink", "This brand has no client review link yet. Create one on the Connections page.")); return; }
+    try { await navigator.clipboard.writeText(res.data.url); toast.success(t("post.review.clientLinkCopied", "Client review link copied.")); }
+    catch { toast.message(res.data.url); }
+  };
+
   const chip = statusChip(post.status, t);
   const reviewable = post.status === "draft" || post.status === "review" || post.status === "approved";
   const me = Number(user?.id);
@@ -140,6 +149,9 @@ export default function ReviewPanel({ post, onChange }: { post: Post; onChange: 
         style={{ ...selectStyle, resize: "vertical", fontSize: 13.5 }} />
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         <Btn kind="ghost" size="sm" onClick={busy ? undefined : () => void addComment()}>{t("post.review.comment", "Comment")}</Btn>
+        {admin && post.brand_id && (post.status === "review" || post.status === "approved") && (
+          <Btn kind="ghost" size="sm" icon="link" onClick={() => void copyClientLink()}>{t("post.review.copyClientLink", "Copy client review link")}</Btn>
+        )}
         {admin && (post.status === "review" || post.status === "draft") && (
           <>
             <Btn kind="ghost" size="sm" onClick={busy ? undefined : () => void decide("changes_requested")}>{t("post.review.requestChanges", "Request changes")}</Btn>

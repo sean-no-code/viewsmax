@@ -61,6 +61,14 @@ Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:au
 Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:auth-mail');
 Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:auth');
 
+// No-login client review of an agency brand's posts (the link is the credential).
+Route::prefix('review/{token}')->group(function () {
+    Route::get('/', [\App\Http\Controllers\PublicBrandReviewController::class, 'show'])->middleware('throttle:60,1');
+    Route::post('/unlock', [\App\Http\Controllers\PublicBrandReviewController::class, 'unlock'])->middleware('throttle:auth');
+    Route::post('/posts/{post}/comments', [\App\Http\Controllers\PublicBrandReviewController::class, 'comment'])->whereNumber('post')->middleware('throttle:20,1');
+    Route::post('/posts/{post}/decision', [\App\Http\Controllers\PublicBrandReviewController::class, 'decide'])->whereNumber('post')->middleware('throttle:20,1');
+});
+
 // Email verification (magic link) - public, no auth
 Route::post('/auth/verify-email', [AuthController::class, 'verifyEmail'])->middleware('throttle:auth');
 Route::post('/auth/resend-verification', [AuthController::class, 'resendVerification'])->middleware('throttle:auth-mail');
@@ -487,6 +495,11 @@ Route::middleware(['api.auth', 'agency.actor', 'api.audit', 'access.active'])->g
         Route::patch('/members/{id}', [\App\Http\Controllers\Agency\AgencyMemberController::class, 'update'])->whereNumber('id');
         Route::delete('/members/{id}', [\App\Http\Controllers\Agency\AgencyMemberController::class, 'destroy'])->whereNumber('id');
         Route::post('/members/{id}/resend-invite', [\App\Http\Controllers\Agency\AgencyMemberController::class, 'resend'])->whereNumber('id')->middleware('throttle:auth-mail');
+
+        // A brand's no-login client review link.
+        Route::get('/brands/{brand}/review-link', [\App\Http\Controllers\Agency\BrandReviewLinkController::class, 'show'])->whereNumber('brand');
+        Route::post('/brands/{brand}/review-link', [\App\Http\Controllers\Agency\BrandReviewLinkController::class, 'store'])->whereNumber('brand');
+        Route::delete('/brands/{brand}/review-link', [\App\Http\Controllers\Agency\BrandReviewLinkController::class, 'destroy'])->whereNumber('brand');
 
         // Report branding and scheduled PDF reports (Settings).
         Route::get('/branding', [\App\Http\Controllers\Agency\AgencyReportController::class, 'branding']);

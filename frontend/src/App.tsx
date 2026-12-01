@@ -49,6 +49,7 @@ import PostDrafts from "./pages/post/Drafts";
 import PostScheduled from "./pages/post/Scheduled";
 import PostApprovals from "./pages/post/Approvals";
 import MediaLibrary from "./pages/Media";
+import BrandReview from "./pages/public/BrandReview";
 import PostHistory from "./pages/post/History";
 import ContentCalendarPage from "./pages/CalendarPage";
 import Connections from "./pages/Connections";
@@ -152,6 +153,7 @@ const App = () => (
                 <Route path="/oauth/callback" element={<OAuthCallback />} />
                 <Route path="/verify-email" element={<VerifyEmail />} />
                 <Route path="/reset-password" element={<ResetPassword />} />
+                <Route path="/review/:token" element={<BrandReview />} />
                 <Route path="/onboarding" element={
                   <ProtectedRoute>
                     <Onboarding />

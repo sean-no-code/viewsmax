@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Loader2, Pencil, Plus, Trash2, AlertTriangle } from "lucide-react";
+import { Loader2, Pencil, Plus, Trash2, AlertTriangle, Link2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -21,6 +21,8 @@ import {
 import { PAvatar, PMAP } from "@/components/post/composer";
 import { useBrands, refreshBrands } from "@/components/post/useBrands";
 import { useAuth } from "@/hooks/useAuth";
+import { isAgencyAdmin } from "@/lib/access";
+import ReviewLinkDialog from "@/components/agency/ReviewLinkDialog";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 
@@ -48,7 +50,9 @@ const BrandManager = () => {
   const { t } = useTranslation();
   const { loading: brandsLoading, brands } = useBrands();
   // The agency brand switcher lists brands from the profile: refresh it too.
-  const { refreshUser } = useAuth();
+  const { user, refreshUser } = useAuth();
+  // Agency admins share a no-login review link per brand with the client.
+  const [reviewLinkBrand, setReviewLinkBrand] = useState<Brand | null>(null);
   const [accounts, setAccounts] = useState<SocialAccount[]>([]);
   const [connections, setConnections] = useState<Connection[]>([]);
   const [accountsLoading, setAccountsLoading] = useState(true);
@@ -221,6 +225,12 @@ const BrandManager = () => {
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
+                  {isAgencyAdmin(user) && (
+                    <Button variant="outline" size="sm" onClick={() => setReviewLinkBrand(brand)} title={t("brands.manager.reviewLink", "Client review link")}>
+                      <Link2 className="h-4 w-4" />
+                      <span className="ml-1 hidden sm:inline">{t("brands.manager.reviewLinkShort", "Review link")}</span>
+                    </Button>
+                  )}
                   <Button variant="outline" size="sm" onClick={() => openEdit(brand)}>
                     <Pencil className="h-4 w-4" />
                   </Button>
@@ -238,6 +248,8 @@ const BrandManager = () => {
           })}
         </div>
       )}
+
+      {reviewLinkBrand && <ReviewLinkDialog brand={reviewLinkBrand} onClose={() => setReviewLinkBrand(null)} />}
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>
