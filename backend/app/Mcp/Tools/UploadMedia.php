@@ -92,6 +92,8 @@ class UploadMedia extends ViewsMaxTool
             $url = url($url);
         }
 
+        \App\Services\MediaLibrary::record($this->user(), $type, $disk, $path, $url, strlen($body));
+
         return ToolResult::json([
             'type' => $type,
             'url' => $url,

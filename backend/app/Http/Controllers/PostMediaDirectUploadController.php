@@ -188,6 +188,8 @@ class PostMediaDirectUploadController extends Controller
             ], 422);
         }
 
+        \App\Services\MediaLibrary::record($request->user(), $data['type'], $this->uploader->diskName(), $data['path'], $this->uploader->publicUrl($data['path']), (int) $stat['bytes']);
+
         return response()->json(['success' => true, 'data' => [
             'type' => $data['type'],
             'url' => $this->uploader->publicUrl($data['path']),

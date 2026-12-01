@@ -497,6 +497,10 @@ Route::middleware(['api.auth', 'agency.actor', 'api.audit', 'access.active'])->g
     Route::post('/posts/media/direct/abort', [\App\Http\Controllers\PostMediaDirectUploadController::class, 'abort']);
     // Retry publishing for a single failed platform target (leaves siblings alone).
     Route::post('/posts/{post}/targets/{target}/retry', [PostController::class, 'retryTarget']);
+    // Media library (per brand).
+    Route::get('/media', [\App\Http\Controllers\MediaAssetController::class, 'index']);
+    Route::patch('/media/{id}', [\App\Http\Controllers\MediaAssetController::class, 'update'])->whereNumber('id');
+    Route::delete('/media/{id}', [\App\Http\Controllers\MediaAssetController::class, 'destroy'])->whereNumber('id');
     // Review workflow: internal comments and approve / request changes.
     Route::get('/posts/{post}/review-comments', [\App\Http\Controllers\PostReviewController::class, 'index']);
     Route::post('/posts/{post}/review-comments', [\App\Http\Controllers\PostReviewController::class, 'store']);

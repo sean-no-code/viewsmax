@@ -48,6 +48,7 @@ import Post from "./pages/post/Post";
 import PostDrafts from "./pages/post/Drafts";
 import PostScheduled from "./pages/post/Scheduled";
 import PostApprovals from "./pages/post/Approvals";
+import MediaLibrary from "./pages/Media";
 import PostHistory from "./pages/post/History";
 import ContentCalendarPage from "./pages/CalendarPage";
 import Connections from "./pages/Connections";
@@ -266,6 +267,7 @@ const App = () => (
                   <Route path="post/drafts" element={<PostDrafts />} />
                   <Route path="post/scheduled" element={<PostScheduled />} />
                   <Route path="post/approvals" element={<PostApprovals />} />
+                  <Route path="media" element={<MediaLibrary />} />
                   <Route path="post/history" element={<PostHistory />} />
                   <Route path="calendar" element={<ContentCalendarPage />} />
                   <Route path="post/calendar" element={<Navigate to="/dashboard/calendar" replace />} />

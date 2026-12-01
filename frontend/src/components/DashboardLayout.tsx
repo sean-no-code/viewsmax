@@ -67,6 +67,7 @@ export default function DashboardLayout() {
     if (path === '/dashboard/feature-requests') return t("layout.pageTitle.requestFeature", "Request a Feature");
     if (path === '/dashboard/settings') return t("layout.pageTitle.settings", "Settings");
     if (path === '/dashboard/agency/users') return t("layout.pageTitle.agencyUsers", "Users");
+    if (path === '/dashboard/media') return t("layout.pageTitle.media", "Media");
     if (path === '/dashboard/billing') return t("layout.pageTitle.billing", "Billing");
     if (path === '/dashboard/review') return t("layout.pageTitle.review", "Review");
     if (path.startsWith('/dashboard/review/video/')) return t("layout.pageTitle.videoReview", "Video Review");

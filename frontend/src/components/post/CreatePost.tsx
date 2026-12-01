@@ -15,6 +15,7 @@ import { useBrandScope } from "@/hooks/useBrandScope";
 import { useAuth } from "@/hooks/useAuth";
 import { isBrandRestricted } from "@/lib/access";
 import ReviewPanel, { ReviewerSelect } from "@/components/post/ReviewPanel";
+import MediaLibraryPicker from "@/components/media/MediaLibraryPicker";
 import MentionTextarea from "@/components/post/MentionTextarea";
 import { autoSplitX, xWeightedLength, X_LIMIT, X_MAX_IMAGES, type XThreadStatus } from "@/lib/text-metrics";
 
@@ -419,6 +420,7 @@ export default function CreatePost({ onSaved, editId }: { onSaved?: () => void; 
   const inAgency = !!user?.agency;
   const reviewOnly = isBrandRestricted(user);
   const [savedPost, setSavedPost] = useState<SavedPost | null>(null);
+  const [libraryOpen, setLibraryOpen] = useState(false);
   const [reviewerId, setReviewerId] = useState<number | null>(null);
 
   // Working in one agency brand: a new post starts with that brand's accounts
@@ -1019,7 +1021,15 @@ export default function CreatePost({ onSaved, editId }: { onSaved?: () => void; 
                   <Icon name="image-plus" size={20} stroke="var(--ink-on-paper-3)" />
                   <span style={{ fontSize: 10, fontWeight: 700, fontFamily: "var(--font-body)" }}>{t("post.composer.addMedia", "Add media")}</span>
                 </button>
+                <button onClick={() => setLibraryOpen(true)} title={t("post.composer.fromLibraryHint", "Pick from the media library")} style={{ width: 72, height: 72, borderRadius: 12, border: "1.5px dashed var(--line-2)", background: "var(--paper-1)", cursor: "pointer", display: "flex", flexDirection: "column", gap: 4, alignItems: "center", justifyContent: "center", color: "var(--ink-on-paper-3)" }}>
+                  <Icon name="layers" size={20} stroke="var(--ink-on-paper-3)" />
+                  <span style={{ fontSize: 10, fontWeight: 700, fontFamily: "var(--font-body)" }}>{t("post.composer.fromLibrary", "From library")}</span>
+                </button>
               </div>
+              {libraryOpen && (
+                <MediaLibraryPicker onClose={() => setLibraryOpen(false)}
+                  onPick={(assets) => c.addLibraryMedia(assets.map((a) => ({ type: a.type, url: a.url, path: a.path })))} />
+              )}
               {c.media.length > 1 && (
                 <div style={{ marginTop: 8, fontSize: 11.5, color: "var(--ink-on-paper-3)", lineHeight: 1.5 }}>
                   {t("post.composer.dragToReorder", "Drag to reorder — the order here is the slideshow order.")}

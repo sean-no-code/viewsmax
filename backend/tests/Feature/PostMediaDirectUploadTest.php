@@ -206,6 +206,9 @@ class PostMediaDirectUploadTest extends TestCase
         ])
             ->assertOk()
             ->assertJsonPath('data.bytes', 512);
+
+        // The finished upload is in the media library.
+        $this->assertDatabaseHas('media_assets', ['user_id' => $this->user->id, 'path' => $path, 'disk' => 'r2', 'bytes' => 512, 'type' => 'image']);
     }
 
     public function test_complete_rejects_paths_outside_own_prefix(): void

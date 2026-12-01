@@ -58,6 +58,8 @@ class PostMediaController extends Controller
                 $url = url($url);
             }
 
+            \App\Services\MediaLibrary::record($user, $data['type'], $disk, $path, $url, (int) $request->file('file')->getSize());
+
             return response()->json([
                 'success' => true,
                 'data' => [

@@ -337,6 +337,28 @@ export function usePostComposer() {
     return runUpload(item.id, file, type);
   };
 
+  // Add files already in the media library (no upload). Same rule as an
+  // upload: one video per post, a new video replaces the old one.
+  const addLibraryMedia = (items: { type: "image" | "video"; url: string; path: string }[]) => {
+    const added = items.map((i) => makeMedia(i.type, { url: i.url, path: i.path }));
+    const video = added.filter((x) => x.type === "video").pop();
+    setMedia((m) => {
+      const images = [...m, ...added].filter((x) => x.type === "image");
+      const keepVideo = video ?? m.find((x) => x.type === "video");
+      return keepVideo ? [...images, keepVideo] : images;
+    });
+    // TikTok's max-duration check needs the video length.
+    if (video?.url) {
+      const probe = document.createElement("video");
+      probe.preload = "metadata";
+      probe.onloadedmetadata = () => {
+        const d = probe.duration;
+        if (Number.isFinite(d)) setMedia((m) => m.map((x) => (x.id === video.id ? { ...x, duration: d } : x)));
+      };
+      probe.src = resolveMediaUrl(video.url) ?? video.url;
+    }
+  };
+
   // Re-run the upload for a failed item using the file we kept locally.
   const retryMedia = (id: number) => {
     const item = media.find((x) => x.id === id);
@@ -449,7 +471,7 @@ export function usePostComposer() {
     postType, setPostType,
     caption, setCaption, overrides, setOverride, clearOverride, textFor,
     setXSegment, addXSegment, removeXSegment,
-    media, uploadMedia, retryMedia, removeMedia, reorderMedia, mediaUploading, mediaFailed,
+    media, uploadMedia, addLibraryMedia, retryMedia, removeMedia, reorderMedia, mediaUploading, mediaFailed,
     comments, setComments,
     shortenLinks, setShortenLinks,
     mode, setMode, date, setDate, time, setTime,

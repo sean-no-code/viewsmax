@@ -1,4 +1,4 @@
-import { BarChart3, DollarSign, Send, Plug, Zap, CalendarDays, ScrollText, TrendingUp, Crown, Users, type LucideIcon } from "lucide-react";
+import { BarChart3, DollarSign, Send, Plug, Zap, CalendarDays, ScrollText, TrendingUp, Crown, Users, Image as ImageIcon, type LucideIcon } from "lucide-react";
 
 type NavSubItem = { title: string; i18nKey?: string; url: string; analyticsOnly?: boolean; agencyOnly?: boolean };
 type NavItem = {
@@ -101,6 +101,7 @@ const allNavigationItems: NavItem[] = [
   },
   { title: "Boosts", i18nKey: "nav.boosts", url: "/dashboard/boosts", icon: Zap, isProFeature: false },
   { title: "Calendar", i18nKey: "nav.calendar", url: "/dashboard/calendar", icon: CalendarDays, isProFeature: false },
+  { title: "Media", i18nKey: "nav.media", url: "/dashboard/media", icon: ImageIcon, isProFeature: false },
   { title: "Connections", i18nKey: "nav.connections", url: "/dashboard/connections", icon: Plug, isProFeature: false },
   { title: "Users", i18nKey: "nav.agencyUsers", url: "/dashboard/agency/users", icon: Users, isProFeature: false, agencyAdminOnly: true },
   // Settings lives in the top-nav user menu; feature requests under top-nav Support.
