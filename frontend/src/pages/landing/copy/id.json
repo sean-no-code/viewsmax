@@ -24,6 +24,10 @@
       "label": "Pasang MCP",
       "desc": "Server MCP ViewsMax: alamat, autentikasi & 26 alat"
     },
+    "compare": {
+      "label": "Bandingkan",
+      "desc": "ViewsMax vs penjadwal lain, fakta demi fakta"
+    },
     "cli": {
       "label": "Pengaturan CLI",
       "desc": "Gunakan ViewsMax dari Claude Code"

@@ -24,6 +24,9 @@ import { MCP_PATH } from "@/lib/mcp-page";
 import ChannelPage from "@/pages/channels/ChannelPage";
 import ChannelsHub from "@/pages/channels/ChannelsHub";
 import { CHANNEL_LIST, CHANNELS_PATH } from "@/lib/channel-pages";
+import ComparePage from "@/pages/compare/ComparePage";
+import CompareHub from "@/pages/compare/CompareHub";
+import { COMPARE_PATH, COMPETITOR_LIST } from "@/lib/compare-pages";
 import { HOME_LOCALES, localizedPath } from "@/pages/landing/locales";
 
 // Every public content route in App.tsx (not /auth — a login form has nothing
@@ -47,6 +50,8 @@ const PAGES: Record<string, ReactElement> = {
   ...Object.fromEntries(AGENT_LIST.map((a) => [a.slug, <AgentPage agent={a.key} />])),
   [CHANNELS_PATH]: <ChannelsHub />,
   ...Object.fromEntries(CHANNEL_LIST.map((c) => [c.slug, <ChannelPage channel={c.key} />])),
+  [COMPARE_PATH]: <CompareHub />,
+  ...Object.fromEntries(COMPETITOR_LIST.map((c) => [c.slug, <ComparePage competitor={c.key} />])),
 };
 
 export const STATIC_BODY_PATHS = Object.keys(PAGES);

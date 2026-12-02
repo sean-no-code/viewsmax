@@ -1,6 +1,8 @@
 // Build-time prerender for the per-agent setup guides (/claude, /chatgpt, ...)
-// in src/lib/agent-pages.ts and the /mcp landing page in src/lib/mcp-page.ts,
-// plus their plain-markdown twins (/claude.md, /mcp.md).
+// in src/lib/agent-pages.ts, the /mcp landing page in src/lib/mcp-page.ts and
+// the comparison pages (/compare, /compare/buffer, ...) in
+// src/lib/compare-pages.ts, plus their plain-markdown twins (/claude.md,
+// /mcp.md, /compare/buffer.md) and the comparisons' JSON twins.
 //
 // Runs right after scripts/prerender-seo.ts (see `postbuild` in package.json)
 // and injects head tags the same way: real <title>, meta, canonical, and
@@ -13,6 +15,11 @@ import { AGENT_LIST, briefPath, buildAgentJsonLd, buildAgentMarkdown } from "../
 import { MCP_MD_PATH, MCP_PATH, buildMcpJsonLd, buildMcpMarkdown, mcpContent } from "../src/lib/mcp-page";
 import { HOME_LOCALES, localizedPath } from "../src/pages/landing/locales";
 import { hreflangLinks } from "../src/lib/locale-seo";
+import {
+  COMPARE_HUB_SEO, COMPARE_JSON_PATH, COMPARE_MD_PATH, COMPARE_PATH, COMPARE_SITEMAP_MARKER, COMPETITOR_LIST,
+  buildCompareHubJsonLd, buildCompareHubMarkdown, buildCompareIndexJson, buildCompareJson, buildCompareJsonLd, buildCompareMarkdown,
+  compareJsonPath, compareMdPath, compareSeo, llmsTxtComparePages, sitemapComparePages,
+} from "../src/lib/compare-pages";
 
 const rootDir = join(dirname(fileURLToPath(import.meta.url)), "..");
 const distDir = join(rootDir, "dist");
@@ -98,3 +105,28 @@ for (const l of HOME_LOCALES) {
   writeRoute(path, content.seo, buildMcpJsonLd(content, path, l.path), { htmlLang: l.htmlLang, ogLocale: l.ogLocale, hreflang: mcpHreflang });
 }
 writeMd(MCP_MD_PATH, buildMcpMarkdown());
+
+// /compare and one page per competitor, each with a Markdown and a JSON twin.
+writeRoute(COMPARE_PATH, COMPARE_HUB_SEO, buildCompareHubJsonLd());
+writeMd(COMPARE_MD_PATH, buildCompareHubMarkdown());
+writeMd(COMPARE_JSON_PATH, JSON.stringify(buildCompareIndexJson(), null, 2));
+for (const c of COMPETITOR_LIST) {
+  writeRoute(c.slug, compareSeo(c), buildCompareJsonLd(c));
+  writeMd(compareMdPath(c), buildCompareMarkdown(c));
+  writeMd(compareJsonPath(c), JSON.stringify(buildCompareJson(c), null, 2));
+}
+
+// The comparison pages' sitemap entries go where public/sitemap-pages.xml has
+// the marker. Fail the build rather than ship a sitemap without them.
+const sitemapFile = join(distDir, "sitemap-pages.xml");
+const sitemap = readFileSync(sitemapFile, "utf8");
+if (!sitemap.includes(COMPARE_SITEMAP_MARKER)) throw new Error(`sitemap-pages.xml: no ${COMPARE_SITEMAP_MARKER}`);
+writeFileSync(sitemapFile, sitemap.replace(COMPARE_SITEMAP_MARKER, () => sitemapComparePages()));
+console.log("prerendered sitemap comparison pages");
+
+// Same for the per-page links under "## Comparisons" in public/llms.txt.
+const llmsFile = join(distDir, "llms.txt");
+const llms = readFileSync(llmsFile, "utf8");
+if (!llms.includes(COMPARE_SITEMAP_MARKER)) throw new Error(`llms.txt: no ${COMPARE_SITEMAP_MARKER}`);
+writeFileSync(llmsFile, llms.replace(COMPARE_SITEMAP_MARKER, () => llmsTxtComparePages()));
+console.log("prerendered llms.txt comparison pages");

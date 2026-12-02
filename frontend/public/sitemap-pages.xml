@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
 <!-- translated pages: written by scripts/prerender-seo.ts -->
+<!-- comparison pages: written by scripts/prerender-agents.ts -->
   <url>
     <loc>https://viewsmax.com/auth</loc>
     <lastmod>2025-11-28</lastmod>

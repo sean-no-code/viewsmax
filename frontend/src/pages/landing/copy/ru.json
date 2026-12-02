@@ -24,6 +24,10 @@
       "label": "Установить MCP",
       "desc": "MCP-сервер ViewsMax: адрес, авторизация и 26 инструментов"
     },
+    "compare": {
+      "label": "Сравнение",
+      "desc": "ViewsMax против других планировщиков, факт за фактом"
+    },
     "cli": {
       "label": "Настройка CLI",
       "desc": "Работайте с ViewsMax из Claude Code"

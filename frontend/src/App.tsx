@@ -20,6 +20,9 @@ import { AGENT_LIST } from "./lib/agent-pages";
 import ChannelPage from "./pages/channels/ChannelPage";
 import ChannelsHub from "./pages/channels/ChannelsHub";
 import { CHANNEL_LIST, CHANNELS_PATH } from "./lib/channel-pages";
+import ComparePage from "./pages/compare/ComparePage";
+import CompareHub from "./pages/compare/CompareHub";
+import { COMPARE_PATH, COMPETITOR_LIST } from "./lib/compare-pages";
 import DashboardLayout from "./components/DashboardLayout";
 import Dashboard from "./pages/Dashboard";
 // Thumbnails + AI models pages retired from the dashboard (routes commented out below).
@@ -135,6 +138,11 @@ const App = () => (
                 <Route path={CHANNELS_PATH} element={<ChannelsHub />} />
                 {CHANNEL_LIST.map((c) => (
                   <Route key={c.key} path={c.slug} element={<ChannelPage channel={c.key} />} />
+                ))}
+                {/* Comparison pages: /compare and /compare/buffer, ... (src/lib/compare-pages.ts) */}
+                <Route path={COMPARE_PATH} element={<CompareHub />} />
+                {COMPETITOR_LIST.map((c) => (
+                  <Route key={c.key} path={c.slug} element={<ComparePage competitor={c.key} />} />
                 ))}
                 <Route path="/checkout" element={<Checkout />} />
                 <Route path="/youtube-monetization-calculator" element={<RevenueCalculator />} />

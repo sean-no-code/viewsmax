@@ -42,6 +42,10 @@
 - [About](https://viewsmax.com/about.md): how posts, offers, tracked links, and attribution fit together
 - [Pricing](https://viewsmax.com/pricing.md): free to start; Starter $29, Creator $39, Agency $109 per month
 
+## Comparisons
+
+- [All comparisons](https://viewsmax.com/compare.md): ViewsMax vs Postiz, Buffer, Hootsuite and other schedulers — pricing, channels, features, AI agent access; each page has a .md and .json twin and lists its sources
+
 ## Free Tools
 
 - [YouTube monetization calculator](https://viewsmax.com/youtube-monetization-calculator)
