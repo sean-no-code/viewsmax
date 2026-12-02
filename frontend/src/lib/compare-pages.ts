@@ -40,8 +40,9 @@ export interface Cell {
 
 export interface Plan {
   name: string;
-  /** USD per period; null when quote-only. */
+  /** Per period in `currency` (USD unless stated); null when quote-only. */
   price: number | null;
+  currency?: "USD" | "EUR" | "GBP";
   period?: "month" | "year";
   /** "per channel", "per user", ... when the price multiplies. */
   unit?: string;
@@ -238,13 +239,14 @@ export const cellText = (cell: Cell | undefined): string => {
   return cell.note ? `${TRI_TEXT[cell.v]} — ${cell.note}` : TRI_TEXT[cell.v];
 };
 
-const money = (n: number) => (Number.isInteger(n) ? `$${n}` : `$${n.toFixed(2)}`);
+const SYMBOL = { USD: "$", EUR: "€", GBP: "£" } as const;
+const money = (n: number, currency: keyof typeof SYMBOL = "USD") => `${SYMBOL[currency]}${Number.isInteger(n) ? n : n.toFixed(2)}`;
 
 export const planText = (p: Plan): string => {
   if (p.price == null) return `${p.name}: custom pricing${p.note ? ` (${p.note})` : ""}`;
-  const unit = p.unit ? ` ${p.unit}` : "";
+  const unit = p.unit && p.unit !== "flat" ? ` ${p.unit}` : "";
   const period = p.period === "year" ? " per year" : " per month";
-  return `${p.name}: ${money(p.price)}${unit}${period}${p.note ? ` (${p.note})` : ""}`;
+  return `${p.name}: ${money(p.price, p.currency)}${unit}${period}${p.note ? ` (${p.note})` : ""}`;
 };
 
 /** The cheapest paid plan's monthly price, or null when only custom / none listed. */

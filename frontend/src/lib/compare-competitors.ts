@@ -7939,4 +7939,4714 @@ export const COMPETITORS: ProductProfile[] = [
     sources: ["https://www.brandwatch.com/pricing/", "https://www.brandwatch.com/products/social-media-management/", "https://www.brandwatch.com/products/publish", "https://social-media-management-help.brandwatch.com/hc/en-us/articles/4491453014941-Scheduling-the-First-Comment", "https://social-media-management-help.brandwatch.com/en/articles/12767703-bulk-importing-posts-for-scheduling-in-publish", "https://social-media-management-help.brandwatch.com/hc/en-us/articles/4497378737693", "https://social-media-management-help.brandwatch.com/en/articles/15554383-faqs-social-media-management-apis", "https://developers.brandwatch.com/llms.txt", "https://www.make.com/en/integrations/brandwatch-community"],
     checked: "2026-12-02",
   },
+  {
+    key: "semrush",
+    name: "Semrush Social",
+    website: "https://www.semrush.com/features/social-media-tool/",
+    summary: "Semrush Social is the social media toolkit inside the Semrush marketing platform, bundling Social Poster, Social Tracker, Social Analytics and Content Insights. It is aimed at marketers already using Semrush for SEO who want scheduling and competitor tracking in the same account.",
+    pricing: {
+      free_plan: true,
+      trial: "7-day free trial",
+      billing_unit: "flat",
+      plans: [
+        {
+          name: "Base",
+          price: 20,
+          period: "month",
+          unit: "flat",
+          note: "Billed annually; 5 profiles, 50 posts/month",
+        },
+        {
+          name: "Pro",
+          price: 40,
+          period: "month",
+          unit: "flat",
+          note: "Billed annually; 10 profiles, unlimited posts",
+        },
+        {
+          name: "Business",
+          price: 250,
+          period: "month",
+          unit: "flat",
+          note: "Adds influencer analytics, media monitoring",
+        },
+      ],
+      starting_price: "$20 per month (billed annually)",
+      source: "https://www.semrush.com/pricing/social/",
+    },
+    channels: {
+      youtube: "yes",
+      tiktok: "yes",
+      instagram: "yes",
+      facebook: "yes",
+      x: "no",
+      linkedin: "yes",
+      threads: "no",
+      bluesky: "no",
+      pinterest: "yes",
+      telegram: "no",
+      other: ["Google Business Profile"],
+    },
+    features: {
+      scheduling: {
+        v: "yes",
+      },
+      content_calendar: {
+        v: "yes",
+        note: "Monthly and weekly views",
+      },
+      cross_posting: {
+        v: "yes",
+        note: "Select several profiles per post",
+      },
+      per_channel_captions: {
+        v: "unknown",
+        note: "Per-network preview documented, not per-network editing",
+      },
+      first_comment: {
+        v: "unknown",
+      },
+      x_threads: {
+        v: "no",
+        note: "X not supported",
+      },
+      youtube_thumbnails: {
+        v: "unknown",
+      },
+      account_groups: {
+        v: "unknown",
+      },
+      drafts: {
+        v: "yes",
+      },
+      bulk_csv: {
+        v: "yes",
+        note: "Up to 100 posts per CSV",
+      },
+      media_library: {
+        v: "unknown",
+        note: "Uploader only documented",
+      },
+      approvals: {
+        v: "partial",
+        note: "'Not Approved' filter; no workflow documented",
+      },
+      team_members: {
+        v: "unknown",
+      },
+      social_inbox: {
+        v: "unknown",
+      },
+      evergreen_recycling: {
+        v: "unknown",
+      },
+      auto_repost: {
+        v: "unknown",
+      },
+      post_analytics: {
+        v: "yes",
+        note: "Social Analytics tool",
+      },
+      tracked_links: {
+        v: "partial",
+        note: "UTM parameters; no shortener documented",
+      },
+      revenue_attribution: {
+        v: "unknown",
+      },
+      conversion_tracking: {
+        v: "unknown",
+      },
+      outlier_research: {
+        v: "unknown",
+      },
+      ai_content_breakdowns: {
+        v: "unknown",
+      },
+      ai_writing: {
+        v: "yes",
+        note: "AI Assistant text, image, video",
+      },
+      public_api: {
+        v: "yes",
+        note: "SEO/Trends APIs only; no Social endpoints",
+      },
+      openapi_spec: {
+        v: "unknown",
+      },
+      mcp_server: {
+        v: "yes",
+        note: "mcp.semrush.com; SEO/Trends data, not publishing",
+      },
+      agent_oauth: {
+        v: "yes",
+        note: "OAuth 2.1 on MCP",
+      },
+      api_keys: {
+        v: "yes",
+      },
+      claude_connector: {
+        v: "yes",
+        note: "Semrush listing; SEO data",
+      },
+      chatgpt_app: {
+        v: "yes",
+        note: "Official app, Dec 2025; SEO data",
+      },
+      llms_txt: {
+        v: "yes",
+      },
+      agent_docs_markdown: {
+        v: "unknown",
+      },
+      agent_skill: {
+        v: "unknown",
+      },
+      cli: {
+        v: "unknown",
+      },
+      zapier: {
+        v: "yes",
+        note: "SEO/site audit triggers",
+      },
+      make: {
+        v: "unknown",
+      },
+      n8n: {
+        v: "unknown",
+      },
+      webhooks: {
+        v: "unknown",
+      },
+      open_source: {
+        v: "no",
+      },
+      self_hosted: {
+        v: "no",
+      },
+    },
+    best_for: "Marketers already paying for Semrush who want basic scheduling and competitor tracking without a second tool.",
+    sources: ["https://www.semrush.com/pricing/social/", "https://www.semrush.com/kb/1544-social-toolkit-pricing-and-plans", "https://www.semrush.com/kb/756-social-poster", "https://www.semrush.com/pricing/", "https://developer.semrush.com/api/basics/semrush-mcp/", "https://claude.com/marketplace/connectors/semrush", "https://www.semrush.com/news/439260-semrush-launches-official-app-in-chatgpt-offering-users-direct-access-to-semrush-data/", "https://zapier.com/es/apps/semrush/integrations", "https://www.semrush.com/llms.txt"],
+    checked: "2026-12-02",
+  },
+  {
+    key: "iconosquare",
+    name: "Iconosquare",
+    website: "https://www.iconosquare.com",
+    summary: "Iconosquare is an analytics-first social media management platform with scheduling, a unified inbox and reporting across eight networks. It is used by social media managers, brands and agencies and is known for its Instagram and Facebook analytics.",
+    pricing: {
+      free_plan: true,
+      trial: "14-day free trial, no credit card",
+      billing_unit: "flat",
+      plans: [
+        {
+          name: "Free",
+          price: 0,
+          period: "month",
+          unit: "flat",
+          note: "2 profiles, 1 user, 10 posts/profile/month",
+        },
+        {
+          name: "Starter",
+          price: 9,
+          period: "month",
+          unit: "flat",
+          currency: "EUR",
+          note: "EUR; billed yearly; 3-5 profiles, 1 user",
+        },
+        {
+          name: "Launch",
+          price: 33,
+          period: "month",
+          unit: "flat",
+          currency: "EUR",
+          note: "EUR; billed yearly; 5 profiles, X, inbox",
+        },
+        {
+          name: "Scale",
+          price: 69,
+          period: "month",
+          unit: "flat",
+          currency: "EUR",
+          note: "EUR; billed yearly; 5-20 profiles, 3 users, approvals",
+        },
+        {
+          name: "Custom",
+          price: 116,
+          period: "month",
+          unit: "flat",
+          currency: "EUR",
+          note: "EUR; billed yearly; white-label",
+        },
+      ],
+      starting_price: "€9 per month (billed yearly; EUR pricing only)",
+      source: "https://www.iconosquare.com/plans-and-pricing",
+    },
+    channels: {
+      youtube: "yes",
+      tiktok: "yes",
+      instagram: "yes",
+      facebook: "yes",
+      x: "yes",
+      linkedin: "yes",
+      threads: "yes",
+      bluesky: "no",
+      pinterest: "yes",
+      telegram: "no",
+      other: [],
+    },
+    features: {
+      scheduling: {
+        v: "yes",
+      },
+      content_calendar: {
+        v: "yes",
+      },
+      cross_posting: {
+        v: "yes",
+      },
+      per_channel_captions: {
+        v: "yes",
+        note: "Captions and media per network",
+      },
+      first_comment: {
+        v: "yes",
+        note: "Instagram only",
+      },
+      x_threads: {
+        v: "unknown",
+      },
+      youtube_thumbnails: {
+        v: "unknown",
+      },
+      account_groups: {
+        v: "yes",
+        note: "Groups: 1 on Scale, unlimited on Custom",
+      },
+      drafts: {
+        v: "yes",
+      },
+      bulk_csv: {
+        v: "unknown",
+      },
+      media_library: {
+        v: "yes",
+      },
+      approvals: {
+        v: "yes",
+        note: "Scale plan and up",
+      },
+      team_members: {
+        v: "yes",
+        note: "3 users on Scale",
+      },
+      social_inbox: {
+        v: "yes",
+        note: "Launch plan and up",
+      },
+      evergreen_recycling: {
+        v: "unknown",
+      },
+      auto_repost: {
+        v: "unknown",
+      },
+      post_analytics: {
+        v: "yes",
+      },
+      tracked_links: {
+        v: "unknown",
+      },
+      revenue_attribution: {
+        v: "unknown",
+      },
+      conversion_tracking: {
+        v: "unknown",
+      },
+      outlier_research: {
+        v: "unknown",
+      },
+      ai_content_breakdowns: {
+        v: "unknown",
+        note: "Uma AI Analyst answers analytics questions",
+      },
+      ai_writing: {
+        v: "yes",
+        note: "Captions, hashtags, ideas",
+      },
+      public_api: {
+        v: "partial",
+        note: "API key for Zapier; no public docs found",
+      },
+      openapi_spec: {
+        v: "unknown",
+      },
+      mcp_server: {
+        v: "yes",
+        note: "api.iconosquare.com/mcp; beta; paid plans",
+      },
+      agent_oauth: {
+        v: "yes",
+        note: "Login via connector settings",
+      },
+      api_keys: {
+        v: "yes",
+        note: "Teams/Custom plan, for Zapier",
+      },
+      claude_connector: {
+        v: "unknown",
+      },
+      chatgpt_app: {
+        v: "unknown",
+        note: "MCP via ChatGPT developer mode",
+      },
+      llms_txt: {
+        v: "yes",
+      },
+      agent_docs_markdown: {
+        v: "unknown",
+      },
+      agent_skill: {
+        v: "unknown",
+      },
+      cli: {
+        v: "unknown",
+      },
+      zapier: {
+        v: "yes",
+        note: "Teams/Custom plan",
+      },
+      make: {
+        v: "unknown",
+      },
+      n8n: {
+        v: "unknown",
+      },
+      webhooks: {
+        v: "unknown",
+      },
+      open_source: {
+        v: "no",
+      },
+      self_hosted: {
+        v: "no",
+      },
+    },
+    best_for: "Brands and agencies that prioritise Instagram and Facebook analytics and want scheduling in the same tool.",
+    sources: ["https://www.iconosquare.com/plans-and-pricing", "https://www.iconosquare.com/", "https://iconosquare.com/integrations", "https://iconosquare.com/features/publishing", "https://www.iconosquare.com/mcp", "https://support.iconosquare.com/zapier-integration-on-iconosquare", "https://support.iconosquare.com/How-can-I-schedule-a-first-comment-for-my-Instagram-post", "https://www.iconosquare.com/llms.txt"],
+    checked: "2026-12-02",
+  },
+  {
+    key: "napoleoncat",
+    name: "NapoleonCat",
+    website: "https://napoleoncat.com",
+    summary: "NapoleonCat is a social media management platform centred on a shared social inbox, comment auto-moderation and publishing. It is used by customer-service-heavy brands and agencies and is known for moderating ad comments at scale.",
+    pricing: {
+      free_plan: false,
+      trial: "14-day free trial, no credit card",
+      billing_unit: "flat",
+      plans: [
+        {
+          name: "Standard",
+          price: 89,
+          period: "month",
+          unit: "flat",
+          note: "$79 annual; 2 users, 5 profiles bundle",
+        },
+        {
+          name: "Pro",
+          price: 109,
+          period: "month",
+          unit: "flat",
+          note: "$89 annual; adds Social Inbox",
+        },
+        {
+          name: "Expert",
+          price: 139,
+          period: "month",
+          unit: "flat",
+          note: "$119 annual; adds auto-moderation",
+        },
+        {
+          name: "Enterprise",
+          price: null,
+          period: "month",
+          unit: "flat",
+          note: "Custom, from about $465",
+        },
+      ],
+      starting_price: "$89 per month (2 users, 5 profiles)",
+      source: "https://napoleoncat.com/pricing/",
+    },
+    channels: {
+      youtube: "unknown",
+      tiktok: "yes",
+      instagram: "yes",
+      facebook: "yes",
+      x: "yes",
+      linkedin: "yes",
+      threads: "no",
+      bluesky: "no",
+      pinterest: "no",
+      telegram: "no",
+      other: ["Google Business Profile"],
+    },
+    features: {
+      scheduling: {
+        v: "yes",
+      },
+      content_calendar: {
+        v: "yes",
+      },
+      cross_posting: {
+        v: "yes",
+        note: "One-click to several networks",
+      },
+      per_channel_captions: {
+        v: "partial",
+        note: "Platform-specific options; text editing unclear",
+      },
+      first_comment: {
+        v: "yes",
+        note: "Instagram",
+      },
+      x_threads: {
+        v: "unknown",
+      },
+      youtube_thumbnails: {
+        v: "unknown",
+      },
+      account_groups: {
+        v: "unknown",
+      },
+      drafts: {
+        v: "yes",
+      },
+      bulk_csv: {
+        v: "unknown",
+      },
+      media_library: {
+        v: "unknown",
+      },
+      approvals: {
+        v: "yes",
+      },
+      team_members: {
+        v: "yes",
+        note: "2 users in base bundle",
+      },
+      social_inbox: {
+        v: "yes",
+        note: "Pro plan and up",
+      },
+      evergreen_recycling: {
+        v: "unknown",
+      },
+      auto_repost: {
+        v: "unknown",
+      },
+      post_analytics: {
+        v: "yes",
+      },
+      tracked_links: {
+        v: "partial",
+        note: "UTM tags only",
+      },
+      revenue_attribution: {
+        v: "unknown",
+      },
+      conversion_tracking: {
+        v: "unknown",
+      },
+      outlier_research: {
+        v: "unknown",
+      },
+      ai_content_breakdowns: {
+        v: "unknown",
+      },
+      ai_writing: {
+        v: "yes",
+        note: "AI Assistant captions",
+      },
+      public_api: {
+        v: "unknown",
+        note: "G2 lists API on Custom plan",
+      },
+      openapi_spec: {
+        v: "unknown",
+      },
+      mcp_server: {
+        v: "no",
+        note: "None found",
+      },
+      agent_oauth: {
+        v: "unknown",
+      },
+      api_keys: {
+        v: "unknown",
+      },
+      claude_connector: {
+        v: "unknown",
+      },
+      chatgpt_app: {
+        v: "unknown",
+      },
+      llms_txt: {
+        v: "yes",
+      },
+      agent_docs_markdown: {
+        v: "unknown",
+      },
+      agent_skill: {
+        v: "unknown",
+      },
+      cli: {
+        v: "unknown",
+      },
+      zapier: {
+        v: "no",
+        note: "No Zapier listing found",
+      },
+      make: {
+        v: "unknown",
+      },
+      n8n: {
+        v: "unknown",
+      },
+      webhooks: {
+        v: "unknown",
+      },
+      open_source: {
+        v: "no",
+      },
+      self_hosted: {
+        v: "no",
+      },
+    },
+    best_for: "Teams whose main problem is high comment and DM volume, with publishing as a secondary need.",
+    sources: ["https://napoleoncat.com/pricing/", "https://postplanify.com/napoleoncat-pricing", "https://napoleoncat.com/features/", "https://brain.napoleoncat.com/en/articles/7906833-publisher-overview-features-benefits", "https://napoleoncat.com/blog/how-to-schedule-a-first-comment-on-instagram/", "https://napoleoncat.com/llms.txt"],
+    checked: "2026-12-02",
+  },
+  {
+    key: "eclincher",
+    name: "eClincher",
+    website: "https://www.eclincher.com",
+    summary: "eClincher is an AI-oriented social media management platform combining publishing, a unified inbox, analytics, brand monitoring and local SEO listings. It targets agencies and multi-brand businesses and now markets an MCP server and AI agents.",
+    pricing: {
+      free_plan: false,
+      trial: "14-day free trial",
+      billing_unit: "flat",
+      plans: [
+        {
+          name: "Standard",
+          price: 149,
+          period: "month",
+          unit: "flat",
+          note: "$134 annual; 1 brand, 1 user, 15 profiles",
+        },
+        {
+          name: "Professional",
+          price: 349,
+          period: "month",
+          unit: "flat",
+          note: "$314 annual; 5 users, 25 profiles",
+        },
+        {
+          name: "Enterprise",
+          price: null,
+          period: "month",
+          unit: "flat",
+          note: "Custom",
+        },
+      ],
+      starting_price: "$149 per month",
+      source: "https://www.eclincher.com/pricing",
+    },
+    channels: {
+      youtube: "yes",
+      tiktok: "yes",
+      instagram: "yes",
+      facebook: "yes",
+      x: "yes",
+      linkedin: "yes",
+      threads: "yes",
+      bluesky: "yes",
+      pinterest: "yes",
+      telegram: "no",
+      other: ["Google Business Profile"],
+    },
+    features: {
+      scheduling: {
+        v: "yes",
+      },
+      content_calendar: {
+        v: "yes",
+      },
+      cross_posting: {
+        v: "yes",
+      },
+      per_channel_captions: {
+        v: "unknown",
+      },
+      first_comment: {
+        v: "unknown",
+      },
+      x_threads: {
+        v: "unknown",
+      },
+      youtube_thumbnails: {
+        v: "unknown",
+      },
+      account_groups: {
+        v: "yes",
+        note: "Brands; unlimited on Professional",
+      },
+      drafts: {
+        v: "yes",
+      },
+      bulk_csv: {
+        v: "yes",
+        note: "Up to 100 posts",
+      },
+      media_library: {
+        v: "yes",
+        note: "Cloud storage on Professional+",
+      },
+      approvals: {
+        v: "yes",
+        note: "Professional plan and up",
+      },
+      team_members: {
+        v: "yes",
+      },
+      social_inbox: {
+        v: "yes",
+      },
+      evergreen_recycling: {
+        v: "yes",
+        note: "Smart queues; Professional+",
+      },
+      auto_repost: {
+        v: "unknown",
+      },
+      post_analytics: {
+        v: "yes",
+      },
+      tracked_links: {
+        v: "partial",
+        note: "Link-in-bio tracking; Bitly integration",
+      },
+      revenue_attribution: {
+        v: "unknown",
+      },
+      conversion_tracking: {
+        v: "unknown",
+      },
+      outlier_research: {
+        v: "unknown",
+      },
+      ai_content_breakdowns: {
+        v: "unknown",
+      },
+      ai_writing: {
+        v: "yes",
+      },
+      public_api: {
+        v: "yes",
+        note: "v5 REST; pricing table lists Enterprise only",
+      },
+      openapi_spec: {
+        v: "unknown",
+      },
+      mcp_server: {
+        v: "yes",
+        note: "app.eclincher.com/mcp; 43 tools",
+      },
+      agent_oauth: {
+        v: "yes",
+        note: "OAuth 2.0 with dynamic client registration",
+      },
+      api_keys: {
+        v: "yes",
+        note: "Up to 3 active keys",
+      },
+      claude_connector: {
+        v: "unknown",
+        note: "Vendor claims listing; URL not verified",
+      },
+      chatgpt_app: {
+        v: "no",
+        note: "Vendor says in review with OpenAI",
+      },
+      llms_txt: {
+        v: "yes",
+      },
+      agent_docs_markdown: {
+        v: "unknown",
+      },
+      agent_skill: {
+        v: "unknown",
+      },
+      cli: {
+        v: "unknown",
+      },
+      zapier: {
+        v: "no",
+        note: "No Zapier listing found",
+      },
+      make: {
+        v: "unknown",
+      },
+      n8n: {
+        v: "unknown",
+      },
+      webhooks: {
+        v: "unknown",
+      },
+      open_source: {
+        v: "no",
+      },
+      self_hosted: {
+        v: "no",
+      },
+    },
+    best_for: "Agencies and multi-brand teams that want publishing, inbox, monitoring and an MCP/API in one higher-priced suite.",
+    sources: ["https://www.eclincher.com/pricing", "https://www.eclincher.com/", "https://eclincher.com/mcp", "https://www.eclincher.com/developers", "https://www.eclincher.com/articles/eclincher-mcp-server-where-to-use-it-and-how-to-connect", "https://eclincher.com/blog/eclincher-now-supports-bulk-uploading", "https://www.eclincher.com/llms.txt"],
+    checked: "2026-12-02",
+  },
+  {
+    key: "kontentino",
+    name: "Kontentino",
+    website: "https://www.kontentino.com",
+    summary: "Kontentino is a social media planning and collaboration tool built around content calendars and internal plus client approval workflows. It is aimed at agencies and brand teams and is known for client-facing approvals without a client login.",
+    pricing: {
+      free_plan: false,
+      trial: "14-day free trial, no credit card",
+      billing_unit: "flat",
+      plans: [
+        {
+          name: "Starter",
+          price: 83,
+          period: "month",
+          unit: "flat",
+          note: "$59 annual; 10 profiles, 3 users",
+        },
+        {
+          name: "Standard",
+          price: 179,
+          period: "month",
+          unit: "flat",
+          note: "$131 annual; 40 profiles, 10 users",
+        },
+        {
+          name: "Pro",
+          price: 323,
+          period: "month",
+          unit: "flat",
+          note: "$239 annual; unlimited profiles, analytics",
+        },
+        {
+          name: "Enterprise",
+          price: null,
+          period: "month",
+          unit: "flat",
+          note: "Custom",
+        },
+      ],
+      starting_price: "$83 per month ($59 billed annually)",
+      source: "https://www.kontentino.com/pricing/",
+    },
+    channels: {
+      youtube: "yes",
+      tiktok: "yes",
+      instagram: "yes",
+      facebook: "yes",
+      x: "yes",
+      linkedin: "yes",
+      threads: "yes",
+      bluesky: "no",
+      pinterest: "yes",
+      telegram: "no",
+      other: ["Google Business Profile"],
+    },
+    features: {
+      scheduling: {
+        v: "yes",
+      },
+      content_calendar: {
+        v: "yes",
+        note: "Calendar, list, grid, kanban views",
+      },
+      cross_posting: {
+        v: "yes",
+        note: "Schedule across platforms in bulk",
+      },
+      per_channel_captions: {
+        v: "unknown",
+        note: "'Post versions' on Standard; unclear",
+      },
+      first_comment: {
+        v: "yes",
+        note: "Per help centre",
+      },
+      x_threads: {
+        v: "unknown",
+      },
+      youtube_thumbnails: {
+        v: "unknown",
+      },
+      account_groups: {
+        v: "unknown",
+        note: "Brand Hub on Standard",
+      },
+      drafts: {
+        v: "yes",
+      },
+      bulk_csv: {
+        v: "unknown",
+        note: "Bulk scheduling; CSV not documented",
+      },
+      media_library: {
+        v: "yes",
+      },
+      approvals: {
+        v: "yes",
+        note: "Internal and client, multi-level",
+      },
+      team_members: {
+        v: "yes",
+      },
+      social_inbox: {
+        v: "unknown",
+        note: "Not on site; competitors say none",
+      },
+      evergreen_recycling: {
+        v: "unknown",
+      },
+      auto_repost: {
+        v: "unknown",
+      },
+      post_analytics: {
+        v: "yes",
+        note: "Pro plan or add-on",
+      },
+      tracked_links: {
+        v: "unknown",
+        note: "Free UTM builder only",
+      },
+      revenue_attribution: {
+        v: "unknown",
+      },
+      conversion_tracking: {
+        v: "unknown",
+      },
+      outlier_research: {
+        v: "unknown",
+      },
+      ai_content_breakdowns: {
+        v: "unknown",
+      },
+      ai_writing: {
+        v: "yes",
+        note: "Captions, translation, images",
+      },
+      public_api: {
+        v: "unknown",
+      },
+      openapi_spec: {
+        v: "unknown",
+      },
+      mcp_server: {
+        v: "no",
+        note: "None found",
+      },
+      agent_oauth: {
+        v: "unknown",
+      },
+      api_keys: {
+        v: "unknown",
+      },
+      claude_connector: {
+        v: "unknown",
+      },
+      chatgpt_app: {
+        v: "unknown",
+      },
+      llms_txt: {
+        v: "yes",
+      },
+      agent_docs_markdown: {
+        v: "unknown",
+      },
+      agent_skill: {
+        v: "unknown",
+      },
+      cli: {
+        v: "unknown",
+      },
+      zapier: {
+        v: "no",
+        note: "No Zapier listing found",
+      },
+      make: {
+        v: "unknown",
+      },
+      n8n: {
+        v: "unknown",
+      },
+      webhooks: {
+        v: "unknown",
+      },
+      open_source: {
+        v: "no",
+      },
+      self_hosted: {
+        v: "no",
+      },
+    },
+    best_for: "Agencies whose bottleneck is client approval and collaboration rather than automation or integrations.",
+    sources: ["https://www.kontentino.com/pricing/", "https://www.kontentino.com/", "https://www.kontentino.com/social-media-publishing-tool/", "https://help.kontentino.com/en/articles/12523039-key-features-and-benefits-of-kontentino", "https://www.kontentino.com/llms.txt"],
+    checked: "2026-12-02",
+  },
+  {
+    key: "statusbrew",
+    name: "Statusbrew",
+    website: "https://statusbrew.com",
+    summary: "Statusbrew is a social media management platform combining publishing, a unified inbox with rule-based moderation, approvals and reporting. It is aimed at mid-size brands and agencies and is known for its engagement inbox and team workflows.",
+    pricing: {
+      free_plan: false,
+      trial: "14-day free trial, no credit card",
+      billing_unit: "flat",
+      plans: [
+        {
+          name: "Lite",
+          price: 89,
+          period: "month",
+          unit: "flat",
+          note: "$69 annual; 1 user, 5 profiles",
+        },
+        {
+          name: "Standard",
+          price: 179,
+          period: "month",
+          unit: "flat",
+          note: "$129 annual; 3 users, 10 profiles",
+        },
+        {
+          name: "Premium",
+          price: 299,
+          period: "month",
+          unit: "flat",
+          note: "$229 annual; 6 users, 15 profiles, approvals",
+        },
+        {
+          name: "Enterprise",
+          price: null,
+          period: "month",
+          unit: "flat",
+          note: "Custom; Insights API, MCP, SSO",
+        },
+        {
+          name: "Agency",
+          price: 49,
+          period: "month",
+          unit: "per client",
+          note: "From $49 per client",
+        },
+      ],
+      starting_price: "$89 per month (1 user, 5 profiles)",
+      source: "https://statusbrew.com/pricing",
+    },
+    channels: {
+      youtube: "yes",
+      tiktok: "yes",
+      instagram: "yes",
+      facebook: "yes",
+      x: "yes",
+      linkedin: "yes",
+      threads: "yes",
+      bluesky: "yes",
+      pinterest: "yes",
+      telegram: "no",
+      other: ["Google Business Profile"],
+    },
+    features: {
+      scheduling: {
+        v: "yes",
+      },
+      content_calendar: {
+        v: "yes",
+        note: "List, weekly, monthly, grid",
+      },
+      cross_posting: {
+        v: "yes",
+      },
+      per_channel_captions: {
+        v: "yes",
+      },
+      first_comment: {
+        v: "yes",
+        note: "Not for Stories",
+      },
+      x_threads: {
+        v: "unknown",
+      },
+      youtube_thumbnails: {
+        v: "unknown",
+      },
+      account_groups: {
+        v: "yes",
+        note: "Spaces; post groups",
+      },
+      drafts: {
+        v: "yes",
+      },
+      bulk_csv: {
+        v: "yes",
+      },
+      media_library: {
+        v: "yes",
+      },
+      approvals: {
+        v: "yes",
+        note: "Premium plan and up",
+      },
+      team_members: {
+        v: "yes",
+      },
+      social_inbox: {
+        v: "yes",
+      },
+      evergreen_recycling: {
+        v: "unknown",
+        note: "Post recycler page exists; not confirmed",
+      },
+      auto_repost: {
+        v: "unknown",
+      },
+      post_analytics: {
+        v: "yes",
+        note: "Standard plan and up",
+      },
+      tracked_links: {
+        v: "partial",
+        note: "UTM links; Bitly integration",
+      },
+      revenue_attribution: {
+        v: "unknown",
+      },
+      conversion_tracking: {
+        v: "unknown",
+      },
+      outlier_research: {
+        v: "unknown",
+      },
+      ai_content_breakdowns: {
+        v: "unknown",
+      },
+      ai_writing: {
+        v: "unknown",
+        note: "AI sentiment only confirmed",
+      },
+      public_api: {
+        v: "partial",
+        note: "Insights API on Enterprise",
+      },
+      openapi_spec: {
+        v: "unknown",
+      },
+      mcp_server: {
+        v: "yes",
+        note: "api.statusbrew.com/_mcp; $100 add-on",
+      },
+      agent_oauth: {
+        v: "yes",
+        note: "OAuth 2.0",
+      },
+      api_keys: {
+        v: "unknown",
+      },
+      claude_connector: {
+        v: "unknown",
+        note: "Custom connector setup documented",
+      },
+      chatgpt_app: {
+        v: "unknown",
+        note: "MCP works with ChatGPT",
+      },
+      llms_txt: {
+        v: "no",
+      },
+      agent_docs_markdown: {
+        v: "unknown",
+      },
+      agent_skill: {
+        v: "unknown",
+      },
+      cli: {
+        v: "unknown",
+      },
+      zapier: {
+        v: "no",
+        note: "Not on integrations page",
+      },
+      make: {
+        v: "unknown",
+      },
+      n8n: {
+        v: "unknown",
+      },
+      webhooks: {
+        v: "unknown",
+      },
+      open_source: {
+        v: "no",
+      },
+      self_hosted: {
+        v: "no",
+      },
+    },
+    best_for: "Brands and agencies that need an engagement inbox with moderation rules alongside team publishing.",
+    sources: ["https://statusbrew.com/pricing", "https://napoleoncat.com/blog/statusbrew-pricing/", "https://statusbrew.com/integrations", "https://statusbrew.com/publish", "https://statusbrew.com/mcp", "https://statusbrew.com/help/articles/using-statusbrew-via-mcp-with-ai-tools", "https://statusbrew.com/help/articles/schedule-first-comment", "https://statusbrew.com/help/articles/bulk-scheduling"],
+    checked: "2026-12-02",
+  },
+  {
+    key: "promorepublic",
+    name: "PromoRepublic",
+    website: "https://promorepublic.com",
+    summary: "PromoRepublic is a local marketing platform for multi-location brands and franchises, combining social publishing, listings, reviews and AI agents. It is sold to franchise systems and agencies and priced per location on quote.",
+    pricing: {
+      free_plan: false,
+      trial: "No free trial listed; paid pilots available",
+      billing_unit: null,
+      plans: [
+        {
+          name: "Build",
+          price: null,
+          period: "month",
+          unit: "per location",
+          note: "Quote only",
+        },
+        {
+          name: "Grow",
+          price: null,
+          period: "month",
+          unit: "per location",
+          note: "Quote only; adds listings",
+        },
+        {
+          name: "Enterprise",
+          price: null,
+          period: "month",
+          unit: "per location",
+          note: "Quote; implementation fee",
+        },
+      ],
+      starting_price: "Custom",
+      source: "https://promorepublic.com/en/pricing.php",
+    },
+    channels: {
+      youtube: "yes",
+      tiktok: "yes",
+      instagram: "yes",
+      facebook: "yes",
+      x: "yes",
+      linkedin: "yes",
+      threads: "no",
+      bluesky: "no",
+      pinterest: "yes",
+      telegram: "no",
+      other: ["Google Business Profile"],
+    },
+    features: {
+      scheduling: {
+        v: "yes",
+      },
+      content_calendar: {
+        v: "yes",
+      },
+      cross_posting: {
+        v: "yes",
+        note: "Across channels and locations",
+      },
+      per_channel_captions: {
+        v: "unknown",
+      },
+      first_comment: {
+        v: "unknown",
+      },
+      x_threads: {
+        v: "unknown",
+      },
+      youtube_thumbnails: {
+        v: "unknown",
+      },
+      account_groups: {
+        v: "yes",
+        note: "Multi-brand, multi-location",
+      },
+      drafts: {
+        v: "unknown",
+      },
+      bulk_csv: {
+        v: "unknown",
+      },
+      media_library: {
+        v: "yes",
+        note: "DAM",
+      },
+      approvals: {
+        v: "yes",
+      },
+      team_members: {
+        v: "yes",
+        note: "Role-based permissions",
+      },
+      social_inbox: {
+        v: "yes",
+        note: "Reviews and inbox",
+      },
+      evergreen_recycling: {
+        v: "unknown",
+      },
+      auto_repost: {
+        v: "unknown",
+      },
+      post_analytics: {
+        v: "yes",
+      },
+      tracked_links: {
+        v: "unknown",
+      },
+      revenue_attribution: {
+        v: "unknown",
+      },
+      conversion_tracking: {
+        v: "unknown",
+      },
+      outlier_research: {
+        v: "unknown",
+      },
+      ai_content_breakdowns: {
+        v: "unknown",
+      },
+      ai_writing: {
+        v: "yes",
+        note: "AI Composer",
+      },
+      public_api: {
+        v: "unknown",
+      },
+      openapi_spec: {
+        v: "unknown",
+      },
+      mcp_server: {
+        v: "yes",
+        note: "Per-account URL; enabled by CSM",
+      },
+      agent_oauth: {
+        v: "yes",
+        note: "OAuth 2.0",
+      },
+      api_keys: {
+        v: "unknown",
+      },
+      claude_connector: {
+        v: "unknown",
+        note: "Custom connector setup documented",
+      },
+      chatgpt_app: {
+        v: "unknown",
+        note: "MCP via ChatGPT custom connector",
+      },
+      llms_txt: {
+        v: "no",
+      },
+      agent_docs_markdown: {
+        v: "unknown",
+      },
+      agent_skill: {
+        v: "unknown",
+      },
+      cli: {
+        v: "unknown",
+      },
+      zapier: {
+        v: "no",
+        note: "No Zapier listing found",
+      },
+      make: {
+        v: "unknown",
+      },
+      n8n: {
+        v: "unknown",
+      },
+      webhooks: {
+        v: "unknown",
+      },
+      open_source: {
+        v: "no",
+      },
+      self_hosted: {
+        v: "no",
+      },
+    },
+    best_for: "Franchise and multi-location brands that need brand-controlled local social, listings and reviews in one contract.",
+    sources: ["https://promorepublic.com/en/pricing.php", "https://promorepublic.com/en/", "https://help.promorepublic.com/en/articles/118513-supported-social-media", "https://help.promorepublic.com/en/articles/15040799-connecting-claude-or-chatgpt-to-promorepublic", "https://www.g2.com/products/promorepublic/features"],
+    checked: "2026-12-02",
+  },
+  {
+    key: "fedica",
+    name: "Fedica",
+    website: "https://fedica.com",
+    summary: "Fedica (formerly Tweepsmap) is a publishing, analytics and audience-research platform covering 15 social networks including Bluesky, Mastodon and Telegram. It is used by creators, small teams and researchers and is known for X thread scheduling and follower analytics.",
+    pricing: {
+      free_plan: true,
+      trial: "No trial stated; free plan available",
+      billing_unit: "flat",
+      plans: [
+        {
+          name: "Free",
+          price: 0,
+          period: "month",
+          unit: "flat",
+          note: "12 accounts, 10 scheduled posts",
+        },
+        {
+          name: "Publish",
+          price: 15,
+          period: "month",
+          unit: "flat",
+          note: "$10 annual; 15 accounts, 1 user",
+        },
+        {
+          name: "Grow",
+          price: 29,
+          period: "month",
+          unit: "flat",
+          note: "$19 annual",
+        },
+        {
+          name: "Research",
+          price: 129,
+          period: "month",
+          unit: "flat",
+          note: "$79 annual; unlimited users",
+        },
+        {
+          name: "Custom",
+          price: null,
+          period: "month",
+          unit: "flat",
+          note: "Contact sales",
+        },
+      ],
+      starting_price: "$15 per month ($10 billed annually)",
+      source: "https://fedica.com/pricing",
+    },
+    channels: {
+      youtube: "yes",
+      tiktok: "yes",
+      instagram: "yes",
+      facebook: "yes",
+      x: "yes",
+      linkedin: "yes",
+      threads: "yes",
+      bluesky: "yes",
+      pinterest: "yes",
+      telegram: "yes",
+      other: ["Mastodon", "Google Business Profile", "PeerTube", "Pixelfed", "Tumblr"],
+    },
+    features: {
+      scheduling: {
+        v: "yes",
+      },
+      content_calendar: {
+        v: "yes",
+      },
+      cross_posting: {
+        v: "yes",
+      },
+      per_channel_captions: {
+        v: "yes",
+        note: "Custom post per platform from one draft",
+      },
+      first_comment: {
+        v: "yes",
+        note: "Facebook, Instagram, LinkedIn, TikTok",
+      },
+      x_threads: {
+        v: "yes",
+      },
+      youtube_thumbnails: {
+        v: "unknown",
+        note: "Blog title mentions thumbnails; unverified",
+      },
+      account_groups: {
+        v: "unknown",
+        note: "Team accounts per client",
+      },
+      drafts: {
+        v: "yes",
+      },
+      bulk_csv: {
+        v: "yes",
+      },
+      media_library: {
+        v: "yes",
+      },
+      approvals: {
+        v: "partial",
+        note: "Team review; RSS pending-review queue",
+      },
+      team_members: {
+        v: "yes",
+        note: "Unlimited on Research",
+      },
+      social_inbox: {
+        v: "unknown",
+      },
+      evergreen_recycling: {
+        v: "unknown",
+        note: "Queues/pipelines; recycling not documented",
+      },
+      auto_repost: {
+        v: "unknown",
+      },
+      post_analytics: {
+        v: "yes",
+      },
+      tracked_links: {
+        v: "unknown",
+      },
+      revenue_attribution: {
+        v: "unknown",
+      },
+      conversion_tracking: {
+        v: "unknown",
+      },
+      outlier_research: {
+        v: "unknown",
+      },
+      ai_content_breakdowns: {
+        v: "unknown",
+      },
+      ai_writing: {
+        v: "yes",
+      },
+      public_api: {
+        v: "yes",
+        note: "api.fedica.com/v1; premium plans",
+      },
+      openapi_spec: {
+        v: "unknown",
+      },
+      mcp_server: {
+        v: "yes",
+        note: "mcp.fedica.com/mcp; paid plans",
+      },
+      agent_oauth: {
+        v: "yes",
+        note: "Browser login then approve",
+      },
+      api_keys: {
+        v: "yes",
+        note: "Bearer token; IP restrictions",
+      },
+      claude_connector: {
+        v: "yes",
+        note: "Per Fedica setup page",
+      },
+      chatgpt_app: {
+        v: "unknown",
+        note: "MCP setup page for ChatGPT",
+      },
+      llms_txt: {
+        v: "no",
+      },
+      agent_docs_markdown: {
+        v: "unknown",
+      },
+      agent_skill: {
+        v: "unknown",
+      },
+      cli: {
+        v: "unknown",
+      },
+      zapier: {
+        v: "no",
+        note: "No Zapier listing found",
+      },
+      make: {
+        v: "unknown",
+      },
+      n8n: {
+        v: "unknown",
+      },
+      webhooks: {
+        v: "unknown",
+      },
+      open_source: {
+        v: "no",
+      },
+      self_hosted: {
+        v: "no",
+      },
+    },
+    best_for: "Creators and small teams posting to many networks, including Bluesky, Mastodon and Telegram, on a low budget with API and MCP access.",
+    sources: ["https://fedica.com/pricing", "https://fedica.com/", "https://fedica.com/blog/first-comment-auto-publish-bluesky-mentions-custom-links-rss-approval-queue/", "https://fedica.com/blog/fedica-mcp-analytics-api-bulk-alt-text/", "https://fedica.com/social-media/fedica-api", "https://fedica.com/social-media/claude-mcp"],
+    checked: "2026-12-02",
+  },
+  {
+    key: "sked-social",
+    name: "Sked Social",
+    website: "https://skedsocial.com",
+    summary: "Sked Social is an Instagram-first social media management platform with scheduling, approvals, a social inbox, analytics and social listening. It is aimed at in-house marketing teams, agencies and multi-location brands and is known for visual Instagram planning and approval workflows.",
+    pricing: {
+      free_plan: false,
+      trial: "14-day free trial, no credit card",
+      billing_unit: "flat",
+      plans: [
+        {
+          name: "Grow",
+          price: 69,
+          period: "month",
+          unit: "flat",
+          note: "6 profiles, 3 users; $58/mo billed annually",
+        },
+        {
+          name: "Accelerate",
+          price: 249,
+          period: "month",
+          unit: "flat",
+          note: "10 profiles, 6 users; $208/mo billed annually",
+        },
+        {
+          name: "Custom",
+          price: null,
+          period: "month",
+          unit: "flat",
+          note: "Quote only; volume from 50 accounts",
+        },
+      ],
+      starting_price: "$69 per month (6 profiles, 3 users)",
+      source: "https://skedsocial.com/pricing",
+    },
+    channels: {
+      youtube: "yes",
+      tiktok: "yes",
+      instagram: "yes",
+      facebook: "yes",
+      x: "yes",
+      linkedin: "yes",
+      threads: "yes",
+      bluesky: "unknown",
+      pinterest: "yes",
+      telegram: "no",
+      other: ["Google Business Profile", "Snapchat (notification-based)"],
+    },
+    features: {
+      scheduling: {
+        v: "yes",
+      },
+      content_calendar: {
+        v: "yes",
+      },
+      cross_posting: {
+        v: "yes",
+      },
+      per_channel_captions: {
+        v: "unknown",
+      },
+      first_comment: {
+        v: "yes",
+        note: "Instagram, Facebook, LinkedIn",
+      },
+      x_threads: {
+        v: "unknown",
+      },
+      youtube_thumbnails: {
+        v: "unknown",
+      },
+      account_groups: {
+        v: "yes",
+        note: "Brands/workspaces; volume pricing per brand",
+      },
+      drafts: {
+        v: "yes",
+        note: "Post statuses and drafts",
+      },
+      bulk_csv: {
+        v: "unknown",
+        note: "Bulk editing yes; CSV not mentioned",
+      },
+      media_library: {
+        v: "yes",
+      },
+      approvals: {
+        v: "yes",
+        note: "Internal/external on Accelerate and up",
+      },
+      team_members: {
+        v: "yes",
+        note: "3 users on Grow",
+      },
+      social_inbox: {
+        v: "yes",
+        note: "IG, FB, TikTok, LinkedIn, GBP reviews",
+      },
+      evergreen_recycling: {
+        v: "unknown",
+      },
+      auto_repost: {
+        v: "unknown",
+      },
+      post_analytics: {
+        v: "yes",
+      },
+      tracked_links: {
+        v: "partial",
+        note: "Link-in-bio click tracking only",
+      },
+      revenue_attribution: {
+        v: "unknown",
+      },
+      conversion_tracking: {
+        v: "partial",
+        note: "Pixel on link-in-bio page",
+      },
+      outlier_research: {
+        v: "unknown",
+      },
+      ai_content_breakdowns: {
+        v: "partial",
+        note: "AI post-analysis summaries",
+      },
+      ai_writing: {
+        v: "yes",
+        note: "AI captions and brand voice kit",
+      },
+      public_api: {
+        v: "unknown",
+        note: "No public API docs found",
+      },
+      openapi_spec: {
+        v: "unknown",
+      },
+      mcp_server: {
+        v: "yes",
+        note: "app-mcp.skedsocial.com/mcp; full access add-on",
+      },
+      agent_oauth: {
+        v: "yes",
+        note: "Each user authorises agent via OAuth",
+      },
+      api_keys: {
+        v: "unknown",
+      },
+      claude_connector: {
+        v: "unknown",
+        note: "Claude supported; directory listing unstated",
+      },
+      chatgpt_app: {
+        v: "unknown",
+        note: "ChatGPT supported; listing unstated",
+      },
+      llms_txt: {
+        v: "yes",
+      },
+      agent_docs_markdown: {
+        v: "yes",
+        note: "page.md twins for site pages",
+      },
+      agent_skill: {
+        v: "unknown",
+        note: "Mentions shared skills, no published skill",
+      },
+      cli: {
+        v: "unknown",
+      },
+      zapier: {
+        v: "yes",
+        note: "Push content into collections",
+      },
+      make: {
+        v: "unknown",
+      },
+      n8n: {
+        v: "unknown",
+      },
+      webhooks: {
+        v: "unknown",
+      },
+      open_source: {
+        v: "no",
+      },
+      self_hosted: {
+        v: "no",
+      },
+    },
+    best_for: "Marketing teams and agencies that need Instagram-centric planning with approval workflows and an inbox at a flat team price.",
+    sources: ["https://skedsocial.com/pricing", "https://skedsocial.com/pricing.md", "https://skedsocial.com/integrations.md", "https://skedsocial.com/llms.txt", "https://skedsocial.com/features/mcp.md", "https://zapier.com/apps/sked-social/integrations"],
+    checked: "2026-12-02",
+  },
+  {
+    key: "hookle",
+    name: "Hookle",
+    website: "https://www.hookle.net",
+    summary: "Hookle is a mobile-first, AI-assisted social media scheduling app for small business owners. It is known for simplicity, daily AI post suggestions and a low-cost Premium plan.",
+    pricing: {
+      free_plan: true,
+      trial: "14-day free trial on Premium (third-party listing)",
+      billing_unit: "flat",
+      plans: [
+        {
+          name: "Free",
+          price: 0,
+          period: "month",
+          unit: "flat",
+          note: "3 accounts, 5 queued posts; third-party figures",
+        },
+        {
+          name: "Premium",
+          price: 9.99,
+          period: "month",
+          unit: "flat",
+          note: "20 accounts; $4.99/mo billed annually; third-party figures",
+        },
+      ],
+      starting_price: "$9.99 per month (Premium, monthly)",
+      source: "https://www.capterra.com/p/203511/Hookle/pricing/",
+    },
+    channels: {
+      youtube: "yes",
+      tiktok: "yes",
+      instagram: "yes",
+      facebook: "yes",
+      x: "yes",
+      linkedin: "yes",
+      threads: "yes",
+      bluesky: "yes",
+      pinterest: "yes",
+      telegram: "no",
+      other: ["Google Business Profile"],
+    },
+    features: {
+      scheduling: {
+        v: "yes",
+      },
+      content_calendar: {
+        v: "unknown",
+      },
+      cross_posting: {
+        v: "yes",
+        note: "Post to all socials at once",
+      },
+      per_channel_captions: {
+        v: "unknown",
+      },
+      first_comment: {
+        v: "unknown",
+      },
+      x_threads: {
+        v: "unknown",
+      },
+      youtube_thumbnails: {
+        v: "unknown",
+      },
+      account_groups: {
+        v: "unknown",
+      },
+      drafts: {
+        v: "unknown",
+      },
+      bulk_csv: {
+        v: "unknown",
+      },
+      media_library: {
+        v: "unknown",
+      },
+      approvals: {
+        v: "unknown",
+      },
+      team_members: {
+        v: "unknown",
+      },
+      social_inbox: {
+        v: "unknown",
+      },
+      evergreen_recycling: {
+        v: "unknown",
+      },
+      auto_repost: {
+        v: "unknown",
+      },
+      post_analytics: {
+        v: "yes",
+        note: "Simple stats and smart tips",
+      },
+      tracked_links: {
+        v: "unknown",
+      },
+      revenue_attribution: {
+        v: "unknown",
+      },
+      conversion_tracking: {
+        v: "unknown",
+      },
+      outlier_research: {
+        v: "unknown",
+      },
+      ai_content_breakdowns: {
+        v: "unknown",
+      },
+      ai_writing: {
+        v: "yes",
+        note: "AI posts, images and daily suggestions",
+      },
+      public_api: {
+        v: "unknown",
+        note: "No API found",
+      },
+      openapi_spec: {
+        v: "unknown",
+      },
+      mcp_server: {
+        v: "unknown",
+        note: "None found",
+      },
+      agent_oauth: {
+        v: "unknown",
+      },
+      api_keys: {
+        v: "unknown",
+      },
+      claude_connector: {
+        v: "unknown",
+      },
+      chatgpt_app: {
+        v: "unknown",
+      },
+      llms_txt: {
+        v: "unknown",
+      },
+      agent_docs_markdown: {
+        v: "unknown",
+      },
+      agent_skill: {
+        v: "unknown",
+      },
+      cli: {
+        v: "unknown",
+      },
+      zapier: {
+        v: "unknown",
+        note: "No Zapier listing found",
+      },
+      make: {
+        v: "unknown",
+      },
+      n8n: {
+        v: "unknown",
+      },
+      webhooks: {
+        v: "unknown",
+      },
+      open_source: {
+        v: "no",
+      },
+      self_hosted: {
+        v: "no",
+      },
+    },
+    best_for: "Solo small-business owners who want to schedule posts from their phone with AI help at a very low price.",
+    sources: ["https://www.hookle.net/", "https://www.hookle.net/pricing", "https://www.capterra.com/p/203511/Hookle/pricing/", "https://apps.apple.com/app/id1330557977"],
+    checked: "2026-12-02",
+  },
+  {
+    key: "radaar",
+    name: "RADAAR",
+    website: "https://www.radaar.io",
+    summary: "RADAAR is an all-in-one social media management platform covering publishing, a social inbox, monitoring, analytics, a link shortener and task management. It targets small businesses and agencies and is known for a wide channel list and low entry pricing.",
+    pricing: {
+      free_plan: null,
+      trial: "14-day free trial, no credit card",
+      billing_unit: "flat",
+      plans: [
+        {
+          name: "Basic",
+          price: 4.99,
+          period: "month",
+          unit: "flat",
+          note: "3 profiles, 1 user",
+        },
+        {
+          name: "Standard",
+          price: 9.99,
+          period: "month",
+          unit: "flat",
+          note: "6 profiles, 3 users",
+        },
+        {
+          name: "Professional",
+          price: 29.99,
+          period: "month",
+          unit: "flat",
+          note: "12 profiles, 6 users",
+        },
+        {
+          name: "Advanced",
+          price: 149.99,
+          period: "month",
+          unit: "flat",
+          note: "24 profiles, unlimited users",
+        },
+        {
+          name: "Enterprise",
+          price: 749.99,
+          period: "month",
+          unit: "flat",
+          note: "Starting at; custom integrations",
+        },
+      ],
+      starting_price: "$4.99 per month (3 profiles, 1 user)",
+      source: "https://www.radaar.io/pricing-93/",
+    },
+    channels: {
+      youtube: "yes",
+      tiktok: "yes",
+      instagram: "yes",
+      facebook: "yes",
+      x: "yes",
+      linkedin: "yes",
+      threads: "yes",
+      bluesky: "yes",
+      pinterest: "yes",
+      telegram: "yes",
+      other: ["Mastodon", "Vimeo", "Google Business Profile", "WordPress", "Medium", "Tumblr", "Twilio SMS", "Twilio WhatsApp Business", "Netgsm SMS", "Outgoing webhook"],
+    },
+    features: {
+      scheduling: {
+        v: "yes",
+      },
+      content_calendar: {
+        v: "yes",
+      },
+      cross_posting: {
+        v: "yes",
+      },
+      per_channel_captions: {
+        v: "unknown",
+      },
+      first_comment: {
+        v: "yes",
+        note: "Chain Comments for Instagram",
+      },
+      x_threads: {
+        v: "unknown",
+      },
+      youtube_thumbnails: {
+        v: "unknown",
+      },
+      account_groups: {
+        v: "yes",
+        note: "Brands and workspaces",
+      },
+      drafts: {
+        v: "unknown",
+      },
+      bulk_csv: {
+        v: "yes",
+        note: "Bulk upload 120-480 posts by plan",
+      },
+      media_library: {
+        v: "yes",
+        note: "Content pool plus stock libraries",
+      },
+      approvals: {
+        v: "unknown",
+      },
+      team_members: {
+        v: "yes",
+        note: "3 users from Standard",
+      },
+      social_inbox: {
+        v: "yes",
+        note: "Standard and up",
+      },
+      evergreen_recycling: {
+        v: "partial",
+        note: "Recurring posts; limits per user review",
+      },
+      auto_repost: {
+        v: "unknown",
+      },
+      post_analytics: {
+        v: "yes",
+        note: "Standard and up",
+      },
+      tracked_links: {
+        v: "yes",
+        note: "URL shortener, custom domains",
+      },
+      revenue_attribution: {
+        v: "unknown",
+      },
+      conversion_tracking: {
+        v: "unknown",
+      },
+      outlier_research: {
+        v: "unknown",
+      },
+      ai_content_breakdowns: {
+        v: "unknown",
+      },
+      ai_writing: {
+        v: "yes",
+        note: "AI Assistant on all plans",
+      },
+      public_api: {
+        v: "partial",
+        note: "Incoming webhooks and JS SDK; no REST docs found",
+      },
+      openapi_spec: {
+        v: "unknown",
+      },
+      mcp_server: {
+        v: "yes",
+        note: "mcp.radaar.io, 80+ tools",
+      },
+      agent_oauth: {
+        v: "yes",
+        note: "OAuth 2.0 with metadata discovery",
+      },
+      api_keys: {
+        v: "yes",
+        note: "My Account > Credentials",
+      },
+      claude_connector: {
+        v: "partial",
+        note: "Directory listing under Anthropic review",
+      },
+      chatgpt_app: {
+        v: "partial",
+        note: "Pending OpenAI review; custom connector works",
+      },
+      llms_txt: {
+        v: "unknown",
+      },
+      agent_docs_markdown: {
+        v: "unknown",
+      },
+      agent_skill: {
+        v: "yes",
+        note: "SKILL.md files in radaar-agent-plugin",
+      },
+      cli: {
+        v: "unknown",
+      },
+      zapier: {
+        v: "yes",
+        note: "Create Content action via incoming webhook",
+      },
+      make: {
+        v: "unknown",
+        note: "Albato and Pabbly listed; Make not",
+      },
+      n8n: {
+        v: "unknown",
+      },
+      webhooks: {
+        v: "yes",
+        note: "Incoming and outgoing",
+      },
+      open_source: {
+        v: "no",
+      },
+      self_hosted: {
+        v: "no",
+      },
+    },
+    best_for: "Budget-conscious small teams and agencies that want many channels, an inbox and an MCP server in one low-priced tool.",
+    sources: ["https://www.radaar.io/", "https://www.radaar.io/pricing-93/", "https://radaar.io/integrations-3796", "https://www.radaar.io/resources-121/knowledge-base-538/does-radaar-support-model-context-protocol-mcp-19455/", "https://github.com/radaario/radaar-agent-plugin", "https://zapier.com/apps/radaar/integrations", "https://www.radaar.io/features-38/scheduler-159/chain-comments-2215/", "https://www.radaar.io/resources-121/knowledge-base-538/which-platforms-does-radaar-support-5823"],
+    checked: "2026-12-02",
+  },
+  {
+    key: "creasquare",
+    name: "Creasquare",
+    website: "https://www.creasquare.io",
+    summary: "Creasquare combines a social media scheduler with a Creative Studio for designing posts and an AI caption writer. It is aimed at small businesses and creators and is known for bundling design templates and royalty-free media with scheduling.",
+    pricing: {
+      free_plan: true,
+      trial: "14-day free trial on paid plans",
+      billing_unit: "flat",
+      plans: [
+        {
+          name: "Free",
+          price: 0,
+          period: "month",
+          unit: "flat",
+          note: "Up to 3 accounts, 500 AI words",
+        },
+        {
+          name: "Basic",
+          price: 24.9,
+          period: "month",
+          unit: "flat",
+          note: "5 accounts; $17.4/mo billed yearly",
+        },
+        {
+          name: "Professional",
+          price: 49.9,
+          period: "month",
+          unit: "flat",
+          note: "10 accounts; $34.9/mo billed yearly",
+        },
+        {
+          name: "Team",
+          price: 79.9,
+          period: "month",
+          unit: "flat",
+          note: "20 accounts; $55.9/mo billed yearly",
+        },
+        {
+          name: "Enterprise & Agencies",
+          price: 199,
+          period: "month",
+          unit: "flat",
+          note: "Starting at; more than 20 accounts",
+        },
+      ],
+      starting_price: "$24.90 per month (5 accounts)",
+      source: "https://www.creasquare.io/pricing",
+    },
+    channels: {
+      youtube: "yes",
+      tiktok: "yes",
+      instagram: "yes",
+      facebook: "yes",
+      x: "no",
+      linkedin: "yes",
+      threads: "no",
+      bluesky: "no",
+      pinterest: "no",
+      telegram: "no",
+      other: [],
+    },
+    features: {
+      scheduling: {
+        v: "yes",
+      },
+      content_calendar: {
+        v: "yes",
+      },
+      cross_posting: {
+        v: "yes",
+        note: "Batch publish everywhere",
+      },
+      per_channel_captions: {
+        v: "unknown",
+      },
+      first_comment: {
+        v: "unknown",
+      },
+      x_threads: {
+        v: "no",
+        note: "X not supported",
+      },
+      youtube_thumbnails: {
+        v: "unknown",
+      },
+      account_groups: {
+        v: "yes",
+        note: "Workspace management on Professional",
+      },
+      drafts: {
+        v: "unknown",
+      },
+      bulk_csv: {
+        v: "unknown",
+      },
+      media_library: {
+        v: "yes",
+        note: "Creative Studio assets and brand kit",
+      },
+      approvals: {
+        v: "unknown",
+      },
+      team_members: {
+        v: "yes",
+        note: "Invites limited on Basic, unlimited above",
+      },
+      social_inbox: {
+        v: "unknown",
+      },
+      evergreen_recycling: {
+        v: "unknown",
+      },
+      auto_repost: {
+        v: "unknown",
+      },
+      post_analytics: {
+        v: "partial",
+        note: "Listed as coming soon",
+      },
+      tracked_links: {
+        v: "unknown",
+      },
+      revenue_attribution: {
+        v: "unknown",
+      },
+      conversion_tracking: {
+        v: "unknown",
+      },
+      outlier_research: {
+        v: "unknown",
+      },
+      ai_content_breakdowns: {
+        v: "unknown",
+      },
+      ai_writing: {
+        v: "yes",
+        note: "AI caption writer, AI word quotas",
+      },
+      public_api: {
+        v: "unknown",
+        note: "No API found",
+      },
+      openapi_spec: {
+        v: "unknown",
+      },
+      mcp_server: {
+        v: "unknown",
+        note: "None found",
+      },
+      agent_oauth: {
+        v: "unknown",
+      },
+      api_keys: {
+        v: "unknown",
+      },
+      claude_connector: {
+        v: "unknown",
+      },
+      chatgpt_app: {
+        v: "unknown",
+      },
+      llms_txt: {
+        v: "unknown",
+      },
+      agent_docs_markdown: {
+        v: "unknown",
+      },
+      agent_skill: {
+        v: "unknown",
+      },
+      cli: {
+        v: "unknown",
+      },
+      zapier: {
+        v: "unknown",
+        note: "No Zapier listing found",
+      },
+      make: {
+        v: "unknown",
+      },
+      n8n: {
+        v: "unknown",
+      },
+      webhooks: {
+        v: "unknown",
+      },
+      open_source: {
+        v: "no",
+      },
+      self_hosted: {
+        v: "no",
+      },
+    },
+    best_for: "Small businesses that want design templates, AI captions and scheduling for Instagram, TikTok, Facebook, LinkedIn and YouTube in one tool.",
+    sources: ["https://www.creasquare.io/", "https://www.creasquare.io/pricing", "https://www.capterra.com/p/267523/Creasquare/"],
+    checked: "2026-12-02",
+  },
+  {
+    key: "storefries",
+    name: "Storefries",
+    website: "https://storefries.com",
+    summary: "Storefries is a local-marketing platform that bundles social media scheduling with review management, Google Business Profile listings, local keyword tracking and an AI brand agent. It is aimed at multi-location businesses and franchises.",
+    pricing: {
+      free_plan: false,
+      trial: "14-day free trial, no credit card",
+      billing_unit: "per workspace",
+      plans: [
+        {
+          name: "Basic",
+          price: 12,
+          period: "month",
+          unit: "flat",
+          note: "2 workspaces, 3 users, 10 accounts; $9/mo yearly",
+        },
+        {
+          name: "Growth Pro",
+          price: 29,
+          period: "month",
+          unit: "flat",
+          note: "5 workspaces, 5 users, 25 accounts; $25/mo yearly",
+        },
+        {
+          name: "Agency",
+          price: null,
+          period: "month",
+          unit: "flat",
+          note: "Page shows $10000; likely formatting error",
+        },
+        {
+          name: "Enterprise",
+          price: null,
+          period: "month",
+          unit: "flat",
+          note: "Custom; white label, 100+ locations",
+        },
+      ],
+      starting_price: "$12 per month (2 workspaces, 10 accounts)",
+      source: "https://storefries.com/pricing.html",
+    },
+    channels: {
+      youtube: "unknown",
+      tiktok: "unknown",
+      instagram: "yes",
+      facebook: "yes",
+      x: "yes",
+      linkedin: "yes",
+      threads: "unknown",
+      bluesky: "unknown",
+      pinterest: "unknown",
+      telegram: "unknown",
+      other: ["Google Business Profile"],
+    },
+    features: {
+      scheduling: {
+        v: "yes",
+        note: "120 posts on Basic, unlimited above",
+      },
+      content_calendar: {
+        v: "yes",
+        note: "Calendar view from Growth Pro",
+      },
+      cross_posting: {
+        v: "yes",
+      },
+      per_channel_captions: {
+        v: "unknown",
+      },
+      first_comment: {
+        v: "unknown",
+      },
+      x_threads: {
+        v: "unknown",
+      },
+      youtube_thumbnails: {
+        v: "unknown",
+      },
+      account_groups: {
+        v: "yes",
+        note: "Workspaces and locations",
+      },
+      drafts: {
+        v: "unknown",
+      },
+      bulk_csv: {
+        v: "unknown",
+      },
+      media_library: {
+        v: "yes",
+        note: "5 GB on Basic, unlimited above",
+      },
+      approvals: {
+        v: "yes",
+        note: "Roles and approval flows",
+      },
+      team_members: {
+        v: "yes",
+        note: "3 users on Basic",
+      },
+      social_inbox: {
+        v: "partial",
+        note: "AI Unified Inbox, review-focused, Growth Pro+",
+      },
+      evergreen_recycling: {
+        v: "unknown",
+      },
+      auto_repost: {
+        v: "unknown",
+      },
+      post_analytics: {
+        v: "yes",
+        note: "Growth Pro and up",
+      },
+      tracked_links: {
+        v: "unknown",
+      },
+      revenue_attribution: {
+        v: "unknown",
+      },
+      conversion_tracking: {
+        v: "unknown",
+      },
+      outlier_research: {
+        v: "unknown",
+      },
+      ai_content_breakdowns: {
+        v: "unknown",
+      },
+      ai_writing: {
+        v: "yes",
+        note: "Storefries AI prompts, AI Brand Agent",
+      },
+      public_api: {
+        v: "unknown",
+        note: "Third-party integration on Agency only",
+      },
+      openapi_spec: {
+        v: "unknown",
+      },
+      mcp_server: {
+        v: "unknown",
+        note: "None found",
+      },
+      agent_oauth: {
+        v: "unknown",
+      },
+      api_keys: {
+        v: "unknown",
+      },
+      claude_connector: {
+        v: "unknown",
+      },
+      chatgpt_app: {
+        v: "unknown",
+      },
+      llms_txt: {
+        v: "unknown",
+      },
+      agent_docs_markdown: {
+        v: "unknown",
+      },
+      agent_skill: {
+        v: "unknown",
+      },
+      cli: {
+        v: "unknown",
+      },
+      zapier: {
+        v: "unknown",
+        note: "No Zapier listing found",
+      },
+      make: {
+        v: "unknown",
+      },
+      n8n: {
+        v: "unknown",
+      },
+      webhooks: {
+        v: "unknown",
+      },
+      open_source: {
+        v: "no",
+      },
+      self_hosted: {
+        v: "no",
+      },
+    },
+    best_for: "Multi-location local businesses that want social posting, reviews and Google Business Profile management in one dashboard.",
+    sources: ["https://storefries.com/", "https://storefries.com/pricing.html", "https://postiz.com/compare/socialpilot/storefries", "https://www.softwareadvice.com/marketing/storefries-profile"],
+    checked: "2026-12-02",
+  },
+  {
+    key: "socialkiwi",
+    name: "SocialKiwi",
+    website: "https://socialkiwi.co",
+    summary: "SocialKiwi is a lightweight scheduling tool from a solo founder for Instagram, TikTok and X. It is aimed at creators and small businesses who want a simple calendar and AI assistant at a low price.",
+    pricing: {
+      free_plan: true,
+      trial: "7-day free trial on Pro",
+      billing_unit: "flat",
+      plans: [
+        {
+          name: "Free",
+          price: 0,
+          period: "month",
+          unit: "flat",
+          note: "1 Social Set, 5 posts/month, 15 AI tokens",
+        },
+        {
+          name: "Pro",
+          price: 18,
+          period: "month",
+          unit: "flat",
+          currency: "EUR",
+          note: "Priced in EUR (18 EUR); 2 Social Sets, +9 EUR per extra set",
+        },
+      ],
+      starting_price: "18 EUR per month (Pro; USD price not shown)",
+      source: "https://socialkiwi.co/pricing",
+    },
+    channels: {
+      youtube: "no",
+      tiktok: "yes",
+      instagram: "yes",
+      facebook: "no",
+      x: "yes",
+      linkedin: "no",
+      threads: "no",
+      bluesky: "no",
+      pinterest: "no",
+      telegram: "no",
+      other: [],
+    },
+    features: {
+      scheduling: {
+        v: "yes",
+      },
+      content_calendar: {
+        v: "yes",
+      },
+      cross_posting: {
+        v: "yes",
+        note: "Social Sets group one account per network",
+      },
+      per_channel_captions: {
+        v: "unknown",
+      },
+      first_comment: {
+        v: "unknown",
+      },
+      x_threads: {
+        v: "unknown",
+      },
+      youtube_thumbnails: {
+        v: "no",
+        note: "YouTube not supported",
+      },
+      account_groups: {
+        v: "yes",
+        note: "Social Sets",
+      },
+      drafts: {
+        v: "unknown",
+        note: "Third-party table says no",
+      },
+      bulk_csv: {
+        v: "unknown",
+      },
+      media_library: {
+        v: "unknown",
+      },
+      approvals: {
+        v: "unknown",
+      },
+      team_members: {
+        v: "no",
+        note: "Teams listed as coming soon",
+      },
+      social_inbox: {
+        v: "no",
+      },
+      evergreen_recycling: {
+        v: "unknown",
+      },
+      auto_repost: {
+        v: "unknown",
+      },
+      post_analytics: {
+        v: "no",
+        note: "Analytics listed as coming soon",
+      },
+      tracked_links: {
+        v: "no",
+        note: "Bio Link coming soon",
+      },
+      revenue_attribution: {
+        v: "unknown",
+      },
+      conversion_tracking: {
+        v: "unknown",
+      },
+      outlier_research: {
+        v: "unknown",
+      },
+      ai_content_breakdowns: {
+        v: "unknown",
+      },
+      ai_writing: {
+        v: "yes",
+        note: "AI Assistant, token-based",
+      },
+      public_api: {
+        v: "unknown",
+        note: "None found",
+      },
+      openapi_spec: {
+        v: "unknown",
+      },
+      mcp_server: {
+        v: "unknown",
+        note: "None found",
+      },
+      agent_oauth: {
+        v: "unknown",
+      },
+      api_keys: {
+        v: "unknown",
+      },
+      claude_connector: {
+        v: "unknown",
+      },
+      chatgpt_app: {
+        v: "unknown",
+      },
+      llms_txt: {
+        v: "unknown",
+      },
+      agent_docs_markdown: {
+        v: "unknown",
+      },
+      agent_skill: {
+        v: "unknown",
+      },
+      cli: {
+        v: "unknown",
+      },
+      zapier: {
+        v: "unknown",
+        note: "No Zapier listing found",
+      },
+      make: {
+        v: "unknown",
+      },
+      n8n: {
+        v: "unknown",
+      },
+      webhooks: {
+        v: "unknown",
+      },
+      open_source: {
+        v: "no",
+      },
+      self_hosted: {
+        v: "no",
+      },
+    },
+    best_for: "Creators who only post to Instagram, TikTok and X and want the simplest possible scheduler.",
+    sources: ["https://socialkiwi.co/pricing", "https://alternativeto.net/software/socialkiwi/about", "https://postiz.com/compare/socialkiwi/socialpilot"],
+    checked: "2026-12-02",
+  },
+  {
+    key: "sociality",
+    name: "Sociality.io",
+    website: "https://sociality.io",
+    summary: "Sociality.io is a social media management suite with publishing, an engagement inbox, analytics, competitor analysis and listening, plus a credit-based MCP server for AI agents. It is aimed at agencies and mid-size brands and is known for reporting and competitor tracking.",
+    pricing: {
+      free_plan: true,
+      trial: "14-day free trial on Dashboard plans, no credit card",
+      billing_unit: "flat",
+      plans: [
+        {
+          name: "MCP Starter",
+          price: 0,
+          period: "month",
+          unit: "flat",
+          note: "MCP only; 1,000 one-time credits",
+        },
+        {
+          name: "MCP Growth",
+          price: 49,
+          period: "month",
+          unit: "flat",
+          note: "MCP only; 2,000 credits",
+        },
+        {
+          name: "Pro",
+          price: 99,
+          period: "month",
+          unit: "flat",
+          note: "1 user, 10 pages; $83/mo billed annually",
+        },
+        {
+          name: "Business",
+          price: 199,
+          period: "month",
+          unit: "flat",
+          note: "Unlimited users, 15 pages; $166/mo annually",
+        },
+        {
+          name: "Enterprise",
+          price: null,
+          period: "month",
+          unit: "flat",
+          note: "Contact sales; enhanced API",
+        },
+      ],
+      starting_price: "$99 per month (Pro dashboard; MCP-only from $49)",
+      source: "https://sociality.io/pricing/",
+    },
+    channels: {
+      youtube: "yes",
+      tiktok: "yes",
+      instagram: "yes",
+      facebook: "yes",
+      x: "yes",
+      linkedin: "yes",
+      threads: "no",
+      bluesky: "no",
+      pinterest: "no",
+      telegram: "no",
+      other: [],
+    },
+    features: {
+      scheduling: {
+        v: "yes",
+      },
+      content_calendar: {
+        v: "yes",
+        note: "Weekly, monthly, agenda views",
+      },
+      cross_posting: {
+        v: "yes",
+        note: "Compose once, queue across pages",
+      },
+      per_channel_captions: {
+        v: "unknown",
+        note: "Native previews only stated",
+      },
+      first_comment: {
+        v: "unknown",
+      },
+      x_threads: {
+        v: "unknown",
+      },
+      youtube_thumbnails: {
+        v: "partial",
+        note: "Thumbnails field; YouTube not named",
+      },
+      account_groups: {
+        v: "unknown",
+      },
+      drafts: {
+        v: "unknown",
+      },
+      bulk_csv: {
+        v: "unknown",
+      },
+      media_library: {
+        v: "unknown",
+      },
+      approvals: {
+        v: "yes",
+        note: "Business plan and up",
+      },
+      team_members: {
+        v: "yes",
+        note: "Unlimited users on Business",
+      },
+      social_inbox: {
+        v: "yes",
+        note: "Engagement inbox",
+      },
+      evergreen_recycling: {
+        v: "unknown",
+      },
+      auto_repost: {
+        v: "unknown",
+      },
+      post_analytics: {
+        v: "yes",
+      },
+      tracked_links: {
+        v: "unknown",
+      },
+      revenue_attribution: {
+        v: "unknown",
+      },
+      conversion_tracking: {
+        v: "unknown",
+      },
+      outlier_research: {
+        v: "unknown",
+        note: "Competitor analysis reports",
+      },
+      ai_content_breakdowns: {
+        v: "unknown",
+      },
+      ai_writing: {
+        v: "unknown",
+      },
+      public_api: {
+        v: "yes",
+        note: "REST at docs.sociality.io; enhanced API on Enterprise",
+      },
+      openapi_spec: {
+        v: "unknown",
+      },
+      mcp_server: {
+        v: "yes",
+        note: "api.sociality.io/mcp, credit-based",
+      },
+      agent_oauth: {
+        v: "yes",
+        note: "OAuth 2.0 on connect",
+      },
+      api_keys: {
+        v: "unknown",
+        note: "Auth method not named in docs",
+      },
+      claude_connector: {
+        v: "yes",
+        note: "Listed in Claude connector directory",
+      },
+      chatgpt_app: {
+        v: "yes",
+        note: "Official ChatGPT plugin per docs",
+      },
+      llms_txt: {
+        v: "unknown",
+      },
+      agent_docs_markdown: {
+        v: "unknown",
+      },
+      agent_skill: {
+        v: "unknown",
+      },
+      cli: {
+        v: "no",
+        note: "Only third-party CLIs documented",
+      },
+      zapier: {
+        v: "unknown",
+        note: "No Zapier listing found",
+      },
+      make: {
+        v: "unknown",
+      },
+      n8n: {
+        v: "unknown",
+      },
+      webhooks: {
+        v: "unknown",
+      },
+      open_source: {
+        v: "no",
+      },
+      self_hosted: {
+        v: "no",
+      },
+    },
+    best_for: "Agencies and brand teams that want competitor analytics and reporting alongside publishing, or AI agents that need social data via MCP.",
+    sources: ["https://sociality.io/pricing/", "https://sociality.io/docs", "https://sociality.io/docs/capabilities/supported-channels", "https://docs.sociality.io/", "https://sociality.io/blog/deep-dive-publish-module/", "https://sociality.io/faqs/3835178-introduction-publish-101"],
+    checked: "2026-12-02",
+  },
+  {
+    key: "followr",
+    name: "Followr",
+    website: "https://followr.ai",
+    summary: "Followr is an AI-centred social media management platform that generates posts, images, short videos and avatars alongside scheduling and analytics. It targets individuals, small businesses and agencies and is known for its AI creative studio.",
+    pricing: {
+      free_plan: false,
+      trial: "Trial offered; length not stated (third-party listing)",
+      billing_unit: "per user",
+      plans: [
+        {
+          name: "Pro",
+          price: 12,
+          period: "month",
+          unit: "flat",
+          note: "2 users, 2 companies; third-party figures",
+        },
+        {
+          name: "Team",
+          price: 25,
+          period: "month",
+          unit: "flat",
+          note: "10 users, 10 companies; third-party figures",
+        },
+        {
+          name: "Agency",
+          price: 65,
+          period: "month",
+          unit: "flat",
+          note: "30 users, 30 companies; third-party figures",
+        },
+        {
+          name: "Enterprise",
+          price: 260,
+          period: "month",
+          unit: "flat",
+          note: "100 users, 100 companies; third-party figures",
+        },
+      ],
+      starting_price: "$12 per month (Pro; official page not readable)",
+      source: "https://aisotools.com/pricing/followr",
+    },
+    channels: {
+      youtube: "yes",
+      tiktok: "yes",
+      instagram: "yes",
+      facebook: "yes",
+      x: "yes",
+      linkedin: "yes",
+      threads: "unknown",
+      bluesky: "unknown",
+      pinterest: "yes",
+      telegram: "unknown",
+      other: ["Medium (per third-party listings)"],
+    },
+    features: {
+      scheduling: {
+        v: "yes",
+      },
+      content_calendar: {
+        v: "yes",
+        note: "Drag-and-drop calendar (third party)",
+      },
+      cross_posting: {
+        v: "yes",
+        note: "Third-party listing",
+      },
+      per_channel_captions: {
+        v: "unknown",
+      },
+      first_comment: {
+        v: "unknown",
+      },
+      x_threads: {
+        v: "unknown",
+      },
+      youtube_thumbnails: {
+        v: "unknown",
+      },
+      account_groups: {
+        v: "yes",
+        note: "Companies / social sets per plan",
+      },
+      drafts: {
+        v: "unknown",
+      },
+      bulk_csv: {
+        v: "unknown",
+      },
+      media_library: {
+        v: "unknown",
+      },
+      approvals: {
+        v: "unknown",
+      },
+      team_members: {
+        v: "yes",
+        note: "2 to 100 users by plan",
+      },
+      social_inbox: {
+        v: "unknown",
+        note: "Sources conflict",
+      },
+      evergreen_recycling: {
+        v: "unknown",
+      },
+      auto_repost: {
+        v: "unknown",
+      },
+      post_analytics: {
+        v: "yes",
+      },
+      tracked_links: {
+        v: "unknown",
+      },
+      revenue_attribution: {
+        v: "unknown",
+      },
+      conversion_tracking: {
+        v: "unknown",
+      },
+      outlier_research: {
+        v: "unknown",
+      },
+      ai_content_breakdowns: {
+        v: "unknown",
+      },
+      ai_writing: {
+        v: "yes",
+        note: "AI text, images, video, avatars",
+      },
+      public_api: {
+        v: "unknown",
+        note: "None found",
+      },
+      openapi_spec: {
+        v: "unknown",
+      },
+      mcp_server: {
+        v: "unknown",
+        note: "None found",
+      },
+      agent_oauth: {
+        v: "unknown",
+      },
+      api_keys: {
+        v: "unknown",
+      },
+      claude_connector: {
+        v: "unknown",
+      },
+      chatgpt_app: {
+        v: "unknown",
+      },
+      llms_txt: {
+        v: "no",
+        note: "/llms.txt returns app shell",
+      },
+      agent_docs_markdown: {
+        v: "unknown",
+      },
+      agent_skill: {
+        v: "unknown",
+      },
+      cli: {
+        v: "unknown",
+      },
+      zapier: {
+        v: "unknown",
+        note: "No Zapier listing found",
+      },
+      make: {
+        v: "unknown",
+      },
+      n8n: {
+        v: "unknown",
+      },
+      webhooks: {
+        v: "unknown",
+      },
+      open_source: {
+        v: "no",
+      },
+      self_hosted: {
+        v: "no",
+      },
+    },
+    best_for: "Small teams and agencies that want AI-generated text, image and video content with scheduling built in.",
+    sources: ["https://followr.ai/pricing", "https://aisotools.com/pricing/followr", "https://postiz.com/compare/followr/radaar", "https://www.capterra.com/p/10016075/Followr/"],
+    checked: "2026-12-02",
+  },
+  {
+    key: "social-champ",
+    name: "Social Champ",
+    website: "https://www.socialchamp.com",
+    summary: "Social Champ is a social media management platform covering publishing, a social inbox, analytics, social listening and AI content tools across 12 networks. It is aimed at agencies and marketing teams and is known for per-profile pricing, approval workflows and a developer API plus MCP server.",
+    pricing: {
+      free_plan: true,
+      trial: "Trial length not stated; 15-day money-back guarantee",
+      billing_unit: "per channel",
+      plans: [
+        {
+          name: "Free",
+          price: 0,
+          period: "month",
+          unit: "flat",
+          note: "3 accounts, 15 scheduled posts, 1 user",
+        },
+        {
+          name: "Starter",
+          price: 5,
+          period: "month",
+          unit: "per channel",
+          note: "$3 for first 3 months; 1 user",
+        },
+        {
+          name: "Growth",
+          price: 9,
+          period: "month",
+          unit: "per channel",
+          note: "$5.40 for first 3 months; unlimited users",
+        },
+        {
+          name: "Standard",
+          price: 29,
+          period: "month",
+          unit: "flat",
+          note: "6 accounts, 2 users; intro discount first 3 months",
+        },
+        {
+          name: "Professional",
+          price: 59,
+          period: "month",
+          unit: "flat",
+          note: "12 accounts, 5 users, 3 workspaces",
+        },
+        {
+          name: "Agency",
+          price: 149,
+          period: "month",
+          unit: "flat",
+          note: "30 accounts, unlimited users, API keys",
+        },
+        {
+          name: "Enterprise",
+          price: null,
+          period: "month",
+          unit: "flat",
+          note: "Custom quote",
+        },
+      ],
+      starting_price: "$5 per social profile per month",
+      source: "https://www.socialchamp.com/pricing/",
+    },
+    channels: {
+      youtube: "yes",
+      tiktok: "yes",
+      instagram: "yes",
+      facebook: "yes",
+      x: "yes",
+      linkedin: "yes",
+      threads: "yes",
+      bluesky: "yes",
+      pinterest: "yes",
+      telegram: "no",
+      other: ["Google Business Profile", "Mastodon", "WhatsApp Business"],
+    },
+    features: {
+      scheduling: {
+        v: "yes",
+        note: "Schedule, queue, AI-suggested best time",
+      },
+      content_calendar: {
+        v: "yes",
+        note: "List, month, week, grid views",
+      },
+      cross_posting: {
+        v: "yes",
+      },
+      per_channel_captions: {
+        v: "unknown",
+      },
+      first_comment: {
+        v: "yes",
+        note: "Instagram documented; also via CSV",
+      },
+      x_threads: {
+        v: "yes",
+        note: "Up to 14 replies after first tweet",
+      },
+      youtube_thumbnails: {
+        v: "yes",
+        note: "Custom thumbnail for YouTube videos and Shorts",
+      },
+      account_groups: {
+        v: "yes",
+        note: "Workspaces per client",
+      },
+      drafts: {
+        v: "yes",
+      },
+      bulk_csv: {
+        v: "yes",
+        note: "Limits by plan; 15 on Free",
+      },
+      media_library: {
+        v: "yes",
+        note: "Storage quota per plan",
+      },
+      approvals: {
+        v: "yes",
+        note: "Single-step Standard; multi-step Professional+",
+      },
+      team_members: {
+        v: "yes",
+      },
+      social_inbox: {
+        v: "yes",
+        note: "Comments, DMs, reviews",
+      },
+      evergreen_recycling: {
+        v: "yes",
+        note: "Recycling limits per plan",
+      },
+      auto_repost: {
+        v: "unknown",
+      },
+      post_analytics: {
+        v: "yes",
+        note: "Basic on Free, advanced on paid",
+      },
+      tracked_links: {
+        v: "partial",
+        note: "Via Bitly integration",
+      },
+      revenue_attribution: {
+        v: "no",
+        note: "Not listed",
+      },
+      conversion_tracking: {
+        v: "no",
+        note: "Not listed; GA4 integration only",
+      },
+      outlier_research: {
+        v: "no",
+        note: "Competitor analysis only",
+      },
+      ai_content_breakdowns: {
+        v: "no",
+        note: "Not listed",
+      },
+      ai_writing: {
+        v: "yes",
+        note: "Champ AI / Content Wizard credits",
+      },
+      public_api: {
+        v: "yes",
+        note: "REST; API keys on Agency plan",
+      },
+      openapi_spec: {
+        v: "yes",
+        note: "OpenAPI-powered reference and playground",
+      },
+      mcp_server: {
+        v: "yes",
+        note: "mcp.socialchamp.com, 41 tools",
+      },
+      agent_oauth: {
+        v: "yes",
+        note: "OAuth2 authorize/token flow or API key",
+      },
+      api_keys: {
+        v: "yes",
+        note: "Agency plan; 10 active keys",
+      },
+      claude_connector: {
+        v: "unknown",
+        note: "Custom connector docs; directory listing not found",
+      },
+      chatgpt_app: {
+        v: "unknown",
+        note: "Manual MCP connection documented",
+      },
+      llms_txt: {
+        v: "yes",
+      },
+      agent_docs_markdown: {
+        v: "yes",
+        note: "pricing.md for agents",
+      },
+      agent_skill: {
+        v: "no",
+        note: "Not mentioned",
+      },
+      cli: {
+        v: "no",
+        note: "Not mentioned",
+      },
+      zapier: {
+        v: "yes",
+        note: "Triggers for scheduled, sent, failed posts",
+      },
+      make: {
+        v: "no",
+        note: "Not listed",
+      },
+      n8n: {
+        v: "no",
+        note: "Not listed",
+      },
+      webhooks: {
+        v: "unknown",
+        note: "Only Zapier triggers documented",
+      },
+      open_source: {
+        v: "no",
+      },
+      self_hosted: {
+        v: "no",
+      },
+    },
+    best_for: "Agencies and marketing teams that want inbox, listening and approvals alongside scheduling at per-profile prices.",
+    sources: ["https://www.socialchamp.com/pricing/", "https://www.socialchamp.com/features/", "https://www.socialchamp.com/integrations/", "https://www.socialchamp.com/developers/", "https://www.socialchamp.com/llms.txt", "https://help.socialchamp.com/knowledge-base/publish/schedule-twitter-threads/", "https://help.socialchamp.com/knowledge-base/publish/add-video-thumbnails/", "https://developers.socialchamp.com/docs/integrations/claude", "https://zapier.com/apps/social-champ/integrations"],
+    checked: "2026-12-02",
+  },
+  {
+    key: "socialpika",
+    name: "SocialPika",
+    website: "https://www.socialpika.com",
+    summary: "SocialPika is a simple social media scheduler for freelancers, small businesses and small marketing teams. It is known for a free tier, Canva integration and a low-cost paid plan; its own site is JavaScript-rendered so details below come from third-party listings.",
+    pricing: {
+      free_plan: true,
+      trial: null,
+      billing_unit: "flat",
+      plans: [
+        {
+          name: "Basic (Free)",
+          price: 0,
+          period: "month",
+          unit: "flat",
+          note: "5 accounts, 15 posts/month",
+        },
+        {
+          name: "Organic",
+          price: 10.8,
+          period: "month",
+          unit: "flat",
+          note: "5 accounts, 50 posts, 2 brands; third-party figure",
+        },
+        {
+          name: "Growth",
+          price: 34.8,
+          period: "month",
+          unit: "flat",
+          note: "10 accounts, 1 team member; third-party figure",
+        },
+      ],
+      starting_price: "$10.80 per month (Organic)",
+      source: "https://onlysocial.io/socialpika-alternatives",
+    },
+    channels: {
+      youtube: "no",
+      tiktok: "no",
+      instagram: "yes",
+      facebook: "yes",
+      x: "yes",
+      linkedin: "yes",
+      threads: "no",
+      bluesky: "no",
+      pinterest: "yes",
+      telegram: "no",
+      other: ["Google Business Profile"],
+    },
+    features: {
+      scheduling: {
+        v: "yes",
+      },
+      content_calendar: {
+        v: "yes",
+        note: "Visual scheduler; sources conflict on views",
+      },
+      cross_posting: {
+        v: "yes",
+      },
+      per_channel_captions: {
+        v: "unknown",
+      },
+      first_comment: {
+        v: "unknown",
+      },
+      x_threads: {
+        v: "unknown",
+      },
+      youtube_thumbnails: {
+        v: "no",
+        note: "No YouTube channel",
+      },
+      account_groups: {
+        v: "yes",
+        note: "2 brands on paid plans",
+      },
+      drafts: {
+        v: "unknown",
+      },
+      bulk_csv: {
+        v: "partial",
+        note: "Bulk posting; CSV not confirmed",
+      },
+      media_library: {
+        v: "unknown",
+      },
+      approvals: {
+        v: "unknown",
+      },
+      team_members: {
+        v: "yes",
+        note: "1 member on Growth",
+      },
+      social_inbox: {
+        v: "no",
+      },
+      evergreen_recycling: {
+        v: "unknown",
+      },
+      auto_repost: {
+        v: "unknown",
+      },
+      post_analytics: {
+        v: "yes",
+        note: "Basic",
+      },
+      tracked_links: {
+        v: "unknown",
+      },
+      revenue_attribution: {
+        v: "unknown",
+      },
+      conversion_tracking: {
+        v: "unknown",
+      },
+      outlier_research: {
+        v: "unknown",
+      },
+      ai_content_breakdowns: {
+        v: "unknown",
+      },
+      ai_writing: {
+        v: "yes",
+        note: "AI captions with limited credits",
+      },
+      public_api: {
+        v: "no",
+        note: "None found",
+      },
+      openapi_spec: {
+        v: "no",
+      },
+      mcp_server: {
+        v: "no",
+        note: "None found",
+      },
+      agent_oauth: {
+        v: "no",
+      },
+      api_keys: {
+        v: "no",
+      },
+      claude_connector: {
+        v: "no",
+      },
+      chatgpt_app: {
+        v: "no",
+      },
+      llms_txt: {
+        v: "unknown",
+      },
+      agent_docs_markdown: {
+        v: "unknown",
+      },
+      agent_skill: {
+        v: "no",
+      },
+      cli: {
+        v: "no",
+      },
+      zapier: {
+        v: "no",
+        note: "None found",
+      },
+      make: {
+        v: "no",
+        note: "None found",
+      },
+      n8n: {
+        v: "no",
+        note: "None found",
+      },
+      webhooks: {
+        v: "no",
+        note: "None found",
+      },
+      open_source: {
+        v: "no",
+      },
+      self_hosted: {
+        v: "no",
+      },
+    },
+    best_for: "Solo users and very small businesses who need a cheap, basic scheduler for the six main networks.",
+    sources: ["https://www.socialpika.com/pricing", "https://www.socialpika.com/sitemap.xml", "https://onlysocial.io/socialpika-alternatives", "https://postiz.com/compare/postiz/socialpika", "https://www.softwareadvice.com/marketing/socialpika-profile"],
+    checked: "2026-12-02",
+  },
+  {
+    key: "postflow",
+    name: "PostFlow",
+    website: "https://postflow.app",
+    summary: "PostFlow (postflow.app) is a social media scheduling and collaboration tool with calendar planning, approvals, analytics, a public REST API and an MCP server. It targets teams, agencies and their clients and is known for unlimited team seats on all plans above Solo.",
+    pricing: {
+      free_plan: false,
+      trial: "7-day free trial, no credit card",
+      billing_unit: "flat",
+      plans: [
+        {
+          name: "Solo",
+          price: 12,
+          period: "month",
+          unit: "flat",
+          note: "8 accounts, 1 user, 1 group",
+        },
+        {
+          name: "Brand",
+          price: 27,
+          period: "month",
+          unit: "flat",
+          note: "24 accounts, unlimited users",
+        },
+        {
+          name: "Business",
+          price: 57,
+          period: "month",
+          unit: "flat",
+          note: "50 accounts, unlimited users",
+        },
+        {
+          name: "Agency",
+          price: 97,
+          period: "month",
+          unit: "flat",
+          note: "100 accounts, unlimited users",
+        },
+      ],
+      starting_price: "$12 per month (Solo, 8 accounts)",
+      source: "https://postflow.app/pricing",
+    },
+    channels: {
+      youtube: "yes",
+      tiktok: "yes",
+      instagram: "yes",
+      facebook: "yes",
+      x: "yes",
+      linkedin: "yes",
+      threads: "yes",
+      bluesky: "yes",
+      pinterest: "yes",
+      telegram: "yes",
+      other: ["Google Business Profile", "Dribbble", "Mastodon"],
+    },
+    features: {
+      scheduling: {
+        v: "yes",
+        note: "Daily X post quota per plan",
+      },
+      content_calendar: {
+        v: "yes",
+        note: "Drag-and-drop calendar",
+      },
+      cross_posting: {
+        v: "yes",
+      },
+      per_channel_captions: {
+        v: "unknown",
+        note: "Per-network previews documented",
+      },
+      first_comment: {
+        v: "yes",
+        note: "Media in first comment; X conditions",
+      },
+      x_threads: {
+        v: "unknown",
+      },
+      youtube_thumbnails: {
+        v: "yes",
+        note: "Custom video thumbnails incl. YouTube",
+      },
+      account_groups: {
+        v: "yes",
+        note: "Groups with permissions",
+      },
+      drafts: {
+        v: "yes",
+        note: "Drafts with assignees",
+      },
+      bulk_csv: {
+        v: "yes",
+        note: "CSV import since 2025",
+      },
+      media_library: {
+        v: "yes",
+        note: "Google Drive import",
+      },
+      approvals: {
+        v: "yes",
+        note: "Group-level workflows, client approval",
+      },
+      team_members: {
+        v: "yes",
+        note: "Unlimited seats except Solo",
+      },
+      social_inbox: {
+        v: "unknown",
+        note: "Facebook inbox mentioned in changelog",
+      },
+      evergreen_recycling: {
+        v: "unknown",
+      },
+      auto_repost: {
+        v: "unknown",
+      },
+      post_analytics: {
+        v: "yes",
+        note: "Post and group analytics via API too",
+      },
+      tracked_links: {
+        v: "unknown",
+      },
+      revenue_attribution: {
+        v: "no",
+        note: "Not listed",
+      },
+      conversion_tracking: {
+        v: "no",
+        note: "Not listed",
+      },
+      outlier_research: {
+        v: "no",
+        note: "Not listed",
+      },
+      ai_content_breakdowns: {
+        v: "no",
+        note: "Not listed",
+      },
+      ai_writing: {
+        v: "unknown",
+      },
+      public_api: {
+        v: "yes",
+        note: "api.postflow.app/v1",
+      },
+      openapi_spec: {
+        v: "yes",
+        note: "docs/public/api.json and media.json",
+      },
+      mcp_server: {
+        v: "yes",
+        note: "All plans, launched Sept 2026",
+      },
+      agent_oauth: {
+        v: "unknown",
+      },
+      api_keys: {
+        v: "yes",
+        note: "Bearer token from account settings",
+      },
+      claude_connector: {
+        v: "unknown",
+        note: "Claude named as MCP client",
+      },
+      chatgpt_app: {
+        v: "unknown",
+        note: "ChatGPT named as MCP client",
+      },
+      llms_txt: {
+        v: "yes",
+        note: "postflow.app/docs/llms.txt",
+      },
+      agent_docs_markdown: {
+        v: "yes",
+        note: ".md twins of API docs",
+      },
+      agent_skill: {
+        v: "no",
+        note: "Not mentioned",
+      },
+      cli: {
+        v: "no",
+        note: "Not mentioned",
+      },
+      zapier: {
+        v: "no",
+        note: "None found",
+      },
+      make: {
+        v: "no",
+        note: "None found",
+      },
+      n8n: {
+        v: "no",
+        note: "None found",
+      },
+      webhooks: {
+        v: "no",
+        note: "Not in API docs",
+      },
+      open_source: {
+        v: "no",
+      },
+      self_hosted: {
+        v: "no",
+      },
+    },
+    best_for: "Small teams and agencies that want approvals and unlimited collaborators on a flat monthly price, plus API/MCP access.",
+    sources: ["https://postflow.app/pricing", "https://postflow.app/", "https://postflow.app/docs", "https://postflow.app/docs/llms.txt", "https://postflow.app/changelog", "https://postflow.app/changelog/2026-09-24-postflow-mcp-and-more", "https://postiz.com/compare/postiz/postflow"],
+    checked: "2026-12-02",
+  },
+  {
+    key: "the-social-poster",
+    name: "The Social Poster",
+    website: "https://thesocialposter.com",
+    summary: "The Social Poster is a social media automation tool for businesses that links accounts and runs recurring posting campaigns with an AI caption writer and a social inbox. It is sold as a single monthly plan with a paid 3-day trial and publishes little feature documentation.",
+    pricing: {
+      free_plan: false,
+      trial: "$3 for 3 days, then paid",
+      billing_unit: "flat",
+      plans: [
+        {
+          name: "Monthly",
+          price: 39,
+          period: "month",
+          unit: "flat",
+          note: "FAQ on same page says $50",
+        },
+        {
+          name: "Annual",
+          price: 390,
+          period: "year",
+          unit: "flat",
+          note: "FAQ on same page says $500",
+        },
+      ],
+      starting_price: "$39 per month after $3 3-day trial",
+      source: "https://thesocialposter.com/",
+    },
+    channels: {
+      youtube: "yes",
+      tiktok: "yes",
+      instagram: "yes",
+      facebook: "yes",
+      x: "yes",
+      linkedin: "yes",
+      threads: "no",
+      bluesky: "no",
+      pinterest: "yes",
+      telegram: "no",
+      other: [],
+    },
+    features: {
+      scheduling: {
+        v: "yes",
+        note: "Campaigns with custom and recurring times",
+      },
+      content_calendar: {
+        v: "unknown",
+      },
+      cross_posting: {
+        v: "yes",
+      },
+      per_channel_captions: {
+        v: "unknown",
+      },
+      first_comment: {
+        v: "unknown",
+      },
+      x_threads: {
+        v: "unknown",
+      },
+      youtube_thumbnails: {
+        v: "unknown",
+      },
+      account_groups: {
+        v: "unknown",
+      },
+      drafts: {
+        v: "unknown",
+      },
+      bulk_csv: {
+        v: "unknown",
+      },
+      media_library: {
+        v: "yes",
+        note: "Unlimited content library",
+      },
+      approvals: {
+        v: "unknown",
+      },
+      team_members: {
+        v: "unknown",
+      },
+      social_inbox: {
+        v: "yes",
+        note: "DMs and comments",
+      },
+      evergreen_recycling: {
+        v: "partial",
+        note: "Recurring campaign schedules",
+      },
+      auto_repost: {
+        v: "unknown",
+      },
+      post_analytics: {
+        v: "unknown",
+      },
+      tracked_links: {
+        v: "unknown",
+      },
+      revenue_attribution: {
+        v: "unknown",
+      },
+      conversion_tracking: {
+        v: "unknown",
+      },
+      outlier_research: {
+        v: "unknown",
+      },
+      ai_content_breakdowns: {
+        v: "unknown",
+      },
+      ai_writing: {
+        v: "yes",
+        note: "Caption AI",
+      },
+      public_api: {
+        v: "no",
+        note: "None found",
+      },
+      openapi_spec: {
+        v: "no",
+      },
+      mcp_server: {
+        v: "no",
+        note: "None found",
+      },
+      agent_oauth: {
+        v: "no",
+      },
+      api_keys: {
+        v: "no",
+      },
+      claude_connector: {
+        v: "no",
+      },
+      chatgpt_app: {
+        v: "no",
+      },
+      llms_txt: {
+        v: "unknown",
+      },
+      agent_docs_markdown: {
+        v: "unknown",
+      },
+      agent_skill: {
+        v: "no",
+      },
+      cli: {
+        v: "no",
+      },
+      zapier: {
+        v: "no",
+        note: "None found",
+      },
+      make: {
+        v: "no",
+        note: "None found",
+      },
+      n8n: {
+        v: "no",
+        note: "None found",
+      },
+      webhooks: {
+        v: "no",
+        note: "None found",
+      },
+      open_source: {
+        v: "no",
+      },
+      self_hosted: {
+        v: "no",
+      },
+    },
+    best_for: "Small businesses that want set-and-forget recurring posting with Canva and an AI caption writer on one flat plan.",
+    sources: ["https://thesocialposter.com/", "https://postiz.com/compare/postiz/the-social-poster"],
+    checked: "2026-12-02",
+  },
+  {
+    key: "unboxsocial",
+    name: "Unbox Social",
+    website: "https://www.unboxsocial.com",
+    summary: "Unbox Social is an AI-powered social media suite focused on analytics, competitor tracking and influencer tracking, with scheduling for Instagram, Facebook and X. It is aimed at brands and agencies, primarily in India; its website returned server errors during this check so details come from its indexed pages and third-party listings.",
+    pricing: {
+      free_plan: false,
+      trial: "14-day free trial on all plans (per third-party listing)",
+      billing_unit: "flat",
+      plans: [
+        {
+          name: "Unbox Starter",
+          price: 9,
+          period: "month",
+          unit: "flat",
+          note: "Via G2/Postiz; site unreachable",
+        },
+        {
+          name: "Unbox Basic",
+          price: 29,
+          period: "month",
+          unit: "flat",
+          note: "Via G2/Postiz",
+        },
+        {
+          name: "Unbox Pro",
+          price: 39,
+          period: "month",
+          unit: "flat",
+          note: "Via G2/Postiz",
+        },
+        {
+          name: "Unbox Enterprise",
+          price: 99,
+          period: "month",
+          unit: "flat",
+          note: "Via Postiz",
+        },
+      ],
+      starting_price: "$9 per month (Unbox Starter)",
+      source: "https://www.g2.com/products/unbox-social/pricing",
+    },
+    channels: {
+      youtube: "unknown",
+      tiktok: "unknown",
+      instagram: "yes",
+      facebook: "yes",
+      x: "yes",
+      linkedin: "unknown",
+      threads: "unknown",
+      bluesky: "unknown",
+      pinterest: "unknown",
+      telegram: "unknown",
+      other: [],
+    },
+    features: {
+      scheduling: {
+        v: "yes",
+        note: "Instagram, Facebook, X publishing",
+      },
+      content_calendar: {
+        v: "yes",
+        note: "Calendar view mentioned",
+      },
+      cross_posting: {
+        v: "unknown",
+      },
+      per_channel_captions: {
+        v: "unknown",
+      },
+      first_comment: {
+        v: "unknown",
+      },
+      x_threads: {
+        v: "unknown",
+      },
+      youtube_thumbnails: {
+        v: "unknown",
+        note: "YouTube listed for analytics only",
+      },
+      account_groups: {
+        v: "unknown",
+      },
+      drafts: {
+        v: "unknown",
+      },
+      bulk_csv: {
+        v: "unknown",
+      },
+      media_library: {
+        v: "unknown",
+      },
+      approvals: {
+        v: "unknown",
+      },
+      team_members: {
+        v: "unknown",
+      },
+      social_inbox: {
+        v: "unknown",
+      },
+      evergreen_recycling: {
+        v: "unknown",
+      },
+      auto_repost: {
+        v: "unknown",
+      },
+      post_analytics: {
+        v: "yes",
+        note: "Followers, reach, engagement, posting times",
+      },
+      tracked_links: {
+        v: "unknown",
+      },
+      revenue_attribution: {
+        v: "unknown",
+      },
+      conversion_tracking: {
+        v: "unknown",
+      },
+      outlier_research: {
+        v: "unknown",
+        note: "Competitor and influencer tracking offered",
+      },
+      ai_content_breakdowns: {
+        v: "unknown",
+      },
+      ai_writing: {
+        v: "unknown",
+        note: "Third-party listings conflict",
+      },
+      public_api: {
+        v: "no",
+        note: "None found",
+      },
+      openapi_spec: {
+        v: "no",
+      },
+      mcp_server: {
+        v: "no",
+        note: "None found",
+      },
+      agent_oauth: {
+        v: "no",
+      },
+      api_keys: {
+        v: "no",
+      },
+      claude_connector: {
+        v: "no",
+      },
+      chatgpt_app: {
+        v: "no",
+      },
+      llms_txt: {
+        v: "unknown",
+      },
+      agent_docs_markdown: {
+        v: "unknown",
+      },
+      agent_skill: {
+        v: "no",
+      },
+      cli: {
+        v: "no",
+      },
+      zapier: {
+        v: "no",
+        note: "None found",
+      },
+      make: {
+        v: "no",
+        note: "None found",
+      },
+      n8n: {
+        v: "no",
+        note: "None found",
+      },
+      webhooks: {
+        v: "no",
+        note: "None found",
+      },
+      open_source: {
+        v: "no",
+      },
+      self_hosted: {
+        v: "no",
+      },
+    },
+    best_for: "Brands and agencies that mainly want competitor, influencer and audience analytics with light scheduling for Meta and X.",
+    sources: ["https://www.unboxsocial.com/", "https://www.unboxsocial.com/features/social-media-scheduling/", "https://www.g2.com/products/unbox-social/pricing", "https://www.capterra.com/p/183595/Unbox-Social/", "https://postiz.com/compare/postiz/unboxsocial"],
+    checked: "2026-12-02",
+  },
+  {
+    key: "bardeen",
+    name: "Bardeen",
+    website: "https://www.bardeen.ai",
+    summary: "Bardeen is a no-code browser automation and AI workflow platform for go-to-market teams, built around web scraping, lead enrichment and syncing data to CRMs and spreadsheets. It is not a social media scheduler and does not publish posts; its own guidance points users to third-party tools for LinkedIn scheduling.",
+    pricing: {
+      free_plan: true,
+      trial: null,
+      billing_unit: "flat",
+      plans: [
+        {
+          name: "Free credits",
+          price: 0,
+          period: "month",
+          unit: "flat",
+          note: "100 credits per month always free",
+        },
+        {
+          name: "Basic",
+          price: 10,
+          period: "month",
+          unit: "flat",
+          note: "+100 credits/month, slider to 1,000",
+        },
+        {
+          name: "Premium",
+          price: 50,
+          period: "month",
+          unit: "flat",
+          note: "+1,000 credits/month; $480/year",
+        },
+        {
+          name: "Enterprise",
+          price: null,
+          period: "year",
+          unit: "flat",
+          note: "Custom bulk credits",
+        },
+      ],
+      starting_price: "$10 per month (Basic, credit-based)",
+      source: "https://www.bardeen.ai/pricing",
+    },
+    channels: {
+      youtube: "no",
+      tiktok: "no",
+      instagram: "no",
+      facebook: "no",
+      x: "no",
+      linkedin: "no",
+      threads: "no",
+      bluesky: "no",
+      pinterest: "no",
+      telegram: "no",
+      other: [],
+    },
+    features: {
+      scheduling: {
+        v: "no",
+        note: "Not a scheduler",
+      },
+      content_calendar: {
+        v: "no",
+      },
+      cross_posting: {
+        v: "no",
+      },
+      per_channel_captions: {
+        v: "no",
+      },
+      first_comment: {
+        v: "no",
+      },
+      x_threads: {
+        v: "no",
+      },
+      youtube_thumbnails: {
+        v: "no",
+      },
+      account_groups: {
+        v: "no",
+      },
+      drafts: {
+        v: "no",
+      },
+      bulk_csv: {
+        v: "no",
+        note: "CSV used for data export, not posts",
+      },
+      media_library: {
+        v: "no",
+      },
+      approvals: {
+        v: "no",
+      },
+      team_members: {
+        v: "yes",
+        note: "Teams listed on Basic and Premium",
+      },
+      social_inbox: {
+        v: "no",
+      },
+      evergreen_recycling: {
+        v: "no",
+      },
+      auto_repost: {
+        v: "no",
+      },
+      post_analytics: {
+        v: "no",
+      },
+      tracked_links: {
+        v: "no",
+      },
+      revenue_attribution: {
+        v: "no",
+      },
+      conversion_tracking: {
+        v: "no",
+      },
+      outlier_research: {
+        v: "no",
+      },
+      ai_content_breakdowns: {
+        v: "no",
+      },
+      ai_writing: {
+        v: "no",
+        note: "AI used for lead qualification",
+      },
+      public_api: {
+        v: "no",
+        note: "Support article: no API (2023)",
+      },
+      openapi_spec: {
+        v: "no",
+      },
+      mcp_server: {
+        v: "no",
+        note: "None found",
+      },
+      agent_oauth: {
+        v: "no",
+      },
+      api_keys: {
+        v: "no",
+      },
+      claude_connector: {
+        v: "no",
+      },
+      chatgpt_app: {
+        v: "no",
+      },
+      llms_txt: {
+        v: "unknown",
+      },
+      agent_docs_markdown: {
+        v: "unknown",
+      },
+      agent_skill: {
+        v: "no",
+      },
+      cli: {
+        v: "no",
+      },
+      zapier: {
+        v: "no",
+        note: "No Zapier app page",
+      },
+      make: {
+        v: "no",
+        note: "None found",
+      },
+      n8n: {
+        v: "no",
+        note: "None found",
+      },
+      webhooks: {
+        v: "partial",
+        note: "Outbound HTTP GET/POST; no inbound webhooks",
+      },
+      open_source: {
+        v: "no",
+      },
+      self_hosted: {
+        v: "no",
+      },
+    },
+    best_for: "Sales and GTM teams automating lead scraping, enrichment and CRM sync in the browser, not social publishing.",
+    sources: ["https://www.bardeen.ai/", "https://www.bardeen.ai/pricing", "https://www.bardeen.ai/integrations", "https://bardeen.ai/answers/schedule-linkedin-posts", "https://support.bardeen.ai/hc/en-us/articles/23958651015693-Is-there-a-Bardeen-API-or-custom-webhooks"],
+    checked: "2026-12-02",
+  },
+  {
+    key: "planly",
+    name: "Planly",
+    website: "https://planly.com",
+    summary: "Planly is a social media scheduler with a drag-and-drop calendar, analytics, a unified engagement inbox, approval flow, an Addto.bio link-in-bio tool and a REST API. It serves individuals, teams and agencies across ten networks and is known for TikTok and Instagram auto-publishing at low plan prices.",
+    pricing: {
+      free_plan: false,
+      trial: "14-day free trial on Individual, Team and Agency",
+      billing_unit: "flat",
+      plans: [
+        {
+          name: "Individual",
+          price: 15,
+          period: "month",
+          unit: "flat",
+          note: "4 channels, 1 user; $10/mo annual",
+        },
+        {
+          name: "Team",
+          price: 40,
+          period: "month",
+          unit: "flat",
+          note: "8 channels, 4 users; $26/mo annual",
+        },
+        {
+          name: "Agency",
+          price: 80,
+          period: "month",
+          unit: "flat",
+          note: "16 channels, 8 users; $53/mo annual",
+        },
+        {
+          name: "Enterprise",
+          price: null,
+          period: "month",
+          unit: "flat",
+          note: "Custom; book a demo",
+        },
+      ],
+      starting_price: "$15 per month (Individual, 4 channels)",
+      source: "https://planly.com/pricing",
+    },
+    channels: {
+      youtube: "yes",
+      tiktok: "yes",
+      instagram: "yes",
+      facebook: "yes",
+      x: "yes",
+      linkedin: "yes",
+      threads: "yes",
+      bluesky: "yes",
+      pinterest: "yes",
+      telegram: "no",
+      other: ["Mastodon"],
+    },
+    features: {
+      scheduling: {
+        v: "yes",
+        note: "100 posts/channel on Individual",
+      },
+      content_calendar: {
+        v: "yes",
+        note: "Drag-and-drop planner",
+      },
+      cross_posting: {
+        v: "yes",
+        note: "Multi-profile scheduling",
+      },
+      per_channel_captions: {
+        v: "yes",
+        note: "Tailored descriptions",
+      },
+      first_comment: {
+        v: "yes",
+      },
+      x_threads: {
+        v: "yes",
+        note: "Thread scheduling",
+      },
+      youtube_thumbnails: {
+        v: "unknown",
+      },
+      account_groups: {
+        v: "yes",
+        note: "Teams",
+      },
+      drafts: {
+        v: "yes",
+      },
+      bulk_csv: {
+        v: "yes",
+        note: "Team and Agency plans",
+      },
+      media_library: {
+        v: "yes",
+        note: "Unlimited media storage",
+      },
+      approvals: {
+        v: "yes",
+        note: "Agency plan only",
+      },
+      team_members: {
+        v: "yes",
+        note: "Roles and permissions on Team+",
+      },
+      social_inbox: {
+        v: "yes",
+        note: "Team and Agency plans",
+      },
+      evergreen_recycling: {
+        v: "unknown",
+      },
+      auto_repost: {
+        v: "unknown",
+      },
+      post_analytics: {
+        v: "yes",
+        note: "Post analytics on Team+",
+      },
+      tracked_links: {
+        v: "unknown",
+        note: "Addto.bio link-in-bio only",
+      },
+      revenue_attribution: {
+        v: "no",
+        note: "Not listed",
+      },
+      conversion_tracking: {
+        v: "no",
+        note: "Not listed",
+      },
+      outlier_research: {
+        v: "no",
+        note: "Competitor analysis only",
+      },
+      ai_content_breakdowns: {
+        v: "no",
+        note: "Not listed",
+      },
+      ai_writing: {
+        v: "yes",
+        note: "AI Content Assistant credits",
+      },
+      public_api: {
+        v: "yes",
+        note: "docs.planly.com; not on trial",
+      },
+      openapi_spec: {
+        v: "no",
+        note: "Not mentioned in docs",
+      },
+      mcp_server: {
+        v: "no",
+        note: "Only third-party Zapier/Composio MCP",
+      },
+      agent_oauth: {
+        v: "no",
+      },
+      api_keys: {
+        v: "yes",
+        note: "Settings > Security",
+      },
+      claude_connector: {
+        v: "no",
+      },
+      chatgpt_app: {
+        v: "no",
+      },
+      llms_txt: {
+        v: "unknown",
+      },
+      agent_docs_markdown: {
+        v: "unknown",
+      },
+      agent_skill: {
+        v: "no",
+      },
+      cli: {
+        v: "no",
+      },
+      zapier: {
+        v: "yes",
+        note: "Create Schedule action",
+      },
+      make: {
+        v: "unknown",
+      },
+      n8n: {
+        v: "unknown",
+      },
+      webhooks: {
+        v: "no",
+        note: "Not in API docs",
+      },
+      open_source: {
+        v: "no",
+      },
+      self_hosted: {
+        v: "no",
+      },
+    },
+    best_for: "Creators and small teams who want an affordable calendar-first scheduler with inbox and approvals as they grow.",
+    sources: ["https://planly.com/pricing", "https://planly.com/", "https://planly.com/scheduler/", "https://docs.planly.com/", "https://planly.com/zapier-planly-integration/", "https://zapier.com/apps/planly/integrations"],
+    checked: "2026-12-02",
+  },
+  {
+    key: "postsyncer",
+    name: "PostSyncer",
+    website: "https://postsyncer.com",
+    summary: "PostSyncer is a social media scheduler for 14 networks with a calendar, comment inbox, analytics, workspaces and approvals. It is aimed at creators, small businesses and agencies and is known for agent-first access: a REST API, a 138-tool MCP server, Claude and ChatGPT apps, a CLI and an OpenClaw skill on every plan including Free.",
+    pricing: {
+      free_plan: true,
+      trial: "No paid trial; Free plan has 7-day boost",
+      billing_unit: "flat",
+      plans: [
+        {
+          name: "Free",
+          price: 0,
+          period: "month",
+          unit: "flat",
+          note: "2 accounts, 20 posts/month, API and MCP",
+        },
+        {
+          name: "Starter",
+          price: 29,
+          period: "month",
+          unit: "flat",
+          note: "10 accounts, unlimited users; $24/mo annual",
+        },
+        {
+          name: "Pro",
+          price: 49,
+          period: "month",
+          unit: "flat",
+          note: "30 accounts; $39/mo annual",
+        },
+        {
+          name: "Agency",
+          price: 99,
+          period: "month",
+          unit: "flat",
+          note: "100 accounts then $1 each; $79/mo annual",
+        },
+      ],
+      starting_price: "$29 per month (Starter, 10 accounts)",
+      source: "https://postsyncer.com/pricing",
+    },
+    channels: {
+      youtube: "yes",
+      tiktok: "yes",
+      instagram: "yes",
+      facebook: "yes",
+      x: "yes",
+      linkedin: "yes",
+      threads: "yes",
+      bluesky: "yes",
+      pinterest: "yes",
+      telegram: "yes",
+      other: ["Google Business Profile", "Mastodon", "Slack", "Discord"],
+    },
+    features: {
+      scheduling: {
+        v: "yes",
+        note: "Queue with open slots",
+      },
+      content_calendar: {
+        v: "yes",
+        note: "Drag-and-drop calendar",
+      },
+      cross_posting: {
+        v: "yes",
+      },
+      per_channel_captions: {
+        v: "yes",
+        note: "Per-network text and previews",
+      },
+      first_comment: {
+        v: "yes",
+        note: "With delay option",
+      },
+      x_threads: {
+        v: "yes",
+      },
+      youtube_thumbnails: {
+        v: "yes",
+        note: "Custom thumbnails",
+      },
+      account_groups: {
+        v: "yes",
+        note: "Workspaces per brand or client",
+      },
+      drafts: {
+        v: "yes",
+      },
+      bulk_csv: {
+        v: "partial",
+        note: "Bulk via AI agent or API; CSV not mentioned",
+      },
+      media_library: {
+        v: "yes",
+        note: "Folders, Drive, Canva, Unsplash",
+      },
+      approvals: {
+        v: "yes",
+        note: "Client sign-off link rolling out",
+      },
+      team_members: {
+        v: "yes",
+        note: "Unlimited on paid plans, 5 roles",
+      },
+      social_inbox: {
+        v: "yes",
+        note: "Comments on 8 networks plus Google reviews",
+      },
+      evergreen_recycling: {
+        v: "partial",
+        note: "Repeatable posts and auto-plug",
+      },
+      auto_repost: {
+        v: "yes",
+      },
+      post_analytics: {
+        v: "yes",
+        note: "Per-post metrics, heatmap",
+      },
+      tracked_links: {
+        v: "partial",
+        note: "Link clicks in analytics; no shortener",
+      },
+      revenue_attribution: {
+        v: "no",
+        note: "Not listed",
+      },
+      conversion_tracking: {
+        v: "no",
+        note: "Not listed",
+      },
+      outlier_research: {
+        v: "no",
+        note: "Not listed",
+      },
+      ai_content_breakdowns: {
+        v: "no",
+        note: "Not listed",
+      },
+      ai_writing: {
+        v: "yes",
+        note: "Chat, rewrite, AI images and video",
+      },
+      public_api: {
+        v: "yes",
+        note: "REST v1 on all plans",
+      },
+      openapi_spec: {
+        v: "yes",
+        note: "openapi.json",
+      },
+      mcp_server: {
+        v: "yes",
+        note: "postsyncer.com/mcp, 138 tools",
+      },
+      agent_oauth: {
+        v: "yes",
+        note: "OAuth sign-in or Bearer key",
+      },
+      api_keys: {
+        v: "yes",
+        note: "Permission-scoped keys",
+      },
+      claude_connector: {
+        v: "yes",
+        note: "Listed in Claude directory",
+      },
+      chatgpt_app: {
+        v: "yes",
+      },
+      llms_txt: {
+        v: "yes",
+      },
+      agent_docs_markdown: {
+        v: "yes",
+        note: ".md twins incl. agents.md",
+      },
+      agent_skill: {
+        v: "yes",
+        note: "OpenClaw skill on ClawHub",
+      },
+      cli: {
+        v: "yes",
+        note: "postsyncer-cli on npm",
+      },
+      zapier: {
+        v: "partial",
+        note: "As MCP client; no native Zapier app found",
+      },
+      make: {
+        v: "partial",
+        note: "As MCP client",
+      },
+      n8n: {
+        v: "partial",
+        note: "As MCP client",
+      },
+      webhooks: {
+        v: "yes",
+        note: "Signed events, delivery log",
+      },
+      open_source: {
+        v: "no",
+        note: "Managed service only",
+      },
+      self_hosted: {
+        v: "no",
+      },
+    },
+    best_for: "Creators and agencies who want to drive scheduling from AI agents (Claude, ChatGPT, Cursor) with a free tier that includes the API and MCP.",
+    sources: ["https://postsyncer.com/pricing", "https://postsyncer.com/", "https://postsyncer.com/docs", "https://postsyncer.com/agents", "https://postsyncer.com/docs/mcp/tools-reference", "https://postsyncer.com/llms.txt", "https://www.pkgstats.com/pkg:postsyncer-cli", "https://postsyncer.com/comparison/postiz"],
+    checked: "2026-12-02",
+  },
 ];
