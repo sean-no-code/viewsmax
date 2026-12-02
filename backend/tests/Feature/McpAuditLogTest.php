@@ -2,9 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Http\Middleware\McpAuditLog;
 use App\Models\McpToolInvocation;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -102,5 +104,32 @@ class McpAuditLogTest extends TestCase
         ])->assertStatus(401);
 
         $this->assertSame(0, McpToolInvocation::count());
+    }
+
+    public function test_the_row_is_written_after_the_response_not_before(): void
+    {
+        // The insert (with up to 64 KB of response body) must not sit between
+        // the tool finishing and the client getting its answer: handle() only
+        // passes the response through, terminate() — run by the kernel once
+        // the response has been sent — does the writing.
+        $user = User::factory()->create();
+        $request = Request::create('/api/mcp', 'POST', [
+            'jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call',
+            'params' => ['name' => 'list_offers', 'arguments' => []],
+        ]);
+        $request->setUserResolver(fn () => $user);
+        $request->attributes->set('mcp_auth_mode', 'key');
+
+        $middleware = new McpAuditLog;
+        $response = $middleware->handle($request, fn () => response('{"jsonrpc":"2.0","id":1,"result":{"content":[]}}'));
+
+        $this->assertSame(0, McpToolInvocation::count(), 'handle() must not write the audit row.');
+
+        $middleware->terminate($request, $response);
+
+        $row = McpToolInvocation::sole();
+        $this->assertSame('list_offers', $row->tool);
+        $this->assertFalse($row->is_error);
+        $this->assertSame($response->getContent(), $row->response);
     }
 }

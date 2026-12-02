@@ -54,9 +54,7 @@ class McpAuth
             return $next($request);
         }
 
-        $token = self::resolveToken($request);
-
-        $accessToken = $token ? PersonalAccessToken::findToken($token) : null;
+        $accessToken = self::accessToken($request);
         $scopes = $accessToken ? self::normalizeScopes($accessToken->abilities ?? []) : [];
 
         if (! $accessToken || $scopes === []) {
@@ -82,9 +80,38 @@ class McpAuth
         Auth::setUser($accessToken->tokenable);
         $request->attributes->set('mcp_auth_mode', 'key');
 
-        $accessToken->forceFill(['last_used_at' => now()])->save();
-
         return $next($request);
+    }
+
+    /**
+     * Record when the key was last used — after the response has gone out,
+     * so the write never sits between the tool finishing and the client
+     * getting its answer.
+     */
+    public function terminate(LaravelRequest $request, SymfonyResponse $response): void
+    {
+        if ($request->attributes->get('mcp_auth_mode') === 'key' && ($accessToken = self::accessToken($request))) {
+            $accessToken->forceFill(['last_used_at' => now()])->save();
+        }
+    }
+
+    /** Request attribute caching the resolved MCP API key (null when there is none). */
+    private const TOKEN_ATTRIBUTE = 'mcp_access_token';
+
+    /**
+     * The MCP API key behind the Bearer header (a Sanctum token), or null.
+     * Looked up once per request: the rate limiter runs before this
+     * middleware and needs the same answer.
+     */
+    public static function accessToken(LaravelRequest $request): ?PersonalAccessToken
+    {
+        if (! $request->attributes->has(self::TOKEN_ATTRIBUTE)) {
+            $token = self::resolveToken($request);
+
+            $request->attributes->set(self::TOKEN_ATTRIBUTE, $token ? PersonalAccessToken::findToken($token) : null);
+        }
+
+        return $request->attributes->get(self::TOKEN_ATTRIBUTE);
     }
 
     /**

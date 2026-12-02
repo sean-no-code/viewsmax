@@ -225,8 +225,8 @@ class AppServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('mcp', function (Request $request) use ($limits) {
-            $token = \App\Http\Middleware\McpAuth::resolveToken($request);
-            $accessToken = $token ? PersonalAccessToken::findToken($token) : null;
+            // Shared with McpAuth, which runs next: one token lookup per request.
+            $accessToken = \App\Http\Middleware\McpAuth::accessToken($request);
             $isMcpKey = $accessToken
                 && array_intersect(['mcp', 'mcp:read', 'mcp:write'], $accessToken->abilities ?? []);
 

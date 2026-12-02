@@ -71,7 +71,12 @@ final class UserAccess
             return null;
         }
 
-        if ($user->accessExpired()) {
+        // Asked once each; this runs on every REST and MCP request. From here
+        // on the user holds no exempt role, which is what lets the two checks
+        // below stand in for User::accessExpired and User::canCompleteOnboarding.
+        $hasPlan = $user->hasActivePlan();
+
+        if (! $hasPlan && ! $user->freeWindowOpen()) {
             $url = self::billingUrl();
 
             // Any plan row, whatever its status now (cancelled, expired,
@@ -95,8 +100,9 @@ final class UserAccess
         // The paywall: onboarding isn't finished and no card has been added.
         // Accounts that finished onboarding during the card-free weeks are
         // left alone; the end of their window handles them (above). Off when
-        // SIGNUP_CARD_REQUIRED=false (a card-free trial).
-        if (self::cardRequired() && is_null($user->onboarding_completed_at) && ! $user->canCompleteOnboarding()) {
+        // SIGNUP_CARD_REQUIRED=false (a card-free trial). With a card required
+        // and no exempt role, canCompleteOnboarding reduces to "has a plan".
+        if (self::cardRequired() && is_null($user->onboarding_completed_at) && ! $hasPlan) {
             $url = self::cardUrl($user);
 
             return new AccessDenial(

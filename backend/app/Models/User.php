@@ -174,10 +174,13 @@ class User extends Authenticatable implements Wallet
 
     /**
      * Check if the user has a specific role.
+     *
+     * Answered from the loaded `roles` relation when there is one (profile,
+     * login and onboarding load it, then ask a dozen times), a query otherwise.
      */
     public function hasRole(string $role): bool
     {
-        return $this->roles()->where('name', $role)->exists();
+        return $this->hasAnyRole([$role]);
     }
 
     /**
@@ -185,6 +188,10 @@ class User extends Authenticatable implements Wallet
      */
     public function hasAnyRole(array $roles): bool
     {
+        if ($this->relationLoaded('roles')) {
+            return $this->roles->whereIn('name', $roles)->isNotEmpty();
+        }
+
         return $this->roles()->whereIn('name', $roles)->exists();
     }
 
@@ -234,9 +241,19 @@ class User extends Authenticatable implements Wallet
 
     /**
      * Get the user's active plan.
+     *
+     * Answered from the loaded `plans` relation when there is one, a query
+     * otherwise. A caller that eager-loads `plans` with a constraint (see
+     * ProcessExpiredSubscriptions) must not ask this on those instances.
      */
     public function activePlan()
     {
+        if ($this->relationLoaded('plans')) {
+            return $this->plans->first(
+                fn (Plan $plan) => in_array($plan->pivot->status, self::ACTIVE_SUBSCRIPTION_STATUSES, true)
+            );
+        }
+
         return $this->plans()->wherePivotIn('status', self::ACTIVE_SUBSCRIPTION_STATUSES)->first();
     }
 
@@ -245,6 +262,10 @@ class User extends Authenticatable implements Wallet
      */
     public function hasActivePlan(): bool
     {
+        if ($this->relationLoaded('plans')) {
+            return $this->activePlan() !== null;
+        }
+
         return $this->plans()->wherePivotIn('status', self::ACTIVE_SUBSCRIPTION_STATUSES)->exists();
     }
 

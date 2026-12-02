@@ -53,7 +53,10 @@ return [
 
     'exposed_headers' => [],
 
-    'max_age' => 0,
+    // How long a browser may reuse a preflight answer. Every SPA call carries
+    // an Authorization header, so without this each one costs an extra OPTIONS
+    // round trip. Two hours is the most Chrome honours.
+    'max_age' => 7200,
 
     'supports_credentials' => false,
 

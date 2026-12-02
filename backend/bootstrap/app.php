@@ -197,11 +197,13 @@ return Application::configure(basePath: dirname(__DIR__))
             if ($request->is('api/*')) {
                 // Handle validation exceptions properly
                 if ($e instanceof \Illuminate\Validation\ValidationException) {
-                    // Log validation errors to both file and Slack. The
-                    // 'exception' key keeps them OUT of Sentry: the sentry log
-                    // channel skips records carrying an exception object, and a
-                    // user mistyping an email is not an issue to alert on.
-                    \Illuminate\Support\Facades\Log::error('Validation Error (422)', [
+                    // Log validation errors with their input to laravel.log,
+                    // at warning: a user mistyping an email is not an issue to
+                    // alert on, and the error-level channels post to Slack
+                    // synchronously, which made every 422 wait on a webhook
+                    // before it was answered. The 'exception' key keeps the
+                    // record out of Sentry either way.
+                    \Illuminate\Support\Facades\Log::warning('Validation Error (422)', [
                         'url' => $request->url(),
                         'method' => $request->method(),
                         'ip' => $request->ip(),

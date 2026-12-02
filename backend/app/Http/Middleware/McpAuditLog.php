@@ -16,6 +16,10 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
  * now) is logged as an error too, although the client got a normal result.
  * Runs after McpAuth so the user is resolved. Logging failures are reported
  * but never break the tool call itself.
+ *
+ * Written from terminate(), as ApiKeyAuditLog does: the kernel runs it once
+ * the response has been sent, so the insert (with up to 64 KB of response
+ * body) never adds to the time the client waits for its answer.
  */
 class McpAuditLog
 {
@@ -24,8 +28,11 @@ class McpAuditLog
 
     public function handle(LaravelRequest $request, Closure $next): SymfonyResponse
     {
-        $response = $next($request);
+        return $next($request);
+    }
 
+    public function terminate(LaravelRequest $request, SymfonyResponse $response): void
+    {
         if ($request->input('method') === 'tools/call' && $request->user()) {
             try {
                 $error = $request->attributes->get(self::REFUSAL_ATTRIBUTE) ?? $this->errorMessage($response);
@@ -43,8 +50,6 @@ class McpAuditLog
                 report($e);
             }
         }
-
-        return $response;
     }
 
     /**
