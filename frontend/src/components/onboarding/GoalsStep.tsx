@@ -2,6 +2,7 @@ import { useState } from "react";
 import {
   Briefcase,
   CalendarCheck,
+  Clapperboard,
   DollarSign,
   LayoutGrid,
   Lightbulb,
@@ -44,6 +45,7 @@ const ACCENT: Record<Accent, { solid: string; onSolid: string; tint: string; ink
 
 const PERSONA_ICONS: Record<OnboardingPersona, LucideIcon> = {
   creator: UserRound,
+  ai_creator: Clapperboard,
   clipper: Scissors,
   affiliate: Link2,
   business: Store,

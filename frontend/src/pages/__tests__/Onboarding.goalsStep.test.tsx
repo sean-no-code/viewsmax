@@ -122,6 +122,7 @@ describe("Onboarding goals step", () => {
 
   it.each([
     ["creator", "/dashboard/outliers"],
+    ["ai_creator", "/dashboard/outliers"],
     ["clipper", "/dashboard/outliers"],
     ["affiliate", "/dashboard/monetization/offers"],
     ["business", "/dashboard/post"],

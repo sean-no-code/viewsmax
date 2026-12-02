@@ -120,8 +120,8 @@ Tests use in-memory SQLite (see `phpunit.xml`) — no external DB needed.
   Readers: `User::apiPayload()['onboarding_profile']` (the SPA resumes past the step and picks the landing page
   from the persona), the MCP server instructions (`ViewsMaxServer::boot` appends `agentSummary()`),
   `storage/logs/onboarding.log` (one line per save) and `php artisan onboarding:goals [--days=30]` (counts
-  plus the "other" write-ins and notes — the roadmap signal). Adding an option means the model constant, the
-  locale files and nothing else.
+  plus the "other" write-ins and notes — the roadmap signal). Adding an option means the model constant, the SPA list
+  (slug, icon, landing page in `src/lib/onboarding.ts` / `GoalsStep.tsx`) and the locale files.
 
 - **Handle claims.** `social_handle_claims` (`App\Services\Social\HandleClaims::claim`) records which user first
   connected each social account (platform + platform account id + handle) and is never deleted — not on

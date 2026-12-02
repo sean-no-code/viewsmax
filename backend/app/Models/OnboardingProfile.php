@@ -22,6 +22,7 @@ class OnboardingProfile extends Model
 
     public const PERSONAS = [
         'creator' => 'creator / personal brand',
+        'ai_creator' => 'AI video creator',
         'clipper' => 'clipper (reposts or clips other people\'s content)',
         'affiliate' => 'affiliate or UGC marketer',
         'business' => 'business or brand owner',

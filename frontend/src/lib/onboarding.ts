@@ -4,7 +4,7 @@
 // under onboarding.goals.* — and the persona picks the first page a new user
 // lands on once onboarding is complete.
 
-export const PERSONAS = ["creator", "clipper", "affiliate", "business", "agency", "other"] as const;
+export const PERSONAS = ["creator", "ai_creator", "clipper", "affiliate", "business", "agency", "other"] as const;
 export type OnboardingPersona = (typeof PERSONAS)[number];
 
 export const GOALS = [
@@ -36,13 +36,14 @@ export interface OnboardingProfileInput extends OnboardingProfile {
 }
 
 /**
- * Where a new user lands after onboarding. Creators and clippers came for
- * ideas (Outliers), affiliates for tracked offers; everyone else starts by
+ * Where a new user lands after onboarding. Creators (AI ones included) and
+ * clippers came for ideas (Outliers), affiliates for tracked offers; everyone else starts by
  * posting, the app's default page.
  */
 export const landingFor = (persona?: string | null): string => {
   switch (persona) {
     case "creator":
+    case "ai_creator":
     case "clipper":
       return "/dashboard/outliers";
     case "affiliate":
