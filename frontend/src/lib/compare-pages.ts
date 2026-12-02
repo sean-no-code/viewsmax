@@ -255,6 +255,16 @@ export function cheapestPaid(p: ProductProfile): number | null {
   return prices.length ? Math.min(...prices) : null;
 }
 
+const isCustom = (p: ProductProfile) => /^custom/i.test(p.pricing.starting_price);
+/** "$29 per month" or "Custom pricing": the hub cards and the llms.txt line. */
+export const priceLabel = (p: ProductProfile) => (isCustom(p) ? "Custom pricing" : p.pricing.starting_price);
+/** "starts at $29 per month" or "has custom pricing (from $999 ...)", for a sentence. */
+export const startsAt = (p: ProductProfile) => {
+  if (!isCustom(p)) return `starts at ${p.pricing.starting_price}`;
+  const rest = p.pricing.starting_price.replace(/^custom/i, "").trim();
+  return `has custom pricing${rest ? ` ${rest}` : ""}`;
+};
+
 export const channelNames = (keys: ChannelKey[]) => keys.map((k) => CHANNEL_LIST.find((c) => c.key === k)!.name);
 
 /** Of the ten channels ViewsMax posts to, the ones `p` lists as supported. */
@@ -362,9 +372,7 @@ export function faq(c: Competitor): FaqItem[] {
 
   const priceAnswer =
     `ViewsMax starts at ${VIEWSMAX.pricing.starting_price} (${VIEWSMAX.pricing.trial}). ` +
-    (theirs != null
-      ? `${c.name} starts at ${c.pricing.starting_price}${c.pricing.billing_unit && c.pricing.billing_unit !== "flat" ? `, billed ${c.pricing.billing_unit}` : ""}.`
-      : `${c.name} lists ${c.pricing.starting_price === "Custom" ? "custom pricing only" : c.pricing.starting_price}.`) +
+    `${c.name} ${startsAt(c)}${theirs != null && c.pricing.billing_unit && c.pricing.billing_unit !== "flat" ? `, billed ${c.pricing.billing_unit}` : ""}.` +
     (c.pricing.free_plan ? ` ${c.name} has a free plan.` : c.pricing.free_plan === false ? ` ${c.name} has no free plan.` : "") +
     (c.pricing.trial ? ` ${c.name}: ${c.pricing.trial}.` : "");
 
@@ -399,11 +407,10 @@ export function faq(c: Competitor): FaqItem[] {
 /** Plain sentences an agent can lift as-is: the summary block at the top of each page. */
 export function agentSummary(c: Competitor): string[] {
   const shared = sharedChannels(c);
-  const theirs = cheapestPaid(c);
   const mcp = c.features.mcp_server?.v ?? "unknown";
   return [
     `ViewsMax posts to ${CHANNEL_LIST.length} channels. ${c.name} posts to ${shared.length} of those ${CHANNEL_LIST.length}${c.channels.other.length ? ` plus ${c.channels.other.length} other${c.channels.other.length === 1 ? "" : "s"} (${list(c.channels.other)})` : ""}.`,
-    `ViewsMax starts at ${VIEWSMAX.pricing.starting_price}; ${c.name} starts at ${theirs != null ? c.pricing.starting_price : c.pricing.starting_price === "Custom" ? "custom pricing" : c.pricing.starting_price}.`,
+    `ViewsMax starts at ${VIEWSMAX.pricing.starting_price}; ${c.name} ${startsAt(c)}.`,
     `ViewsMax attributes revenue, sign-ups and booked calls to the post that caused them; ${c.name}: ${cellText(c.features.revenue_attribution)}.`,
     `ViewsMax has an MCP server (${MCP_TOOLS.length} tools), OAuth for agents and a REST API; ${c.name} MCP server: ${TRI_TEXT[mcp].toLowerCase()}, public API: ${TRI_TEXT[c.features.public_api?.v ?? "unknown"].toLowerCase()}.`,
     `${c.name} facts checked ${c.checked}; ViewsMax facts checked ${VIEWSMAX.checked}.`,
@@ -416,7 +423,7 @@ const YEAR = 2026;
 
 export const compareSeo = (c: Competitor) => ({
   title: `ViewsMax vs ${c.name} (${YEAR}): Pricing, Channels, AI Agent Access | ViewsMax`,
-  description: `${c.name} vs ViewsMax, fact by fact: pricing from ${c.pricing.starting_price === "Custom" ? "custom" : c.pricing.starting_price} vs ${VIEWSMAX.pricing.starting_price}, ${channelCount(c)} vs ${CHANNEL_LIST.length} channels, MCP server and API access, revenue attribution per post. Sources and dates included.`.slice(0, 300),
+  description: `${c.name} vs ViewsMax, fact by fact: pricing from ${priceLabel(c).toLowerCase()} vs ${VIEWSMAX.pricing.starting_price}, ${channelCount(c)} vs ${CHANNEL_LIST.length} channels, MCP server and API access, revenue attribution per post. Sources and dates included.`.slice(0, 300),
   keywords: `viewsmax vs ${c.name.toLowerCase()}, ${c.name.toLowerCase()} alternative, ${c.name.toLowerCase()} vs viewsmax, ${c.name.toLowerCase()} pricing, ${c.name.toLowerCase()} mcp, social media scheduler comparison`,
 });
 
@@ -582,7 +589,7 @@ export function buildCompareHubMarkdown(): string {
     "## Pages",
     "",
     ...COMPETITOR_LIST.map(
-      (c) => `- [ViewsMax vs ${c.name}](${ORIGIN}${compareMdPath(c)}): ${c.name} starts at ${c.pricing.starting_price}, posts to ${sharedChannels(c).length}/${CHANNEL_LIST.length} ViewsMax channels${c.channels.other.length ? ` + ${c.channels.other.length} others` : ""}, MCP server: ${TRI_TEXT[c.features.mcp_server?.v ?? "unknown"].toLowerCase()}, revenue per post: ${TRI_TEXT[c.features.revenue_attribution?.v ?? "unknown"].toLowerCase()}.`,
+      (c) => `- [ViewsMax vs ${c.name}](${ORIGIN}${compareMdPath(c)}): ${c.name} ${startsAt(c)}, posts to ${sharedChannels(c).length}/${CHANNEL_LIST.length} ViewsMax channels${c.channels.other.length ? ` + ${c.channels.other.length} others` : ""}, MCP server: ${TRI_TEXT[c.features.mcp_server?.v ?? "unknown"].toLowerCase()}, revenue per post: ${TRI_TEXT[c.features.revenue_attribution?.v ?? "unknown"].toLowerCase()}.`,
     ),
     "",
     "## How to read the values",
@@ -626,4 +633,4 @@ export const sitemapComparePages = () =>
 
 /** One llms.txt line per comparison page, pointing at the Markdown twin. */
 export const llmsTxtComparePages = () =>
-  COMPETITOR_LIST.map((c) => `- [ViewsMax vs ${c.name}](${ORIGIN}${compareMdPath(c)}): ${c.name} from ${c.pricing.starting_price}; MCP server: ${TRI_TEXT[c.features.mcp_server?.v ?? "unknown"].toLowerCase()}`).join("\n");
+  COMPETITOR_LIST.map((c) => `- [ViewsMax vs ${c.name}](${ORIGIN}${compareMdPath(c)}): ${c.name}: ${priceLabel(c)}; MCP server: ${TRI_TEXT[c.features.mcp_server?.v ?? "unknown"].toLowerCase()}`).join("\n");

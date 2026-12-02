@@ -6,7 +6,7 @@ import { ArrowRight, FileJson, FileText } from "lucide-react";
 import { LandingNav, LandingFooter } from "@/pages/landing/LandingChrome";
 import { CARD, PRIMARY_BTN } from "@/components/agents/primitives";
 import { useSeo } from "@/hooks/useSeo";
-import { COMPARE_HUB_SEO, COMPARE_JSON_PATH, COMPARE_MD_PATH, COMPARE_PATH, COMPETITOR_LIST, buildCompareHubJsonLd } from "@/lib/compare-pages";
+import { COMPARE_HUB_SEO, COMPARE_JSON_PATH, COMPARE_MD_PATH, COMPARE_PATH, COMPETITOR_LIST, buildCompareHubJsonLd, priceLabel } from "@/lib/compare-pages";
 
 const SIGNUP = "/auth?tab=signup";
 
@@ -45,7 +45,7 @@ export default function CompareHub() {
                 <Link to={c.slug} className={`${CARD} group flex h-full items-center justify-between gap-3 p-4 transition-[border-color,box-shadow] hover:border-ink-on-paper-1 hover:shadow-[4px_4px_0_0_var(--vm-red)]`}>
                   <span className="min-w-0">
                     <span className="block font-bold">vs {c.name}</span>
-                    <span className="block truncate text-[12.5px] text-ink-on-paper-2">from {c.pricing.starting_price}</span>
+                    <span className="block truncate text-[12.5px] text-ink-on-paper-2">{priceLabel(c) === "Custom pricing" ? "Custom pricing" : `from ${priceLabel(c)}`}</span>
                   </span>
                   <ArrowRight className="h-4 w-4 shrink-0 text-ink-on-paper-3 transition-transform group-hover:translate-x-0.5" aria-hidden />
                 </Link>
