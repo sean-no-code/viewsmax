@@ -241,7 +241,7 @@ export const mockApi = {
     if (!email || !db.users[email]) {
       return { success: false, error: "Not authenticated" };
     }
-    const profile: OnboardingProfile = { persona: input.persona, goals: input.goals, stage: input.stage ?? null };
+    const profile: OnboardingProfile = { persona: input.persona, goals: input.goals };
     db.users[email].onboarding_profile = profile;
     saveDb(db);
     return { success: true, data: { profile } };

@@ -1088,6 +1088,7 @@
     },
     "finishing": "Configurando sua conta…",
     "goals": {
+      "badge": "30 segundos",
       "continue": "Continuar",
       "description": "Suas respostas definem o que recomendamos para você e o que construímos em seguida.",
       "errors": {
@@ -1126,15 +1127,6 @@
       },
       "pickOne": "Escolha uma",
       "pickUpTo": "Escolha até {{count}}",
-      "stage": {
-        "options": {
-          "established": "Consolidado (de 10k a 100k)",
-          "growing": "Crescendo (de 1k a 10k)",
-          "large": "Grande (100k+)",
-          "starting": "Começando (menos de 1k)"
-        },
-        "title": "Em que ponto você está?"
-      },
       "title": "O que você veio fazer aqui?"
     },
     "logOut": "Sair",

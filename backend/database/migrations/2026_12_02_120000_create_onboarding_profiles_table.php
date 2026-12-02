@@ -17,7 +17,6 @@ return new class extends Migration
             $table->string('persona_other', 120)->nullable();
             $table->json('goals');
             $table->string('goals_other', 120)->nullable();
-            $table->string('stage', 20)->nullable();
             $table->string('note', 400)->nullable();
             $table->timestamps();
         });

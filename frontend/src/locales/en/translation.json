@@ -1076,6 +1076,7 @@
     },
     "finishing": "Setting up your account…",
     "goals": {
+      "badge": "30 seconds",
       "continue": "Continue",
       "description": "Your answers shape what we recommend for you, and what we build next.",
       "errors": {
@@ -1114,15 +1115,6 @@
       },
       "pickOne": "Pick one",
       "pickUpTo": "Pick up to {{count}}",
-      "stage": {
-        "options": {
-          "established": "Established (10k to 100k)",
-          "growing": "Growing (1k to 10k)",
-          "large": "Large (100k+)",
-          "starting": "Just starting (under 1k)"
-        },
-        "title": "Where are you now?"
-      },
       "title": "What are you here to do?"
     },
     "logOut": "Log out",

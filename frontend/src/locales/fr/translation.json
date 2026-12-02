@@ -1088,6 +1088,7 @@
     },
     "finishing": "Configuration de votre compte…",
     "goals": {
+      "badge": "30 secondes",
       "continue": "Continuer",
       "description": "Vos réponses orientent ce que nous vous recommandons et ce que nous développons ensuite.",
       "errors": {
@@ -1126,15 +1127,6 @@
       },
       "pickOne": "Choisissez-en un",
       "pickUpTo": "Choisissez-en jusqu'à {{count}}",
-      "stage": {
-        "options": {
-          "established": "Établi (10k à 100k)",
-          "growing": "En croissance (1k à 10k)",
-          "large": "Grand (100k et plus)",
-          "starting": "Débutant (moins de 1k)"
-        },
-        "title": "Où en êtes-vous ?"
-      },
       "title": "Que venez-vous faire ici ?"
     },
     "logOut": "Se déconnecter",

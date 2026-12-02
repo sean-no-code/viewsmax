@@ -40,8 +40,8 @@ class OnboardingController extends Controller
     }
 
     /**
-     * Save the goals step (who they are, what they want, audience size, a
-     * sentence in their own words). Answered before the card, so it is open
+     * Save the goals step (who they are, what they want, a sentence in their
+     * own words). Answered before the card, so it is open
      * to a user without one (EnsureAccessActive::ONBOARDING_PATTERNS) and
      * can be re-submitted: one row per user, replaced on repeat.
      */
@@ -53,7 +53,6 @@ class OnboardingController extends Controller
             'goals' => ['required', 'array', 'min:1', 'max:'.OnboardingProfile::MAX_GOALS],
             'goals.*' => ['distinct', Rule::in(array_keys(OnboardingProfile::GOALS))],
             'goals_other' => ['nullable', 'string', 'max:120', Rule::requiredIf(in_array('other', (array) $request->input('goals'), true))],
-            'stage' => ['nullable', Rule::in(array_keys(OnboardingProfile::STAGES))],
             'note' => ['nullable', 'string', 'max:400'],
         ]);
 
@@ -64,7 +63,6 @@ class OnboardingController extends Controller
             'persona_other' => $data['persona'] === 'other' ? trim($data['persona_other']) : null,
             'goals' => array_values($data['goals']),
             'goals_other' => in_array('other', $data['goals'], true) ? trim($data['goals_other']) : null,
-            'stage' => $data['stage'] ?? null,
             'note' => isset($data['note']) && trim($data['note']) !== '' ? trim($data['note']) : null,
         ]);
 
@@ -74,7 +72,6 @@ class OnboardingController extends Controller
             'persona_other' => $profile->persona_other,
             'goals' => $profile->goals,
             'goals_other' => $profile->goals_other,
-            'stage' => $profile->stage,
             'note' => $profile->note,
             'repeat' => ! $profile->wasRecentlyCreated,
         ]);

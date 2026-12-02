@@ -10,7 +10,7 @@ use Tests\TestCase;
 
 /**
  * The onboarding goals step: who the user is, what they want (up to three
- * goals), audience size and a note. Saved before the card, so it has to be
+ * goals) and a note. Saved before the card, so it has to be
  * open to a user without one; one row per user; surfaced in the user
  * payload (SPA resume + landing page), the MCP instructions and the
  * onboarding:goals report.
@@ -40,7 +40,6 @@ class OnboardingProfileTest extends TestCase
         $this->postJson('/api/onboarding/profile', [
             'persona' => 'affiliate',
             'goals' => ['monetize_deals', 'grow_audience'],
-            'stage' => 'growing',
             'note' => '  First $1k month from TikTok Shop.  ',
         ], $this->headers($user))
             ->assertOk()
@@ -49,10 +48,9 @@ class OnboardingProfileTest extends TestCase
 
         $profile = $user->fresh()->onboardingProfile;
         $this->assertSame('First $1k month from TikTok Shop.', $profile->note);
-        $this->assertSame('growing', $profile->stage);
 
         $this->assertSame(
-            ['persona' => 'affiliate', 'goals' => ['monetize_deals', 'grow_audience'], 'stage' => 'growing'],
+            ['persona' => 'affiliate', 'goals' => ['monetize_deals', 'grow_audience']],
             $user->fresh()->apiPayload()['onboarding_profile'],
         );
     }
@@ -85,9 +83,6 @@ class OnboardingProfileTest extends TestCase
 
         $this->postJson('/api/onboarding/profile', ['persona' => 'creator', 'goals' => ['other']], $h)
             ->assertStatus(422)->assertJsonValidationErrors(['goals_other']);
-
-        $this->postJson('/api/onboarding/profile', ['persona' => 'creator', 'goals' => ['grow_audience'], 'stage' => 'huge'], $h)
-            ->assertStatus(422)->assertJsonValidationErrors(['stage']);
 
         $this->assertDatabaseCount('onboarding_profiles', 0);
     }
@@ -123,12 +118,12 @@ class OnboardingProfileTest extends TestCase
         $profile = OnboardingProfile::factory()->make([
             'persona' => 'other', 'persona_other' => 'Podcaster',
             'goals' => ['get_leads', 'other'], 'goals_other' => 'book better guests',
-            'stage' => 'established', 'note' => 'Land two sponsors.',
+            'note' => 'Land two sponsors.',
         ]);
 
         $this->assertSame(
-            'About this user: they describe themselves as a Podcaster; they want to get leads or clients, book better guests; '
-            .'their audience is established (10k to 100k followers). In their own words, a win in the next 90 days would be: '
+            'About this user: they describe themselves as a Podcaster; they want to get leads or clients, book better guests. '
+            .'In their own words, a win in the next 90 days would be: '
             .'"Land two sponsors.". Lead with the features that serve those goals.',
             $profile->agentSummary(),
         );
@@ -158,8 +153,8 @@ class OnboardingProfileTest extends TestCase
 
     public function test_report_counts_answers_and_lists_write_ins(): void
     {
-        OnboardingProfile::factory()->create(['persona' => 'creator', 'goals' => ['grow_audience', 'proven_ideas'], 'stage' => 'starting']);
-        OnboardingProfile::factory()->create(['persona' => 'creator', 'goals' => ['grow_audience'], 'stage' => null, 'note' => 'Hit 10k.']);
+        OnboardingProfile::factory()->create(['persona' => 'creator', 'goals' => ['grow_audience', 'proven_ideas']]);
+        OnboardingProfile::factory()->create(['persona' => 'creator', 'goals' => ['grow_audience'], 'note' => 'Hit 10k.']);
         OnboardingProfile::factory()->create([
             'persona' => 'other', 'persona_other' => 'Podcaster', 'goals' => ['other'], 'goals_other' => 'Book guests',
             'created_at' => now()->subDays(60),

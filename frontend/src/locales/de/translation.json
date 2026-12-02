@@ -1075,6 +1075,7 @@
     },
     "finishing": "Dein Konto wird eingerichtet…",
     "goals": {
+      "badge": "30 Sekunden",
       "continue": "Weiter",
       "description": "Deine Antworten bestimmen, was wir dir empfehlen und was wir als Nächstes bauen.",
       "errors": {
@@ -1113,15 +1114,6 @@
       },
       "pickOne": "Eins auswählen",
       "pickUpTo": "Bis zu {{count}} auswählen",
-      "stage": {
-        "options": {
-          "established": "Etabliert (10k bis 100k)",
-          "growing": "Im Wachstum (1k bis 10k)",
-          "large": "Groß (100k+)",
-          "starting": "Ganz am Anfang (unter 1k)"
-        },
-        "title": "Wo stehst du gerade?"
-      },
       "title": "Was möchtest du hier erreichen?"
     },
     "logOut": "Abmelden",

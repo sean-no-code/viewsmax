@@ -8,8 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * The first onboarding step: who the user is (persona), what they want from
- * ViewsMax (up to three goals), roughly how big their audience is, and an
- * optional sentence in their own words. The slugs are the contract with the
+ * ViewsMax (up to three goals), and an optional sentence in their own words. The slugs are the contract with the
  * SPA (src/lib/onboarding.ts) and are what the report command counts; the
  * labels here are for the MCP instructions and the console.
  *
@@ -41,13 +40,6 @@ class OnboardingProfile extends Model
         'other' => 'other',
     ];
 
-    public const STAGES = [
-        'starting' => 'just starting (under 1k followers)',
-        'growing' => 'growing (1k to 10k followers)',
-        'established' => 'established (10k to 100k followers)',
-        'large' => 'large (100k+ followers)',
-    ];
-
     public const MAX_GOALS = 3;
 
     protected $fillable = [
@@ -56,7 +48,6 @@ class OnboardingProfile extends Model
         'persona_other',
         'goals',
         'goals_other',
-        'stage',
         'note',
     ];
 
@@ -101,9 +92,6 @@ class OnboardingProfile extends Model
         if ($goals = $this->goalLabels()) {
             $parts[] = 'they want to '.implode(', ', $goals);
         }
-        if ($this->stage && isset(self::STAGES[$this->stage])) {
-            $parts[] = 'their audience is '.self::STAGES[$this->stage];
-        }
         $summary = implode('; ', $parts).'.';
         if ($this->note) {
             $summary .= ' In their own words, a win in the next 90 days would be: "'.trim($this->note).'".';
@@ -118,7 +106,6 @@ class OnboardingProfile extends Model
         return [
             'persona' => $this->persona,
             'goals' => $this->goals ?? [],
-            'stage' => $this->stage,
         ];
     }
 }

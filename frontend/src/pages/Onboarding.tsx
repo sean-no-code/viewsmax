@@ -140,7 +140,7 @@ const Onboarding = () => {
       : t("onboarding.title.setup", "Set up your account");
 
   return (
-    <div className="onboarding-wizard" style={{ minHeight: "100vh", background: "var(--paper-1)", color: "var(--ink-on-paper-1)", fontFamily: "var(--font-body)", padding: "28px clamp(16px, 5vw, 40px) 64px" }}>
+    <div className="onboarding-wizard" style={{ minHeight: "100vh", background: "var(--paper-1)", color: "var(--ink-on-paper-1)", fontFamily: "var(--font-body)", padding: step === "goals" ? "20px clamp(16px, 5vw, 40px) 28px" : "28px clamp(16px, 5vw, 40px) 64px" }}>
       <style>{`
         .onboarding-wizard .ow-pill { transition: all 200ms var(--ease-out, cubic-bezier(.2,.7,.2,1)); }
         .onboarding-wizard .ow-pill:hover:not(:disabled) { background: var(--vm-red-hot); }
@@ -148,7 +148,7 @@ const Onboarding = () => {
         .onboarding-wizard .ow-pill:disabled { opacity:.5; cursor:default; }
         @media (max-width:560px){ .onboarding-wizard .ow-step-label:not([data-current]) { display:none; } }
       `}</style>
-      <div style={{ maxWidth: step === "trial" ? 1180 : 640, margin: "0 auto" }}>
+      <div style={{ maxWidth: step === "trial" ? 1180 : step === "goals" ? 860 : 640, margin: "0 auto" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
           <h1 style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: "clamp(28px, 7vw, 38px)", letterSpacing: "-.03em", lineHeight: 1.02, margin: 0 }}>
             {title}
@@ -159,7 +159,7 @@ const Onboarding = () => {
         </div>
 
         {/* Step progress */}
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 12, margin: "26px 0 30px" }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 12, margin: "22px 0 24px" }}>
           {steps.map((s, i) => {
             const isComplete = i < currentIndex;
             const isCurrent = i === currentIndex;

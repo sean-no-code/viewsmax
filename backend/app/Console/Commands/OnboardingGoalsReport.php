@@ -8,7 +8,7 @@ use Illuminate\Support\Collection;
 
 /**
  * What new signups say they are here to do (the onboarding goals step):
- * counts by persona, goal and audience size, then the write-ins — "other"
+ * counts by persona and goal, then the write-ins — "other"
  * personas and goals, and the free-text notes — which are the roadmap
  * signal the step exists to collect.
  */
@@ -18,7 +18,7 @@ class OnboardingGoalsReport extends Command
         {--days=30 : Only count answers saved in the last N days (0 for all time)}
         {--notes=20 : How many recent write-ins and notes to list}';
 
-    protected $description = 'Report what new signups said they want from ViewsMax (persona, goals, audience size, write-ins).';
+    protected $description = 'Report what new signups said they want from ViewsMax (persona, goals, write-ins).';
 
     public function handle(): int
     {
@@ -42,7 +42,6 @@ class OnboardingGoalsReport extends Command
 
         $this->section('Persona', $this->tally($profiles, OnboardingProfile::PERSONAS, fn ($p) => [$p->persona]), $profiles->count());
         $this->section('Goals (up to 3 each)', $this->tally($profiles, OnboardingProfile::GOALS, fn ($p) => $p->goals ?? []), $profiles->count());
-        $this->section('Audience size', $this->tally($profiles, OnboardingProfile::STAGES, fn ($p) => $p->stage ? [$p->stage] : []), $profiles->count());
 
         $limit = max(1, (int) $this->option('notes'));
 

@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
-// The goals step comes first: who the user is, what they want (up to three),
-// audience size and a note. Saved with POST /api/onboarding/profile; a user
+// The goals step comes first: who the user is, what they want (up to three)
+// and a note. Saved with POST /api/onboarding/profile; a user
 // whose payload already carries a profile resumes past it; the persona picks
 // the page they land on when onboarding completes.
 const authState = vi.hoisted(() => ({ user: null as null | Record<string, unknown> }));
@@ -41,7 +41,7 @@ describe("Onboarding goals step", () => {
     vi.clearAllMocks();
     api.completeOnboarding.mockResolvedValue({ success: true });
     api.saveOnboardingProfile.mockImplementation(async (input) => ({
-      success: true, data: { profile: { persona: input.persona, goals: input.goals, stage: input.stage ?? null } },
+      success: true, data: { profile: { persona: input.persona, goals: input.goals } },
     }));
   });
 
@@ -72,7 +72,6 @@ describe("Onboarding goals step", () => {
     fireEvent.click(chip("Post consistently and save time"));
     expect(chip("Get leads or clients")).toBeEnabled();
 
-    fireEvent.click(chip("Growing (1k to 10k)"));
     fireEvent.change(screen.getByLabelText(/win for you in the next 90 days/), { target: { value: "  Hit 10k subs.  " } });
     fireEvent.click(continueButton());
 
@@ -80,7 +79,7 @@ describe("Onboarding goals step", () => {
     expect(api.saveOnboardingProfile).toHaveBeenCalledWith({
       persona: "creator", persona_other: undefined,
       goals: ["grow_audience", "proven_ideas"], goals_other: undefined,
-      stage: "growing", note: "Hit 10k subs.",
+      note: "Hit 10k subs.",
     });
     // Then on to the connect step.
     expect(await screen.findByText("Connect accounts list")).toBeInTheDocument();

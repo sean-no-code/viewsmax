@@ -114,7 +114,7 @@ Tests use in-memory SQLite (see `phpunit.xml`) — no external DB needed.
   to the Passport consent screen; every provider app must allow that callback URL.
 
 - **Onboarding goals.** The SPA's first onboarding step asks who the user is (`persona`), what they want
-  (up to three `goals`), audience size (`stage`) and a 90-day note — `POST /api/onboarding/profile`
+  (up to three `goals`) and a 90-day note — `POST /api/onboarding/profile`
   (`OnboardingController::profile`, open before the card via `ONBOARDING_PATTERNS`), one row per user in
   `onboarding_profiles` (`App\Models\OnboardingProfile`, slugs mirrored in the SPA's `src/lib/onboarding.ts`).
   Readers: `User::apiPayload()['onboarding_profile']` (the SPA resumes past the step and picks the landing page

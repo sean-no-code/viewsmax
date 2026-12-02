@@ -1,5 +1,5 @@
-// The onboarding goals step: who the user is, what they want from ViewsMax,
-// roughly how big their audience is. The slugs are the contract with the
+// The onboarding goals step: who the user is and what they want from
+// ViewsMax. The slugs are the contract with the
 // backend (App\Models\OnboardingProfile) — labels live in the locale files
 // under onboarding.goals.* — and the persona picks the first page a new user
 // lands on once onboarding is complete.
@@ -19,9 +19,6 @@ export const GOALS = [
 ] as const;
 export type OnboardingGoal = (typeof GOALS)[number];
 
-export const STAGES = ["starting", "growing", "established", "large"] as const;
-export type OnboardingStage = (typeof STAGES)[number];
-
 export const MAX_GOALS = 3;
 export const NOTE_MAX_LENGTH = 300;
 
@@ -29,7 +26,6 @@ export const NOTE_MAX_LENGTH = 300;
 export interface OnboardingProfile {
   persona: OnboardingPersona;
   goals: OnboardingGoal[];
-  stage?: OnboardingStage | null;
 }
 
 /** What the step submits (POST /api/onboarding/profile). */

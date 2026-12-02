@@ -17,7 +17,6 @@ class OnboardingProfileFactory extends Factory
             'user_id' => User::factory(),
             'persona' => 'creator',
             'goals' => ['grow_audience', 'proven_ideas'],
-            'stage' => 'growing',
             'note' => null,
         ];
     }
