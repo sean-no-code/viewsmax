@@ -2,7 +2,6 @@
 // Handles all communication with api.viewsmax.ai backend
 
 import { isMockApi, mockApi } from "@/lib/mock-api";
-import type { OnboardingProfile, OnboardingProfileInput } from "@/lib/onboarding";
 import {
   putWithProgress,
   uploadMultipartParts,
@@ -115,8 +114,6 @@ interface User {
   updated_at?: string;
   email_verified_at?: string | null;
   onboarding_completed_at?: string | null;
-  // First onboarding step (persona, goals); null until answered. See src/lib/onboarding.ts.
-  onboarding_profile?: OnboardingProfile | null;
   connections_count?: number;
   has_active_subscription?: boolean;
   // Promotional access (see src/lib/access.ts).
@@ -5013,34 +5010,6 @@ class ViewsMaxApiService {
         data: { user: result.data?.user || result.data },
         message: result.message
       };
-    } catch (error) {
-      return {
-        success: false,
-        error: `Network error: ${error.message}`
-      };
-    }
-  }
-
-  // Onboarding goals step: who they are and what they want (src/lib/onboarding.ts).
-  async saveOnboardingProfile(input: OnboardingProfileInput): Promise<ApiResponse<{ profile: OnboardingProfile }>> {
-    if (isMockApi()) return mockApi.saveOnboardingProfile(input);
-    try {
-      const response = await fetch(`${this.baseUrl}/api/onboarding/profile`, {
-        method: 'POST',
-        headers: { ...this.getAuthHeaders(), 'Content-Type': 'application/json' },
-        body: JSON.stringify(input),
-      });
-
-      if (!response.ok) {
-        const data = await response.json().catch(() => ({ message: 'Unknown error' }));
-        return {
-          success: false,
-          error: data.message || `Failed to save onboarding profile: ${response.status}`
-        };
-      }
-
-      const result = await response.json();
-      return { success: true, data: { profile: result.data?.profile } };
     } catch (error) {
       return {
         success: false,

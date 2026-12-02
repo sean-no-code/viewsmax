@@ -1075,64 +1075,12 @@
       "finishFailed": "Couldn't finish setup. Please try again."
     },
     "finishing": "Setting up your account…",
-    "goals": {
-      "continue": "Continue",
-      "description": "Your answers shape what we recommend for you, and what we build next.",
-      "errors": {
-        "saveFailed": "Couldn't save your answers. Please try again."
-      },
-      "goals": {
-        "options": {
-          "get_leads": "Get leads or clients",
-          "grow_audience": "Grow my audience",
-          "manage_accounts": "Manage several accounts or clients",
-          "monetize_deals": "Make money from affiliate deals and sponsorships",
-          "other": "Other",
-          "post_consistently": "Post consistently and save time",
-          "proven_ideas": "Find proven ideas before I post",
-          "sell_product": "Sell my own product or service"
-        },
-        "otherPlaceholder": "What else are you after?",
-        "title": "What do you want to achieve?"
-      },
-      "note": {
-        "placeholder": "A sentence or two in your own words",
-        "title": "What would make ViewsMax a win for you in the next 90 days?"
-      },
-      "optional": "Optional",
-      "persona": {
-        "options": {
-          "affiliate": "Affiliate or UGC marketer",
-          "agency": "Agency or freelancer managing clients",
-          "business": "Business or brand owner",
-          "clipper": "Clipper",
-          "creator": "Creator / personal brand",
-          "other": "Other"
-        },
-        "otherPlaceholder": "Tell us in a few words",
-        "title": "Who are you?"
-      },
-      "pickOne": "Pick one",
-      "pickUpTo": "Pick up to {{count}}",
-      "stage": {
-        "options": {
-          "established": "Established (10k to 100k)",
-          "growing": "Growing (1k to 10k)",
-          "large": "Large (100k+)",
-          "starting": "Just starting (under 1k)"
-        },
-        "title": "Where are you now?"
-      },
-      "title": "What are you here to do?"
-    },
     "logOut": "Log out",
     "steps": {
       "connect": "Connect accounts",
-      "goals": "Your goals",
       "trial": "Choose your plan"
     },
     "title": {
-      "goals": "Tell us about you",
       "setup": "Set up your account",
       "trial": "Choose your plan"
     }

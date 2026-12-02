@@ -322,7 +322,6 @@ Route::middleware(['api.auth', 'api.audit', 'access.active'])->group(function ()
 
     // Onboarding gate
     Route::post('/onboarding/complete', [OnboardingController::class, 'complete']);
-    Route::post('/onboarding/profile', [OnboardingController::class, 'profile']);
 
     // MCP API key (single key per user, rotate-to-invalidate).
     Route::get('/user/api-key', [ApiKeyController::class, 'show']);

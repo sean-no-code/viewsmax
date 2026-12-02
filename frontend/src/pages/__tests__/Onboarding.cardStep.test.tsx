@@ -22,9 +22,7 @@ import Onboarding from "@/pages/Onboarding";
 const window_ = () => new Date(Date.now() + 5 * 86_400_000).toISOString();
 const signup = (attrs: Record<string, unknown>) => ({
   id: 1, email: "new@example.com", has_active_plan: false, has_active_subscription: true, is_promotional: false,
-  onboarding_completed_at: null, promo_expires_at: window_(), connections_count: 0,
-  // The goals step is answered (it comes first; Onboarding.goalsStep.test covers it).
-  onboarding_profile: { persona: "creator", goals: ["grow_audience"] }, ...attrs,
+  onboarding_completed_at: null, promo_expires_at: window_(), connections_count: 0, ...attrs,
 });
 
 const renderOnboarding = () => render(<MemoryRouter><Onboarding /></MemoryRouter>);

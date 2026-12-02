@@ -1087,64 +1087,12 @@
       "finishFailed": "Não foi possível concluir a configuração. Tente novamente."
     },
     "finishing": "Configurando sua conta…",
-    "goals": {
-      "continue": "Continuar",
-      "description": "Suas respostas definem o que recomendamos para você e o que construímos em seguida.",
-      "errors": {
-        "saveFailed": "Não foi possível salvar suas respostas. Tente novamente."
-      },
-      "goals": {
-        "options": {
-          "get_leads": "Conseguir leads ou clientes",
-          "grow_audience": "Aumentar minha audiência",
-          "manage_accounts": "Gerenciar várias contas ou clientes",
-          "monetize_deals": "Ganhar dinheiro com afiliados e patrocínios",
-          "other": "Outro",
-          "post_consistently": "Postar com constância e economizar tempo",
-          "proven_ideas": "Encontrar ideias comprovadas antes de postar",
-          "sell_product": "Vender meu próprio produto ou serviço"
-        },
-        "otherPlaceholder": "O que mais você procura?",
-        "title": "O que você quer alcançar?"
-      },
-      "note": {
-        "placeholder": "Uma ou duas frases com suas próprias palavras",
-        "title": "O que faria do ViewsMax uma vitória para você nos próximos 90 dias?"
-      },
-      "optional": "Opcional",
-      "persona": {
-        "options": {
-          "affiliate": "Afiliado ou criador UGC",
-          "agency": "Agência ou freelancer com clientes",
-          "business": "Dono de negócio ou marca",
-          "clipper": "Clipper",
-          "creator": "Criador / marca pessoal",
-          "other": "Outro"
-        },
-        "otherPlaceholder": "Conte em poucas palavras",
-        "title": "Quem é você?"
-      },
-      "pickOne": "Escolha uma",
-      "pickUpTo": "Escolha até {{count}}",
-      "stage": {
-        "options": {
-          "established": "Consolidado (de 10k a 100k)",
-          "growing": "Crescendo (de 1k a 10k)",
-          "large": "Grande (100k+)",
-          "starting": "Começando (menos de 1k)"
-        },
-        "title": "Em que ponto você está?"
-      },
-      "title": "O que você veio fazer aqui?"
-    },
     "logOut": "Sair",
     "steps": {
       "connect": "Conectar contas",
-      "goals": "Seus objetivos",
       "trial": "Escolha seu plano"
     },
     "title": {
-      "goals": "Conte sobre você",
       "setup": "Configure sua conta",
       "trial": "Escolha seu plano"
     }

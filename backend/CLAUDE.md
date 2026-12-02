@@ -113,16 +113,6 @@ Tests use in-memory SQLite (see `phpunit.xml`) — no external DB needed.
   this host via `App\Services\Social\SocialConnect` + `/connect/{platform}/callback`) and then back
   to the Passport consent screen; every provider app must allow that callback URL.
 
-- **Onboarding goals.** The SPA's first onboarding step asks who the user is (`persona`), what they want
-  (up to three `goals`), audience size (`stage`) and a 90-day note — `POST /api/onboarding/profile`
-  (`OnboardingController::profile`, open before the card via `ONBOARDING_PATTERNS`), one row per user in
-  `onboarding_profiles` (`App\Models\OnboardingProfile`, slugs mirrored in the SPA's `src/lib/onboarding.ts`).
-  Readers: `User::apiPayload()['onboarding_profile']` (the SPA resumes past the step and picks the landing page
-  from the persona), the MCP server instructions (`ViewsMaxServer::boot` appends `agentSummary()`),
-  `storage/logs/onboarding.log` (one line per save) and `php artisan onboarding:goals [--days=30]` (counts
-  plus the "other" write-ins and notes — the roadmap signal). Adding an option means the model constant, the
-  locale files and nothing else.
-
 - **Handle claims.** `social_handle_claims` (`App\Services\Social\HandleClaims::claim`) records which user first
   connected each social account (platform + platform account id + handle) and is never deleted — not on
   disconnect, not by `DELETE /api/user-data`. Every connect path calls it (`AbstractSocialProvider::storeAccount`,

@@ -1074,64 +1074,12 @@
       "finishFailed": "Einrichtung konnte nicht abgeschlossen werden. Bitte erneut versuchen."
     },
     "finishing": "Dein Konto wird eingerichtet…",
-    "goals": {
-      "continue": "Weiter",
-      "description": "Deine Antworten bestimmen, was wir dir empfehlen und was wir als Nächstes bauen.",
-      "errors": {
-        "saveFailed": "Deine Antworten konnten nicht gespeichert werden. Bitte versuche es erneut."
-      },
-      "goals": {
-        "options": {
-          "get_leads": "Leads oder Kunden gewinnen",
-          "grow_audience": "Mein Publikum vergrößern",
-          "manage_accounts": "Mehrere Konten oder Kunden verwalten",
-          "monetize_deals": "Mit Affiliate-Deals und Sponsorings Geld verdienen",
-          "other": "Sonstiges",
-          "post_consistently": "Regelmäßig posten und Zeit sparen",
-          "proven_ideas": "Bewährte Ideen finden, bevor ich poste",
-          "sell_product": "Mein eigenes Produkt oder meine Dienstleistung verkaufen"
-        },
-        "otherPlaceholder": "Was suchst du sonst noch?",
-        "title": "Was willst du erreichen?"
-      },
-      "note": {
-        "placeholder": "Ein oder zwei Sätze in deinen eigenen Worten",
-        "title": "Was wäre für dich in den nächsten 90 Tagen ein Erfolg mit ViewsMax?"
-      },
-      "optional": "Optional",
-      "persona": {
-        "options": {
-          "affiliate": "Affiliate- oder UGC-Marketer",
-          "agency": "Agentur oder Freelancer mit Kunden",
-          "business": "Unternehmer oder Markeninhaber",
-          "clipper": "Clipper",
-          "creator": "Creator / Personal Brand",
-          "other": "Sonstiges"
-        },
-        "otherPlaceholder": "Beschreibe es in wenigen Worten",
-        "title": "Wer bist du?"
-      },
-      "pickOne": "Eins auswählen",
-      "pickUpTo": "Bis zu {{count}} auswählen",
-      "stage": {
-        "options": {
-          "established": "Etabliert (10k bis 100k)",
-          "growing": "Im Wachstum (1k bis 10k)",
-          "large": "Groß (100k+)",
-          "starting": "Ganz am Anfang (unter 1k)"
-        },
-        "title": "Wo stehst du gerade?"
-      },
-      "title": "Was möchtest du hier erreichen?"
-    },
     "logOut": "Abmelden",
     "steps": {
       "connect": "Konten verbinden",
-      "goals": "Deine Ziele",
       "trial": "Plan wählen"
     },
     "title": {
-      "goals": "Erzähl uns von dir",
       "setup": "Richte dein Konto ein",
       "trial": "Wähle deinen Plan"
     }
