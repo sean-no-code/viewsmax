@@ -16,6 +16,7 @@ import { Btn, LandingNav, LandingFooter, type Variant } from "./LandingChrome";
 import { DEFAULT_HOME, HomeLocaleContext, useLandingCopy, type HomeLocale } from "./locales";
 import { CHANNELS as CHANNEL_PAGES } from "@/lib/channel-pages";
 import { brandIconPath } from "@/components/post/brand-icons";
+import { publicPlanPrice } from "@/lib/public-plans";
 
 const AUTH = "/auth";
 const SIGNUP = "/auth?tab=signup";
@@ -395,17 +396,19 @@ function Monetize() {
 }
 
 /* ---------- Pricing (the real plan tiers, restyled to the new design) ---------- */
+// Prices come from the plans the backend sells, baked in at build time
+// (lib/public-plans.ts), the same data as /pricing.md and /llms.txt.
 const TIERS = [
-  { name: "Starter", price: 19, variant: "outline" as Variant, hl: false, talk: false },
-  { name: "Creator", price: 39, variant: "primary" as Variant, hl: true, talk: false },
-  { name: "Agency", price: 79, variant: "dark" as Variant, hl: false, talk: true },
+  { name: "Starter", variant: "outline" as Variant, hl: false, talk: false },
+  { name: "Creator", variant: "primary" as Variant, hl: true, talk: false },
+  { name: "Agency", variant: "dark" as Variant, hl: false, talk: true },
 ] as const;
 
 function Pricing() {
   const navigate = useNavigate();
   const copy = useLandingCopy();
   const c = copy.pricing;
-  const tiers = TIERS.map((t) => ({ ...t, ...c.tiers[t.name], cta: t.talk ? c.talkToUs : copy.nav.start }));
+  const tiers = TIERS.map((t) => ({ ...t, ...c.tiers[t.name], price: publicPlanPrice(t.name), cta: t.talk ? c.talkToUs : copy.nav.start }));
   return (
     <section id="pricing" style={{ maxWidth: 1200, margin: "0 auto", padding: "104px 24px 0", scrollMarginTop: 80 }}>
       <Heading eyebrow={c.eyebrow} title={c.title} sub={c.sub} />
@@ -415,10 +418,12 @@ function Pricing() {
             {t.hl && <span style={{ position: "absolute", top: 18, right: 18, background: "var(--vm-red)", color: "#fff", fontFamily: "var(--font-mono)", fontSize: 10, fontWeight: 700, padding: "4px 9px", borderRadius: 999 }}>{c.popular}</span>}
             <div style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 18, color: t.hl ? "var(--fg-1)" : "var(--ink-on-paper-1)" }}>{t.name}</div>
             <div style={{ fontFamily: "var(--font-body)", fontSize: 13, color: t.hl ? "var(--fg-3)" : "var(--ink-on-paper-3)", marginTop: 4 }}>{t.blurb}</div>
-            <div style={{ display: "flex", alignItems: "baseline", gap: 4, margin: "20px 0" }}>
-              <span style={{ fontFamily: "var(--font-display)", fontWeight: 900, fontSize: 44, letterSpacing: "-.03em", color: t.hl ? "var(--fg-1)" : "var(--ink-on-paper-1)" }}>${t.price}</span>
-              <span style={{ fontFamily: "var(--font-body)", fontSize: 14, color: t.hl ? "var(--fg-3)" : "var(--ink-on-paper-3)" }}>{c.perMonth}</span>
-            </div>
+            {t.price ? (
+              <div style={{ display: "flex", alignItems: "baseline", gap: 4, margin: "20px 0" }}>
+                <span style={{ fontFamily: "var(--font-display)", fontWeight: 900, fontSize: 44, letterSpacing: "-.03em", color: t.hl ? "var(--fg-1)" : "var(--ink-on-paper-1)" }}>{t.price}</span>
+                <span style={{ fontFamily: "var(--font-body)", fontSize: 14, color: t.hl ? "var(--fg-3)" : "var(--ink-on-paper-3)" }}>{c.perMonth}</span>
+              </div>
+            ) : <div style={{ height: 20 }} />}
             <Btn variant={t.variant} onClick={() => navigate(AUTH)} style={{ width: "100%" }}>{t.cta}</Btn>
             {!t.talk && <div style={{ fontFamily: "var(--font-body)", fontSize: 12, color: t.hl ? "var(--fg-3)" : "var(--ink-on-paper-3)", textAlign: "center", marginTop: 8 }}>{copy.hero.noCard}</div>}
             <div style={{ display: "flex", flexDirection: "column", gap: 11, marginTop: 22 }}>

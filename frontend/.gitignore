@@ -8,6 +8,8 @@ pnpm-debug.log*
 lerna-debug.log*
 
 node_modules
+# Plans + prices fetched from the API before each build (scripts/fetch-plans.ts)
+src/generated/
 dist
 dist-ssr
 *.local

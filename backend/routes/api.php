@@ -69,6 +69,10 @@ Route::post('/auth/resend-verification', [AuthController::class, 'resendVerifica
 Route::get('/ai', [\App\Http\Controllers\AiDiscoveryController::class, 'index'])
     ->middleware('throttle:ai-discovery');
 
+// Plans on sale with their prices, public: the frontend build writes them into
+// pricing.md, llms.txt and the landing page (scripts/fetch-plans.ts).
+Route::get('/public/plans', [PlanController::class, 'publicIndex'])->middleware('throttle:60,1');
+
 // Free transcript tools (public). Server-side so the Gemini / CaptAPI keys stay off the FE.
 Route::post('/free-tools/transcript', [\App\Http\Controllers\FreeToolTranscriptController::class, 'store'])
     ->middleware('throttle:transcript');
@@ -130,6 +134,11 @@ Route::match(['get', 'delete'], '/mcp', fn () => response()->noContent(405, ['Al
 Route::match(['get', 'post'], '/social/{platform}/deauthorize', [SocialWebhookController::class, 'deauthorize']);
 Route::match(['get', 'post'], '/social/{platform}/data-deletion', [SocialWebhookController::class, 'dataDeletion']);
 
+// Instagram comment / message webhooks for automations. Public — GET is
+// Meta's verify handshake, POST is authenticated by X-Hub-Signature-256.
+Route::get('/webhooks/instagram', [\App\Http\Controllers\InstagramWebhookController::class, 'verify']);
+Route::post('/webhooks/instagram', [\App\Http\Controllers\InstagramWebhookController::class, 'receive']);
+
 // Telegram Bot API webhook. Public — the X-Telegram-Bot-Api-Secret-Token
 // header is the authentication (registered by `php artisan telegram:set-webhook`).
 Route::post('/telegram/webhook', [\App\Http\Controllers\TelegramController::class, 'webhook'])
@@ -153,6 +162,21 @@ Route::middleware(['api.auth', 'api.audit', 'access.active'])->group(function ()
     // Per-user preference toggles (e.g. publish-failure emails)
     Route::get('/user/settings', [\App\Http\Controllers\UserSettingsController::class, 'show']);
     Route::patch('/user/settings', [\App\Http\Controllers\UserSettingsController::class, 'update']);
+
+    // Automations — comment / story-reply / DM auto-responders (Instagram).
+    // Static paths before the {id} routes so "accounts"/"media" never bind.
+    Route::prefix('automations')->group(function () {
+        Route::get('/', [\App\Http\Controllers\AutomationController::class, 'index']);
+        Route::get('/accounts', [\App\Http\Controllers\AutomationController::class, 'accounts']);
+        Route::get('/media', [\App\Http\Controllers\AutomationController::class, 'media']);
+        Route::post('/', [\App\Http\Controllers\AutomationController::class, 'store']);
+        Route::get('/{id}', [\App\Http\Controllers\AutomationController::class, 'show'])->whereNumber('id');
+        Route::put('/{id}', [\App\Http\Controllers\AutomationController::class, 'update'])->whereNumber('id');
+        Route::delete('/{id}', [\App\Http\Controllers\AutomationController::class, 'destroy'])->whereNumber('id');
+        Route::post('/{id}/start', [\App\Http\Controllers\AutomationController::class, 'start'])->whereNumber('id');
+        Route::post('/{id}/stop', [\App\Http\Controllers\AutomationController::class, 'stop'])->whereNumber('id');
+        Route::get('/{id}/runs', [\App\Http\Controllers\AutomationController::class, 'runs'])->whereNumber('id');
+    });
     // Settings → "Delete my data": YouTube/Google data + grant revocation.
     Route::delete('/user-data', [\App\Http\Controllers\UserDataController::class, 'destroy']);
 

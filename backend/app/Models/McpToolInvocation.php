@@ -9,7 +9,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Audit log of MCP tool calls: who ran what tool with which arguments, what
- * it answered, and whether it errored (plus the error text). Append-only —
+ * it answered, the HTTP status the client got, and whether it errored (plus
+ * the error text). Append-only —
  * rows are never updated. Kept 30 days (MassPrunable, pruned daily by the
  * scheduler's model:prune).
  */
@@ -26,6 +27,7 @@ class McpToolInvocation extends Model
         'is_error',
         'error',
         'response',
+        'status',
         'auth_mode',
     ];
 
@@ -34,6 +36,7 @@ class McpToolInvocation extends Model
         return [
             'arguments' => 'array',
             'is_error' => 'boolean',
+            'status' => 'integer',
         ];
     }
 

@@ -77,3 +77,30 @@ global.ResizeObserver = vi.fn().mockImplementation(() => ({
   unobserve: vi.fn(),
   disconnect: vi.fn(),
 }))
+
+// React Flow (@xyflow/react) measures nodes and the viewport; happy-dom has
+// no layout engine, so give it the primitives it reads (per its testing guide).
+if (typeof globalThis.DOMMatrixReadOnly === 'undefined') {
+  class DOMMatrixReadOnlyMock {
+    m22: number
+    constructor(transform?: string) {
+      const scale = transform?.match(/scale\(([1-9.])\)/)?.[1]
+      this.m22 = scale !== undefined ? +scale : 1
+    }
+  }
+  // @ts-expect-error minimal stand-in
+  globalThis.DOMMatrixReadOnly = DOMMatrixReadOnlyMock
+}
+Object.defineProperties(globalThis.HTMLElement.prototype, {
+  offsetHeight: { get() { return parseFloat(this.style.height) || 1 }, configurable: true },
+  offsetWidth: { get() { return parseFloat(this.style.width) || 1 }, configurable: true },
+})
+// @ts-expect-error happy-dom lacks getBBox
+globalThis.SVGElement.prototype.getBBox = () => ({ x: 0, y: 0, width: 0, height: 0 })
+// React Flow calls `new ResizeObserver(...)`; the arrow-function mock above is
+// not constructible, so replace it with a class that is.
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}

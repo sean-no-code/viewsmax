@@ -78,6 +78,7 @@ const TOOL_GROUP_TOOLS: { key: keyof McpCopy["toolGroups"]; tools: string[] }[] 
   { key: "accounts", tools: ["list_connected_accounts", "list_brands", "get_connect_url", "disconnect_account"] },
   { key: "posting", tools: ["upload_media", "create_post", "list_posts", "get_post", "update_post", "delete_post"] },
   { key: "offers", tools: ["list_offers", "get_offer", "update_offer", "delete_offer", "get_offer_stats", "get_stats_timeseries"] },
+  { key: "automations", tools: ["list_automations", "create_automation", "update_automation", "start_automation", "stop_automation", "delete_automation", "get_automation_runs"] },
   {
     key: "outliers",
     tools: [
@@ -110,6 +111,7 @@ const CAPABILITY_ROWS: { key: keyof McpCopy["capabilities"]; tools: string[]; ac
   { key: "offers", tools: ["list_offers", "get_offer"], access: "read" },
   { key: "updateOffer", tools: ["update_offer"], access: "write" },
   { key: "stats", tools: ["get_offer_stats", "get_stats_timeseries"], access: "read" },
+  { key: "automations", tools: ["list_automations", "create_automation", "update_automation", "start_automation", "stop_automation", "delete_automation", "get_automation_runs"], access: "write" },
   { key: "browseOutliers", tools: ["list_outliers", "get_outlier"], access: "read" },
   { key: "searchOutliers", tools: ["search_outliers", "fetch_outlier"], access: "write" },
   { key: "breakdown", tools: ["generate_outlier_breakdown", "get_outlier_breakdown"], access: "write" },

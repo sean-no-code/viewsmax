@@ -201,6 +201,14 @@ class McpServerTest extends TestCase
         'get_stats_timeseries' => [true, false, false],
         'disconnect_account' => [false, true, false],
         'get_connect_url' => [true, false, false],
+        // Automations
+        'list_automations' => [true, false, false],
+        'create_automation' => [false, false, false],
+        'update_automation' => [false, false, false],
+        'start_automation' => [false, false, false],
+        'stop_automation' => [false, false, false],
+        'delete_automation' => [false, true, false],
+        'get_automation_runs' => [true, false, false],
         // Outlier research. search/fetch scrape public platforms, and the
         // breakdown job pulls the public video's transcript, so those are
         // open-world; saving again replaces tags, which is an overwrite.

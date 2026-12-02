@@ -5,14 +5,17 @@ namespace App\Mcp;
 use App\Mcp\Methods\SafeCallTool;
 // use App\Mcp\Tools\AddOutlierChannel; // TEMP: tool hidden, see $tools
 // use App\Mcp\Tools\CreateOffer; // TEMP: tool hidden, see $tools
+use App\Mcp\Tools\CreateAutomation;
 use App\Mcp\Tools\CreatePinterestBoard;
 use App\Mcp\Tools\CreatePost;
 // use App\Mcp\Tools\CreateTrackingLink; // TEMP: tool hidden, see $tools
+use App\Mcp\Tools\DeleteAutomation;
 use App\Mcp\Tools\DeleteOffer;
 use App\Mcp\Tools\DeletePost;
 use App\Mcp\Tools\DisconnectAccount;
 use App\Mcp\Tools\FetchOutlier;
 use App\Mcp\Tools\GenerateOutlierBreakdown;
+use App\Mcp\Tools\GetAutomationRuns;
 use App\Mcp\Tools\GetConnectUrl;
 use App\Mcp\Tools\GetOffer;
 use App\Mcp\Tools\GetOfferStats;
@@ -21,6 +24,7 @@ use App\Mcp\Tools\GetOutlierBreakdown;
 use App\Mcp\Tools\GetOutlierChannelIngest;
 use App\Mcp\Tools\GetPost;
 use App\Mcp\Tools\GetStatsTimeseries;
+use App\Mcp\Tools\ListAutomations;
 use App\Mcp\Tools\ListBrands;
 use App\Mcp\Tools\ListConnectedAccounts;
 use App\Mcp\Tools\ListOffers;
@@ -30,6 +34,9 @@ use App\Mcp\Tools\ListSavedOutliers;
 use App\Mcp\Tools\RemoveSavedOutlier;
 use App\Mcp\Tools\SaveOutlier;
 use App\Mcp\Tools\SearchOutliers;
+use App\Mcp\Tools\StartAutomation;
+use App\Mcp\Tools\StopAutomation;
+use App\Mcp\Tools\UpdateAutomation;
 use App\Mcp\Tools\UpdateOffer;
 use App\Mcp\Tools\UpdatePost;
 use App\Mcp\Tools\UploadMedia;
@@ -66,6 +73,14 @@ class ViewsMaxServer extends Server
         is, it returns the Connections page link to give the user. create_post
         targets connected platforms as a draft, immediately (status "posted"),
         or scheduled (status "scheduled" + scheduled_at).
+        Automations answer Instagram comments, story replies and DMs on
+        autopilot: create_automation (one or more triggers with keywords and an
+        optional public reply, plus the DM everyone gets — text or a card with a
+        tracked button), start_automation to go live, list_automations for runs
+        and CTR, get_automation_runs for the activity log. The Instagram account
+        must be connected with the comments + messages permissions
+        (list_connected_accounts shows can_automate); otherwise get_connect_url
+        to reconnect.
         TikTok/Instagram/YouTube posts need a video or image: host it with
         upload_media first and pass the returned media entry to create_post.
         {privacy_rules}
@@ -108,6 +123,14 @@ class ViewsMaxServer extends Server
         // Connections
         DisconnectAccount::class,
         GetConnectUrl::class,
+        // Automations (Instagram comment / story-reply / DM auto-responders)
+        ListAutomations::class,
+        CreateAutomation::class,
+        UpdateAutomation::class,
+        StartAutomation::class,
+        StopAutomation::class,
+        DeleteAutomation::class,
+        GetAutomationRuns::class,
         // Outliers (research)
         ListOutliers::class,
         SearchOutliers::class,

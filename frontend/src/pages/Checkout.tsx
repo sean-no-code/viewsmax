@@ -7,6 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useState } from "react";
 import { ACTIVATION_FEE_USD, checkoutTerms } from "@/lib/access";
 import { planIncludes } from "@/lib/plan-helpers";
+import { publicPlan } from "@/lib/public-plans";
 import { Trans, useTranslation } from "react-i18next";
 
 const Checkout = () => {
@@ -24,9 +25,11 @@ const Checkout = () => {
     ? new Date(terms.chargeAt).toLocaleDateString([], { day: "numeric", month: "short" })
     : null;
 
-  // Get plan details from URL params or use defaults
-  const planName = searchParams.get("plan") || "Creator Pro";
-  const planPrice = searchParams.get("price") || "29";
+  // Get plan details from URL params (Plans always sends them); without them,
+  // the Creator plan at the price baked in at build time (lib/public-plans.ts).
+  const fallbackPlan = publicPlan("creator");
+  const planName = searchParams.get("plan") || fallbackPlan?.display_name || "Creator";
+  const planPrice = searchParams.get("price") || (fallbackPlan ? String(fallbackPlan.price) : "");
   const planPeriod = searchParams.get("period") || "month";
   // Plans always sends "month"; show it in the UI language, pass anything else through.
   const periodLabel = planPeriod === "month" ? t("checkout.period.month", "month") : planPeriod;

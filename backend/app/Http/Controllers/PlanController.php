@@ -33,6 +33,31 @@ class PlanController extends Controller
     }
 
     /**
+     * The plans on sale, for anyone (no sign-in). The frontend build bakes
+     * these prices into pricing.md, llms.txt and the landing page, so they
+     * follow the plans table (kept in step with Stripe by
+     * plans:sync-stripe-prices). Only what a visitor may see: no Stripe ids.
+     * NULL limit = unlimited.
+     */
+    public function publicIndex()
+    {
+        $plans = Plan::active()->orderBy('price')->orderBy('id')->get()->map(fn (Plan $plan) => [
+            'name' => $plan->name,
+            'display_name' => $plan->display_name,
+            'description' => $plan->description,
+            // 29, not "29.00": whole prices stay whole, cents are kept.
+            'price' => fmod((float) $plan->price, 1.0) === 0.0 ? (int) $plan->price : (float) $plan->price,
+            'currency' => $plan->currency,
+            'billing_cycle' => $plan->billing_cycle,
+            'max_channels' => $plan->max_channels,
+            'max_offers' => $plan->max_offers,
+            'max_posts_per_month' => $plan->max_posts_per_month,
+        ]);
+
+        return response()->json(['success' => true, 'data' => $plans]);
+    }
+
+    /**
      * Display the specified plan.
      */
     public function show($id)

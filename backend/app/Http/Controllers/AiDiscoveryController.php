@@ -17,7 +17,7 @@ class AiDiscoveryController extends Controller
     /**
      * Bump the suffix whenever build() changes so deploys invalidate cleanly.
      */
-    private const CACHE_KEY = 'ai-discovery:v4';
+    private const CACHE_KEY = 'ai-discovery:v5';
 
     /**
      * AI capability discovery

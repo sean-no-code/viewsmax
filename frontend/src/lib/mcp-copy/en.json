@@ -81,6 +81,7 @@
     "accounts": { "name": "Accounts & brands", "blurb": "See which channels are linked, group them into brands, and hand the user a connect link when one is missing." },
     "posting": { "name": "Posting & scheduling", "blurb": "Host media by URL, then draft, schedule or publish to any mix of platforms and read each platform's result." },
     "offers": { "name": "Offers & link tracking", "blurb": "Read and update your offers and their tracked links, and read clicks, conversions and revenue over time." },
+    "automations": { "name": "Instagram automations", "blurb": "Answer comments, story replies and DMs on autopilot: one or more triggers with keywords, one DM with a tracked button, and a run log with CTR." },
     "outliers": { "name": "Outlier research", "blurb": "Find videos that beat their channel's average, get an AI breakdown of why, and save the best." }
   },
   "capabilities": {
@@ -91,6 +92,7 @@
     "offers": "Read your offers and their tracked links",
     "updateOffer": "Update an offer's name, URL, goals or tracked links",
     "stats": "Read clicks, conversions and revenue — totals and a daily series",
+    "automations": "Create, start, stop and read Instagram comment / story-reply / DM automations and their run log",
     "browseOutliers": "Browse outlier videos by platform, score, views and date",
     "searchOutliers": "Search YouTube for a new topic, or pull in a specific video by URL",
     "breakdown": "Generate and read an AI breakdown of why a video over-performed",

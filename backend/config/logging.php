@@ -99,6 +99,24 @@ return [
             'channels' => env('AI_USAGE_LOG_ENABLED', true) ? ['ai_usage_file', 'sentry'] : ['sentry'],
             'ignore_exceptions' => false,
         ],
+        // Everything automations-related (Instagram webhook intake → match →
+        // execute) in ONE rotated file so "why didn't my automation fire?" is
+        // answered from storage/logs/automations.log.
+        // AUTOMATIONS_LOG_ENABLED=false silences it.
+        'automations' => [
+            'driver' => 'stack',
+            'channels' => env('AUTOMATIONS_LOG_ENABLED', true) ? ['automations_file', 'sentry'] : ['sentry'],
+            'ignore_exceptions' => false,
+        ],
+        'automations_file' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/automations.log'),
+            'level' => 'debug',
+            'days' => 14,
+            'replace_placeholders' => true,
+            'permission' => 0777,
+        ],
+
         'ai_usage_file' => [
             'driver' => 'daily',
             'path' => storage_path('logs/ai-usage.log'),

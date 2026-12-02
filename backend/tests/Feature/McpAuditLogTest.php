@@ -59,6 +59,7 @@ class McpAuditLogTest extends TestCase
         $this->assertSame('key', $row->auth_mode);
         $this->assertStringContainsString('Audit me', $row->response, 'Expected the tool response to be recorded.');
         $this->assertSame(1, json_decode($row->response, true)['id']);
+        $this->assertSame(200, $row->status, 'Expected the HTTP status the client received.');
     }
 
     public function test_failed_tool_calls_are_logged_as_errors(): void
@@ -78,6 +79,8 @@ class McpAuditLogTest extends TestCase
         $this->assertSame('get_offer', $row->tool);
         $this->assertTrue($row->is_error);
         $this->assertNotEmpty($row->error, 'Expected the tool error text to be recorded.');
+        // A tool error is still an HTTP 200; only the JSON-RPC body says it failed.
+        $this->assertSame(200, $row->status);
         $this->assertTrue(json_decode($row->response, true)['result']['isError']);
     }
 

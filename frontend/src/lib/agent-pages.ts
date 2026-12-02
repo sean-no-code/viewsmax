@@ -30,6 +30,8 @@ export const MCP_TOOLS = [
   "get_offer", "update_offer", "delete_offer",
   "get_offer_stats", "get_stats_timeseries",
   "disconnect_account", "get_connect_url",
+  "list_automations", "create_automation", "update_automation", "start_automation",
+  "stop_automation", "delete_automation", "get_automation_runs",
   "list_outliers", "search_outliers", "get_outlier", "fetch_outlier",
   "get_outlier_breakdown", "generate_outlier_breakdown", "list_saved_outliers",
   "save_outlier", "remove_saved_outlier",
@@ -316,7 +318,7 @@ const sharedFaq = (name: string): FaqItem[] => [
   },
   {
     q: "How much does it cost?",
-    a: "Connecting an AI agent costs nothing extra. What it can do follows your ViewsMax plan, such as monthly posts and active offers. The free plan is $0, and paid plans start at $29 a month — compare them on viewsmax.com.",
+    a: "Connecting an AI agent costs nothing extra. What it can do follows your ViewsMax plan, such as monthly posts and active offers. The free plan is $0, and current paid plan prices are at viewsmax.com/pricing.md.",
   },
   {
     q: "What is MCP, and why does ViewsMax use it?",

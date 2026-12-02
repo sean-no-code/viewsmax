@@ -51,6 +51,8 @@ import PostHistory from "./pages/post/History";
 import ContentCalendarPage from "./pages/CalendarPage";
 import Connections from "./pages/Connections";
 import Boosts from "./pages/Boosts";
+import Automations from "./pages/automations/Automations";
+import AutomationBuilder from "./pages/automations/AutomationBuilder";
 import Review from "./pages/Review";
 import ReviewVideo from "./pages/ReviewVideo";
 import Settings from "./pages/Settings";
@@ -267,6 +269,10 @@ const App = () => (
                   <Route path="connections" element={<Connections />} />
                   {/* Boosts — like-threshold automations (auto repost / auto promo) */}
                   <Route path="boosts" element={<Boosts />} />
+                  {/* Automations — Instagram comment / story-reply / DM auto-responders (flow builder) */}
+                  <Route path="automations" element={<Automations />} />
+                  <Route path="automations/new" element={<AutomationBuilder />} />
+                  <Route path="automations/:id" element={<AutomationBuilder />} />
                   <Route path="review" element={<Review />} />
                   <Route path="review/video/:id" element={<ReviewVideo />} />
                   <Route path="monetization" element={<Monetization />} />

@@ -72,6 +72,19 @@ return [
             // connect flow (existing accounts must reconnect) and turns on the
             // baseline capture + daily refresh for instagram_media_id links.
             'reach_enabled' => env('INSTAGRAM_REACH_ENABLED', true),
+            // Comment / story-reply / DM automations (ManyChat-style). Off until
+            // Meta App Review grants the messages scope; flipping it on adds
+            // the scope to the connect flow (existing accounts must reconnect),
+            // and lets users create + start automations.
+            'automations_enabled' => env('INSTAGRAM_AUTOMATIONS_ENABLED', false),
+            // Shared secret echoed back during Meta's webhook verification
+            // handshake (GET /webhooks/instagram?hub.verify_token=...).
+            'webhook_verify_token' => env('INSTAGRAM_WEBHOOK_VERIFY_TOKEN'),
+            // X-Hub-Signature-256 verification of webhook payloads. Tests turn
+            // it off with config(); it is never disabled in a real environment.
+            'webhook_signature_check' => true,
+            // Per-account DM send throttle (see ExecuteAutomationRunJob).
+            'automations_per_minute' => 20,
             // The insights scope follows the same flag with the same default:
             // reach on without the scope means every metrics call is refused.
             'scopes' => array_values(array_filter([
@@ -79,6 +92,7 @@ return [
                 'instagram_business_content_publish',
                 'instagram_business_manage_comments',
                 env('INSTAGRAM_REACH_ENABLED', true) ? 'instagram_business_manage_insights' : null,
+                env('INSTAGRAM_AUTOMATIONS_ENABLED', false) ? 'instagram_business_manage_messages' : null,
             ])),
         ],
 

@@ -49,6 +49,9 @@ export default function DashboardLayout() {
     if (path === '/dashboard/post/scheduled') return t("layout.pageTitle.scheduled", "Scheduled");
     if (path === '/dashboard/post/calendar' || path === '/dashboard/calendar') return t("layout.pageTitle.calendar", "Calendar");
     if (path === '/dashboard/connections') return t("layout.pageTitle.connections", "Connections");
+    if (path === '/dashboard/automations/new') return t("layout.pageTitle.automationNew", "New Automation");
+    if (path.startsWith('/dashboard/automations/')) return t("layout.pageTitle.automationEdit", "Edit Automation");
+    if (path === '/dashboard/automations') return t("layout.pageTitle.automations", "Automations");
     if (path === '/dashboard/channel-analytics') return t("layout.pageTitle.channelAnalytics", "Channel Analytics");
     if (path.startsWith('/dashboard/monetization/offers')) return t("layout.pageTitle.offers", "Offers");
     if (path.startsWith('/dashboard/monetization/links')) return t("layout.pageTitle.link", "Link");
