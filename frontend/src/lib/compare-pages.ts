@@ -267,8 +267,12 @@ export const channelsUnlisted = (p: ProductProfile): ChannelKey[] => CHANNEL_LIS
 
 export const channelCount = (p: ProductProfile) => sharedChannels(p).length + p.channels.other.length;
 
-/** "Media library" -> "media library", but "CLI", "X threads" and "OAuth for agents" keep their case. */
-const prose = (label: string) => (/^[A-Z][a-z]/.test(label) ? label[0].toLowerCase() + label.slice(1) : label);
+/** "Media library" -> "media library"; "CLI", "ChatGPT app", "X threads", "OAuth for agents" and brand names keep their case. */
+const KEEP_CASE = new Set(["Zapier", "Make", "Claude", "Markdown"]);
+const prose = (label: string) => {
+  const first = label.split(" ")[0];
+  return /^[A-Z][a-z]+$/.test(first) && !KEEP_CASE.has(first) ? label[0].toLowerCase() + label.slice(1) : label;
+};
 
 const list = (items: string[]) => (items.length <= 1 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`);
 
@@ -312,7 +316,8 @@ export function verdict(c: ProductProfile): Verdict {
   const vm: string[] = [];
   for (const k of VIEWSMAX_LEAD) {
     const theirs = c.features[k]?.v ?? "unknown";
-    if (VIEWSMAX.features[k].v !== "yes" || theirs === "yes") continue;
+    // "partial" means they have something; leave it to the table rather than claim a gap.
+    if (VIEWSMAX.features[k].v !== "yes" || theirs === "yes" || theirs === "partial") continue;
     const label = prose(FEATURE_BY_KEY[k].label);
     vm.push(theirs === "no" ? `you want ${label} (${c.name} doesn't offer it)` : `you want ${label} (${c.name} doesn't list it)`);
     if (vm.length === 5) break;
@@ -327,7 +332,10 @@ export function verdict(c: ProductProfile): Verdict {
   if (c.channels.other.length) other.push(`you post to ${list(c.channels.other)}`);
   const theirs = cheapestPaid(c);
   const ours = cheapestPaid(VIEWSMAX)!;
-  if (theirs != null && theirs < ours) other.push(`you want the lower entry price (${c.pricing.starting_price})`);
+  if (theirs != null && theirs < ours) {
+    const perSeat = c.pricing.billing_unit && c.pricing.billing_unit !== "flat";
+    other.push(`you want the lower entry price${perSeat ? " for a small setup" : ""}: ${c.pricing.starting_price}`);
+  }
   if (c.pricing.free_plan && c.features.scheduling.v === "yes") other.push("you want a free plan that schedules posts");
   return { viewsmax: vm, other };
 }
