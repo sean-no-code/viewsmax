@@ -310,6 +310,24 @@ return [
             'permission' => 0777,
         ],
 
+        // Onboarding goals step (OnboardingController::profile): one line per
+        // saved answer set — persona, goals, stage and the user's note — in
+        // storage/logs/onboarding.log. The same answers feed the
+        // `onboarding:goals` report; the log is the running feed of them.
+        'onboarding' => [
+            'driver' => 'stack',
+            'channels' => ['onboarding_file', 'sentry'],
+            'ignore_exceptions' => false,
+        ],
+        'onboarding_file' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/onboarding.log'),
+            'level' => 'debug',
+            'days' => 90,
+            'replace_placeholders' => true,
+            'permission' => 0777,
+        ],
+
         // Queue heartbeat (config/monitoring.php, queue:heartbeat +
         // App\Jobs\QueueHeartbeatJob): one line per dispatch, per processed
         // heartbeat (with its lag) and per stuck/recovered email,
