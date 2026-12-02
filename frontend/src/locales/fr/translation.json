@@ -1087,12 +1087,64 @@
       "finishFailed": "Impossible de terminer la configuration. Veuillez réessayer."
     },
     "finishing": "Configuration de votre compte…",
+    "goals": {
+      "continue": "Continuer",
+      "description": "Vos réponses orientent ce que nous vous recommandons et ce que nous développons ensuite.",
+      "errors": {
+        "saveFailed": "Impossible d'enregistrer vos réponses. Veuillez réessayer."
+      },
+      "goals": {
+        "options": {
+          "get_leads": "Obtenir des leads ou des clients",
+          "grow_audience": "Développer mon audience",
+          "manage_accounts": "Gérer plusieurs comptes ou clients",
+          "monetize_deals": "Gagner de l'argent avec l'affiliation et les sponsors",
+          "other": "Autre",
+          "post_consistently": "Publier régulièrement et gagner du temps",
+          "proven_ideas": "Trouver des idées qui marchent avant de publier",
+          "sell_product": "Vendre mon propre produit ou service"
+        },
+        "otherPlaceholder": "Que recherchez-vous d'autre ?",
+        "title": "Que voulez-vous accomplir ?"
+      },
+      "note": {
+        "placeholder": "Une ou deux phrases, avec vos mots",
+        "title": "Qu'est-ce qui ferait de ViewsMax une réussite pour vous dans les 90 prochains jours ?"
+      },
+      "optional": "Facultatif",
+      "persona": {
+        "options": {
+          "affiliate": "Affilié ou créateur UGC",
+          "agency": "Agence ou freelance avec des clients",
+          "business": "Chef d'entreprise ou propriétaire de marque",
+          "clipper": "Clipper",
+          "creator": "Créateur / marque personnelle",
+          "other": "Autre"
+        },
+        "otherPlaceholder": "Dites-le-nous en quelques mots",
+        "title": "Qui êtes-vous ?"
+      },
+      "pickOne": "Choisissez-en un",
+      "pickUpTo": "Choisissez-en jusqu'à {{count}}",
+      "stage": {
+        "options": {
+          "established": "Établi (10k à 100k)",
+          "growing": "En croissance (1k à 10k)",
+          "large": "Grand (100k et plus)",
+          "starting": "Débutant (moins de 1k)"
+        },
+        "title": "Où en êtes-vous ?"
+      },
+      "title": "Que venez-vous faire ici ?"
+    },
     "logOut": "Se déconnecter",
     "steps": {
       "connect": "Connecter les comptes",
+      "goals": "Vos objectifs",
       "trial": "Choisir votre offre"
     },
     "title": {
+      "goals": "Parlez-nous de vous",
       "setup": "Configurez votre compte",
       "trial": "Choisissez votre offre"
     }

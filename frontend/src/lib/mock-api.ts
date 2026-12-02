@@ -9,6 +9,7 @@
 // onboarding flow stays coherent across navigations and reloads.
 
 import type { ApiResponse, Connection, FeatureRequest, FeatureRequestStatus, OAuthProvider } from "@/lib/api-service";
+import type { OnboardingProfile, OnboardingProfileInput } from "@/lib/onboarding";
 
 export const isMockApi = (): boolean => {
   try {
@@ -25,6 +26,7 @@ interface MockUser {
   email: string;
   email_verified_at: string | null;
   onboarding_completed_at: string | null;
+  onboarding_profile?: OnboardingProfile | null;
 }
 
 interface MockSubscription {
@@ -121,6 +123,7 @@ const buildUser = (db: MockDb, email: string) => {
     email: u.email,
     email_verified_at: u.email_verified_at,
     onboarding_completed_at: u.onboarding_completed_at,
+    onboarding_profile: u.onboarding_profile ?? null,
     connections_count: db.connections.length,
     has_active_subscription:
       !!db.subscription && ["active", "trialing"].includes(db.subscription.status),
@@ -229,6 +232,19 @@ export const mockApi = {
         },
       },
     };
+  },
+
+  async saveOnboardingProfile(input: OnboardingProfileInput): Promise<ApiResponse<{ profile: OnboardingProfile }>> {
+    await delay();
+    const db = loadDb();
+    const email = currentSessionEmail();
+    if (!email || !db.users[email]) {
+      return { success: false, error: "Not authenticated" };
+    }
+    const profile: OnboardingProfile = { persona: input.persona, goals: input.goals, stage: input.stage ?? null };
+    db.users[email].onboarding_profile = profile;
+    saveDb(db);
+    return { success: true, data: { profile } };
   },
 
   async completeOnboarding(): Promise<ApiResponse<{ user: ReturnType<typeof buildUser> }>> {
