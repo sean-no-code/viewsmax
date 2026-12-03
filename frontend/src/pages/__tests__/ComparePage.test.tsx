@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import ComparePage from "@/pages/compare/ComparePage";
 import CompareHub from "@/pages/compare/CompareHub";
@@ -7,7 +7,7 @@ import { CHANNEL_LIST } from "@/lib/channel-pages";
 import { channelPrice } from "@/lib/pricing-tiers";
 import {
   CHANNEL_COUNTS, COMPARE_PATH, COMPETITOR_LIST, FEATURE_ROWS, TRI_TEXT, VIEWSMAX, priceRows, tally,
-  buildCompareJson, buildCompareJsonLd, buildCompareMarkdown, buildCompareHubMarkdown, compareMdPath, faq, llmsTxtComparePages, sitemapComparePages, verdict,
+  buildCompareJson, buildCompareJsonLd, domainOf, logoUrl, buildCompareMarkdown, buildCompareHubMarkdown, compareMdPath, faq, llmsTxtComparePages, sitemapComparePages, verdict,
 } from "@/lib/compare-pages";
 
 const first = COMPETITOR_LIST[0];
@@ -184,6 +184,26 @@ describe("ComparePage", () => {
   it("links back to the hub from the breadcrumb", () => {
     renderPage();
     expect(within(screen.getByRole("navigation", { name: /breadcrumb/i })).getByRole("link", { name: /compare/i })).toHaveAttribute("href", COMPARE_PATH);
+  });
+});
+
+describe("logos", () => {
+  it("points every competitor at its own site icon and falls back to its initial", () => {
+    for (const c of COMPETITOR_LIST) expect(logoUrl(c)).toContain(`domain=${encodeURIComponent(domainOf(c))}`);
+    expect(logoUrl(VIEWSMAX)).toBeNull();
+
+    const { container } = render(
+      <MemoryRouter>
+        <CompareHub />
+      </MemoryRouter>,
+    );
+    const cardLink = screen.getAllByRole("link").find((l) => l.getAttribute("href") === first.slug)!;
+    const img = cardLink.querySelector("img")!;
+    expect(img.getAttribute("src")).toBe(logoUrl(first));
+    fireEvent.error(img);
+    expect(cardLink.querySelector("img")).toBeNull();
+    expect(cardLink).toHaveTextContent(first.name.charAt(0).toUpperCase());
+    expect(container.querySelectorAll('img[src*="s2/favicons"]').length).toBe(COMPETITOR_LIST.length - 1);
   });
 });
 

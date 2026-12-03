@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, FileJson, FileText } from "lucide-react";
 import { LandingNav, LandingFooter } from "@/pages/landing/LandingChrome";
 import { CARD, PRIMARY_BTN } from "@/components/agents/primitives";
+import { CompetitorLogo } from "./logos";
 import { useSeo } from "@/hooks/useSeo";
 import { COMPARE_HUB_SEO, COMPARE_JSON_PATH, COMPARE_MD_PATH, COMPARE_PATH, COMPETITOR_LIST, buildCompareHubJsonLd, priceLabel } from "@/lib/compare-pages";
 
@@ -42,8 +43,9 @@ export default function CompareHub() {
           <ul className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {sorted.map((c) => (
               <li key={c.key}>
-                <Link to={c.slug} className={`${CARD} group flex h-full items-center justify-between gap-3 p-4 transition-[border-color,box-shadow] hover:border-ink-on-paper-1 hover:shadow-[4px_4px_0_0_var(--vm-red)]`}>
-                  <span className="min-w-0">
+                <Link to={c.slug} className={`${CARD} group flex h-full items-center gap-3 p-4 transition-[border-color,box-shadow] hover:border-ink-on-paper-1 hover:shadow-[4px_4px_0_0_var(--vm-red)]`}>
+                  <CompetitorLogo p={c} size={40} />
+                  <span className="min-w-0 flex-1">
                     <span className="block font-bold">vs {c.name}</span>
                     <span className="block truncate text-[12.5px] text-ink-on-paper-2">{priceLabel(c) === "Custom pricing" ? "Custom pricing" : `from ${priceLabel(c)}`}</span>
                   </span>

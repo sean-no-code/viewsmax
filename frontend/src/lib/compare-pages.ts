@@ -263,6 +263,15 @@ export const VIEWSMAX: ProductProfile = {
 };
 
 export const compareSlug = (key: string) => `${COMPARE_PATH}/${key}`;
+
+/** The product's bare domain: "https://www.buffer.com/" -> "buffer.com". */
+export const domainOf = (p: Pick<ProductProfile, "website">) => p.website.replace(/^https?:\/\/(www\.)?/, "").split("/")[0];
+
+// Competitor logos are each product's own site icon, loaded in the visitor's
+// browser from Google's favicon service at 128px. To self-host instead, save
+// public/logos/competitors/<key>.png and return `/logos/competitors/${p.key}.png`.
+export const logoUrl = (p: Pick<ProductProfile, "key" | "website">): string | null =>
+  p.key === "viewsmax" ? null : `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domainOf(p))}&sz=128`;
 export const compareMdPath = (c: Competitor) => `${c.slug}.md`;
 export const compareJsonPath = (c: Competitor) => `${c.slug}.json`;
 
