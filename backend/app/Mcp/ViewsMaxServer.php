@@ -137,6 +137,13 @@ class ViewsMaxServer extends Server
             [implode(', ', CreatePost::availablePlatforms()), CreatePost::privacyRules(), config('mcp.frontend_url')],
             $this->instructions
         );
+
+        // Who this user is and what they want (first onboarding step), so the
+        // agent's opening move fits them. Absent for users who signed up
+        // before the goals step existed.
+        if ($profile = request()->user()?->onboardingProfile) {
+            $this->instructions .= "\n".$profile->agentSummary();
+        }
     }
 
     /**

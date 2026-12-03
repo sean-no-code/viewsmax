@@ -4,15 +4,18 @@ import { Check, Loader2 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { viewsMaxApi } from "@/lib/api-service";
 import { skipsCardStep } from "@/lib/access";
+import { landingFor, type OnboardingProfile } from "@/lib/onboarding";
 import ConnectAccounts from "@/components/ConnectAccounts";
+import GoalsStep from "@/components/onboarding/GoalsStep";
 import TrialCheckout from "@/components/onboarding/TrialCheckout";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 
-type Step = "connect" | "trial";
+type Step = "goals" | "connect" | "trial";
 
 const stepList = (t: TFunction): { key: Step; label: string }[] => [
+  { key: "goals", label: t("onboarding.steps.goals", "Your goals") },
   { key: "connect", label: t("onboarding.steps.connect", "Connect accounts") },
   { key: "trial", label: t("onboarding.steps.trial", "Choose your plan") },
 ];
@@ -33,8 +36,12 @@ const Onboarding = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
   const { user, refreshUser, signOut } = useAuth();
-  const [step, setStep] = useState<Step>("connect");
+  const [step, setStep] = useState<Step>("goals");
   const [hasConnection, setHasConnection] = useState((user?.connections_count ?? 0) > 0);
+  // The goals step (persona, goals) comes first and is answered once; a user
+  // who has answered it (payload or this session) resumes past it, and the
+  // persona picks the page they land on when onboarding completes.
+  const [profile, setProfile] = useState<OnboardingProfile | null>(user?.onboarding_profile ?? null);
   const [finishing, setFinishing] = useState(false);
   // Guard so the "all prerequisites already met" auto-complete only fires once.
   const autoCompleted = useRef(false);
@@ -54,6 +61,12 @@ const Onboarding = () => {
     const subscribed = !!user.has_active_plan || promoOnly;
     setHasConnection(connected);
 
+    // Goals first, whatever else is already in place.
+    if (!profile) {
+      setStep("goals");
+      return;
+    }
+
     // A card-backed plan is the only hard requirement; connecting is optional.
     // Card-backed subscribers finish at once; promo users finish once connected.
     if (subscribed && (!promoOnly || connected)) {
@@ -67,18 +80,23 @@ const Onboarding = () => {
       setStep("connect");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user]);
+  }, [user, profile]);
 
   const finishOnboarding = async () => {
     setFinishing(true);
     const result = await viewsMaxApi.completeOnboarding();
     if (result.success) {
       await refreshUser();
-      navigate("/dashboard/post", { replace: true });
+      navigate(landingFor(profile?.persona), { replace: true });
     } else {
       setFinishing(false);
       toast.error(result.error || t("onboarding.errors.finishFailed", "Couldn't finish setup. Please try again."));
     }
+  };
+
+  const handleGoalsSaved = (saved: OnboardingProfile) => {
+    // The effect above moves to the next step (or finishes) once set.
+    setProfile(saved);
   };
 
   const handleConnectContinue = async () => {
@@ -115,10 +133,14 @@ const Onboarding = () => {
     );
   }
 
-  const title = step === "trial" ? t("onboarding.title.trial", "Choose your plan") : t("onboarding.title.setup", "Set up your account");
+  const title = step === "trial"
+    ? t("onboarding.title.trial", "Choose your plan")
+    : step === "goals"
+      ? t("onboarding.title.goals", "Tell us about you")
+      : t("onboarding.title.setup", "Set up your account");
 
   return (
-    <div className="onboarding-wizard" style={{ minHeight: "100vh", background: "var(--paper-1)", color: "var(--ink-on-paper-1)", fontFamily: "var(--font-body)", padding: "28px clamp(16px, 5vw, 40px) 64px" }}>
+    <div className="onboarding-wizard" style={{ minHeight: "100vh", background: "var(--paper-1)", color: "var(--ink-on-paper-1)", fontFamily: "var(--font-body)", padding: step === "goals" ? "20px clamp(16px, 5vw, 40px) 28px" : "28px clamp(16px, 5vw, 40px) 64px" }}>
       <style>{`
         .onboarding-wizard .ow-pill { transition: all 200ms var(--ease-out, cubic-bezier(.2,.7,.2,1)); }
         .onboarding-wizard .ow-pill:hover:not(:disabled) { background: var(--vm-red-hot); }
@@ -126,7 +148,7 @@ const Onboarding = () => {
         .onboarding-wizard .ow-pill:disabled { opacity:.5; cursor:default; }
         @media (max-width:560px){ .onboarding-wizard .ow-step-label:not([data-current]) { display:none; } }
       `}</style>
-      <div style={{ maxWidth: step === "trial" ? 1180 : 640, margin: "0 auto" }}>
+      <div style={{ maxWidth: step === "trial" ? 1180 : step === "goals" ? 860 : 640, margin: "0 auto" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
           <h1 style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: "clamp(28px, 7vw, 38px)", letterSpacing: "-.03em", lineHeight: 1.02, margin: 0 }}>
             {title}
@@ -136,8 +158,8 @@ const Onboarding = () => {
           </a>
         </div>
 
-        {/* Two-step progress */}
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 12, margin: "26px 0 30px" }}>
+        {/* Step progress */}
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 12, margin: "22px 0 24px" }}>
           {steps.map((s, i) => {
             const isComplete = i < currentIndex;
             const isCurrent = i === currentIndex;
@@ -171,6 +193,8 @@ const Onboarding = () => {
             );
           })}
         </div>
+
+        {step === "goals" && <GoalsStep onSaved={handleGoalsSaved} />}
 
         {step === "connect" && (
           <div style={{ background: "var(--paper-0)", border: "1px solid var(--line-1)", borderRadius: "var(--r-lg)", padding: "clamp(18px, 5vw, 32px)" }}>

@@ -33,7 +33,8 @@ class DatabaseSeeder extends Seeder
             ShockingTruthsHookSeeder::class, // "Shocking truths" hook pack for each user's component library
                 // VideoSeeder::class, // Seed videos after users and titles are created
             ThumbnailSeeder::class,
-            AiModelSeeder::class, // Seed AI models after users, ethnicities, and types are created
+            AiModelSeeder::class, 
+            LegacySubscriberSeeder::class,// Seed AI models after users, ethnicities, and types are created
             // ViralTitleSeeder::class, // Seed viral titles first
         ]);
 

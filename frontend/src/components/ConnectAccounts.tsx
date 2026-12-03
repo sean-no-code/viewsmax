@@ -16,9 +16,11 @@ import {
   accountNeedsReconnect,
   type Connection,
   type OAuthProvider,
+  type PlanBilling,
   type SocialAccount,
   type SocialPlatformInfo,
 } from "@/lib/api-service";
+import { intervalSuffix, money } from "@/lib/pricing-tiers";
 import { BrandIcon } from "@/components/post/brand-icons";
 import { PMAP, PAvatar } from "@/components/post/composer";
 import { refreshAccountDirectory } from "@/components/post/useAccountDirectory";
@@ -83,17 +85,56 @@ const ConnectAccounts = ({ mode, onAnyConnected }: ConnectAccountsProps) => {
   const [telegramOpen, setTelegramOpen] = useState(false);
   // "Follow us" is ticked by default; this holds the platforms the user unticked.
   const [noFollow, setNoFollow] = useState<Record<string, boolean>>({});
+  // What the live subscription bills (per-channel pricing): null = no live
+  // subscription yet, undefined = not known (the lookup failed), so a connect
+  // can say what it adds to the bill before it happens.
+  const [billing, setBilling] = useState<PlanBilling | null | undefined>(undefined);
+
+  // The current plan's billing, never throwing: the Connections page works without it.
+  const loadBilling = async (): Promise<PlanBilling | null | undefined> => {
+    try {
+      const res = await viewsMaxApi.getCurrentPlan();
+      if (!res.success) return null; // "No active plan found"
+      return res.data?.billing ?? null;
+    } catch {
+      return undefined;
+    }
+  };
 
   const loadAll = async () => {
-    const [legacy, social, catalog] = await Promise.all([
+    const [legacy, social, catalog, bill] = await Promise.all([
       viewsMaxApi.getConnections(),
       viewsMaxApi.getSocialAccounts(),
       viewsMaxApi.getSocialPlatforms(),
+      loadBilling(),
     ]);
     if (legacy.success && legacy.data) setConnections(legacy.data);
     if (social.success && social.data) setAccounts(social.data);
     if (catalog.success && catalog.data) setPlatforms(catalog.data);
+    setBilling(bill);
     setLoading(false);
+  };
+
+  // The price notice next to a Connect button. A per-channel subscriber sees
+  // what one more channel adds (prorated by the backend once it is connected);
+  // someone not subscribed yet is told the channel counts once billing starts;
+  // a grandfathered flat price says nothing, since a channel costs it nothing.
+  const connectNote = (): string | null => {
+    if (billing === null) return t("connections.billing.countsWhenBillingStarts", "Counts toward your plan when billing starts");
+    if (billing?.per_channel && billing.next_channel_delta_cents > 0) {
+      return t("connections.billing.addsToPlan", "Adds {{amount}} to your plan", {
+        amount: `${money(billing.next_channel_delta_cents / 100, billing.currency || "USD")}${intervalSuffix(billing.interval ?? "month")}`,
+      });
+    }
+    // Every plan bills at least one channel: with none in use, the first connect fills it.
+    if (billing?.per_channel && billing.next_channel_delta_cents === 0) {
+      return t("connections.billing.includedInPlan", "Included in your plan");
+    }
+    return null;
+  };
+  const ConnectNote = () => {
+    const note = connectNote();
+    return note ? <span className="text-xs text-muted-foreground text-right">{note}</span> : null;
   };
 
   useEffect(() => {
@@ -266,9 +307,12 @@ const ConnectAccounts = ({ mode, onAnyConnected }: ConnectAccountsProps) => {
                     "Coming soon" says it, a greyed-out Connect only invites a
                     click that does nothing. */}
                 {configured && (
-                  <Button size="sm" className="shrink-0" disabled={isBusy} onClick={() => handleConnect(entry)}>
-                    {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : accts.length ? t("connections.accounts.addAccount", "Add account") : t("connections.accounts.connect", "Connect")}
-                  </Button>
+                  <div className="flex shrink-0 flex-col items-end gap-1">
+                    <Button size="sm" className="shrink-0" disabled={isBusy} onClick={() => handleConnect(entry)}>
+                      {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : accts.length ? t("connections.accounts.addAccount", "Add account") : t("connections.accounts.connect", "Connect")}
+                    </Button>
+                    <ConnectNote />
+                  </div>
                 )}
               </div>
               {follow && (
@@ -392,13 +436,16 @@ const ConnectAccounts = ({ mode, onAnyConnected }: ConnectAccountsProps) => {
                 </span>
               )
             ) : configured ? (
-              <Button
-                size="sm"
-                disabled={isBusy}
-                onClick={() => handleConnect(entry)}
-              >
-                {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : t("connections.accounts.connect", "Connect")}
-              </Button>
+              <div className="flex shrink-0 flex-col items-end gap-1">
+                <Button
+                  size="sm"
+                  disabled={isBusy}
+                  onClick={() => handleConnect(entry)}
+                >
+                  {isBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : t("connections.accounts.connect", "Connect")}
+                </Button>
+                <ConnectNote />
+              </div>
             ) : null}
           </div>
         );
@@ -434,6 +481,7 @@ const ConnectAccounts = ({ mode, onAnyConnected }: ConnectAccountsProps) => {
               value={blueskyPassword}
               onChange={(e) => setBlueskyPassword(e.target.value)}
             />
+            <ConnectNote />
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setBlueskyOpen(false)}>{t("connections.bluesky.cancel", "Cancel")}</Button>

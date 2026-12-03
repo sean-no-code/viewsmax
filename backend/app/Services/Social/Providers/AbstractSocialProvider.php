@@ -218,6 +218,10 @@ abstract class AbstractSocialProvider implements SocialProviderInterface
     {
         $platformAccountId = $attributes['platform_account_id'] ?? null;
 
+        // Refused (ChannelLimitException) past a legacy plan's channel limit,
+        // before anything is stored or claimed.
+        \App\Support\ChannelAllowance::ensure($user, $this->platform, [$platformAccountId]);
+
         // Refused (HandleClaimedException) when the account belongs to another ViewsMax user.
         HandleClaims::claim($user, $this->platform, $platformAccountId, $attributes['username'] ?? $attributes['name'] ?? null);
 

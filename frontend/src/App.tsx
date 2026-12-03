@@ -70,6 +70,7 @@ import FeatureRequests from "./pages/FeatureRequests";
 import OnboardingGate from "./components/OnboardingGate";
 import Plans from "./pages/Plans";
 import Checkout from "./pages/Checkout";
+import Pricing from "./pages/Pricing";
 import RevenueCalculator from "./pages/RevenueCalculator";
 import ThumbnailPreview from "./pages/ThumbnailPreview";
 import FreeToolsHub from "./pages/free-tools/FreeToolsHub";
@@ -144,6 +145,7 @@ const App = () => (
                 {COMPETITOR_LIST.map((c) => (
                   <Route key={c.key} path={c.slug} element={<ComparePage competitor={c.key} />} />
                 ))}
+                <Route path="/pricing" element={<Pricing />} />
                 <Route path="/checkout" element={<Checkout />} />
                 <Route path="/youtube-monetization-calculator" element={<RevenueCalculator />} />
                 <Route path="/thumbnail-preview" element={<ThumbnailPreview />} />

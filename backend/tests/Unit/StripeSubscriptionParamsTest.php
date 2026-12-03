@@ -18,11 +18,11 @@ class StripeSubscriptionParamsTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function params(array $trial, ?string $referral = null): array
+    private function params(array $trial, ?string $referral = null, int $quantity = 1): array
     {
         $user = User::factory()->create();
 
-        return app(StripeService::class)->subscriptionParams($user, 'cus_123', 'price_plan', $trial, $referral);
+        return app(StripeService::class)->subscriptionParams($user, 'cus_123', 'price_plan', $trial, $referral, $quantity);
     }
 
     public function test_trial_during_the_window_charges_nothing_today(): void
@@ -30,7 +30,7 @@ class StripeSubscriptionParamsTest extends TestCase
         $params = $this->params(['trial_end' => 1_800_000_000]);
 
         $this->assertSame('cus_123', $params['customer']);
-        $this->assertSame([['price' => 'price_plan']], $params['items']);
+        $this->assertSame([['price' => 'price_plan', 'quantity' => 1]], $params['items']);
         $this->assertSame(1_800_000_000, $params['trial_end']);
         // No one-time line on the first invoice: the trial is $0.
         $this->assertArrayNotHasKey('add_invoice_items', $params);
@@ -44,6 +44,12 @@ class StripeSubscriptionParamsTest extends TestCase
         $this->assertArrayNotHasKey('trial_end', $params);
         $this->assertArrayNotHasKey('add_invoice_items', $params);
         $this->assertSame('error_if_incomplete', $params['payment_behavior']);
+    }
+
+    public function test_the_quantity_is_the_channels_being_billed(): void
+    {
+        // Per-channel pricing: the tiered price is multiplied by the connected channels.
+        $this->assertSame([['price' => 'price_plan', 'quantity' => 7]], $this->params([], null, 7)['items']);
     }
 
     public function test_metadata_carries_the_user_and_referral(): void

@@ -451,6 +451,35 @@ class StripeWebhookTest extends TestCase
         $this->assertTrue($user->fresh()->hasActivePlan());
     }
 
+    public function test_subscription_updated_mirrors_the_quantity_and_finds_the_plan_by_its_yearly_price(): void
+    {
+        // Per-channel pricing: the quantity is the channels billed, and Stripe is
+        // the source of truth for it (a dashboard edit lands here). The yearly
+        // price resolves to the plan as well as the monthly one.
+        $user = User::factory()->create();
+        $starter = $this->proPlan();
+        $creator = Plan::create([
+            'name' => 'creator', 'display_name' => 'Creator', 'price' => 7.00, 'currency' => 'USD', 'billing_cycle' => 'monthly',
+            'is_active' => true, 'stripe_price_id' => 'price_creator_m', 'stripe_price_id_yearly' => 'price_creator_y',
+        ]);
+        $this->attachSub($user, $starter, 'sub_pc', 'active');
+
+        $this->postJson('/api/webhooks/stripe', [
+            'type' => 'customer.subscription.updated',
+            'data' => ['object' => [
+                'id' => 'sub_pc',
+                'status' => 'active',
+                'cancel_at_period_end' => false,
+                'items' => ['data' => [['price' => ['id' => 'price_creator_y'], 'quantity' => 6]]],
+            ]],
+        ])->assertOk();
+
+        $row = $user->plans()->wherePivot('stripe_subscription_id', 'sub_pc')->first();
+        $this->assertSame($creator->id, $row->id);
+        $this->assertSame('price_creator_y', $row->pivot->stripe_price_id);
+        $this->assertSame(6, (int) $row->pivot->quantity);
+    }
+
     /** No local row yet: a paid invoice of a dead subscription attaches nothing. */
     public function test_invoice_paid_for_a_canceled_subscription_attaches_no_plan(): void
     {

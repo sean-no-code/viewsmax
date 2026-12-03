@@ -16,6 +16,7 @@ import { BrandIcon } from "@/components/post/brand-icons";
 import { HOME_LOCALES, localizedPath, useHomeLocale, useLandingCopy, usePagePath, type HomeLocale, type LandingCopy } from "./locales";
 
 const AUTH = "/auth";
+const PRICING = "/pricing";
 const API_DOCS = `${API_BASE_URL}/docs`;
 const BLOG = "https://blog.viewsmax.com";
 type NavItem = { label: string; desc: string; href: string; external?: boolean; icon?: ReactNode };
@@ -63,8 +64,8 @@ const scrollToId = (id: string) => document.getElementById(id)?.scrollIntoView({
 
 /* ---------- Button (shared with the landing sections) ---------- */
 export type Variant = "primary" | "aqua" | "dark" | "outline" | "ghost";
-export function Btn({ children, variant = "primary", size = "md", onClick, style }: {
-  children: ReactNode; variant?: Variant; size?: "sm" | "md" | "lg"; onClick?: () => void; style?: CSSProperties;
+export function Btn({ children, variant = "primary", size = "md", onClick, style, disabled = false }: {
+  children: ReactNode; variant?: Variant; size?: "sm" | "md" | "lg"; onClick?: () => void; style?: CSSProperties; disabled?: boolean;
 }) {
   const base: CSSProperties = { fontFamily: "var(--font-body)", fontWeight: 700, border: "none", borderRadius: 999, cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, transition: "transform var(--dur-fast), background var(--dur), box-shadow var(--dur)", whiteSpace: "nowrap" };
   const sizes: Record<string, CSSProperties> = { sm: { padding: "9px 16px", fontSize: 13.5 }, md: { padding: "13px 22px", fontSize: 15 }, lg: { padding: "16px 30px", fontSize: 17 } };
@@ -78,8 +79,8 @@ export function Btn({ children, variant = "primary", size = "md", onClick, style
   const hover: Record<Variant, string> = { primary: "var(--vm-red-hot)", aqua: "var(--vm-volt)", dark: "var(--ink-850)", outline: "transparent", ghost: "transparent" };
   const solid = variant !== "outline" && variant !== "ghost";
   return (
-    <button onClick={onClick} style={{ ...base, ...sizes[size], ...variants[variant], ...style }}
-      onMouseEnter={(e) => { if (solid) e.currentTarget.style.background = hover[variant]; }}
+    <button type="button" onClick={onClick} disabled={disabled} style={{ ...base, ...sizes[size], ...variants[variant], ...(disabled ? { opacity: .5, cursor: "not-allowed" } : null), ...style }}
+      onMouseEnter={(e) => { if (solid && !disabled) e.currentTarget.style.background = hover[variant]; }}
       onMouseLeave={(e) => { e.currentTarget.style.transform = "none"; e.currentTarget.style.background = String(variants[variant].background); }}
       onMouseDown={(e) => { e.currentTarget.style.transform = "translateY(1px)"; }}
       onMouseUp={(e) => { e.currentTarget.style.transform = "none"; }}>{children}</button>
@@ -214,7 +215,7 @@ export function LandingNav() {
         <div className="nav-links" style={{ display: "flex", alignItems: "center", gap: 22, marginLeft: 16 }}>
           {sectionLink(c.nav.features, "demos")}
           <NavMega label={c.nav.channels} href={CHANNELS_PATH} groups={[{ columns: 3, items: channels(c) }]} allLabel={c.nav.allChannels} maxWidth={860} />
-          {sectionLink(c.nav.pricing, "pricing")}
+          <a href={PRICING} onClick={(e) => { e.preventDefault(); navigate(PRICING); }} style={{ color: "var(--ink-on-paper-2)", textDecoration: "none", fontFamily: "var(--font-body)", fontWeight: 600, fontSize: 14.5, display: "inline-flex", alignItems: "center", whiteSpace: "nowrap" }}>{c.nav.pricing}</a>
           <NavDropdown label={c.nav.freeTools} href="/free-tools" items={freeTools(c)} />
           <NavMega label={c.nav.aiAgents} href="/ai" groups={aiAgentGroups(c)} allLabel={c.agentGroups.all} />
           <NavDropdown label={c.nav.resources} href="/ai" items={resources(c)} />
@@ -237,7 +238,7 @@ export function LandingFooter() {
   const f = c.footer;
   const links = (items: NavItem[]) => items.map(({ label, href }) => ({ label, href }));
   const cols: [string, { label: string; href: string }[]][] = [
-    [f.product, [{ label: f.scheduler, href: "#" }, { label: f.salesTracking, href: "#" }, { label: f.analytics, href: "#" }, { label: c.nav.channels, href: CHANNELS_PATH }, { label: c.resources.compare.label, href: COMPARE_PATH }, { label: c.nav.pricing, href: "#" }]],
+    [f.product, [{ label: f.scheduler, href: "#" }, { label: f.salesTracking, href: "#" }, { label: f.analytics, href: "#" }, { label: c.nav.channels, href: CHANNELS_PATH }, { label: c.resources.compare.label, href: COMPARE_PATH }, { label: c.nav.pricing, href: PRICING }]],
     [f.company, [{ label: f.about, href: "#" }, { label: f.careers, href: "#" }, { label: c.resources.blog.label, href: BLOG }, { label: f.contact, href: "#" }, { label: f.affiliates, href: "https://viewsmax.getrewardful.com/signup" }]],
     [c.nav.resources, links(resources(c).slice(0, 3))],
     [c.nav.aiAgents, links(aiAgents(c))],

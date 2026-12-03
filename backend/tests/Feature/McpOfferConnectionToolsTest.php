@@ -303,6 +303,24 @@ class McpOfferConnectionToolsTest extends TestCase
         $this->assertSame(0, SocialAccount::where('user_id', $user->id)->count());
     }
 
+    public function test_disconnect_account_takes_the_channel_off_the_bill(): void
+    {
+        // A bulk query delete fires no model events, so per-channel billing
+        // never heard about the disconnect and kept charging for it.
+        $user = User::factory()->create();
+        $plan = \App\Models\Plan::create(['name' => 'creator', 'display_name' => 'Creator', 'price' => 7, 'currency' => 'USD', 'is_active' => true, 'stripe_price_id' => 'price_creator_m', 'stripe_price_id_yearly' => 'price_creator_y']);
+        foreach (['x' => 'x-1', 'facebook' => 'p-1'] as $platform => $id) {
+            SocialAccount::create(['user_id' => $user->id, 'platform' => $platform, 'platform_account_id' => $id, 'name' => $id, 'status' => 'connected']);
+        }
+        $user->plans()->attach($plan->id, ['status' => 'active', 'stripe_subscription_id' => 'sub_1', 'stripe_price_id' => 'price_creator_m', 'quantity' => 2, 'expires_at' => now()->addMonth()]);
+        $this->mock(\App\Services\StripeService::class, fn ($mock) => $mock->shouldReceive('updateSubscriptionQuantity')->once()->with('sub_1', 1)->andReturn(['id' => 'sub_1']));
+
+        $key = $this->mcpKey($user);
+        $this->toolJson($this->callTool($key, 'disconnect_account', ['platform' => 'x']));
+
+        $this->assertSame(1, (int) $user->plans()->first()->pivot->quantity);
+    }
+
     public function test_disconnect_youtube_revokes_the_google_grant(): void
     {
         \Illuminate\Support\Facades\Http::fake([\App\Services\Social\GoogleGrantRevoker::REVOKE_URL => \Illuminate\Support\Facades\Http::response('', 200)]);

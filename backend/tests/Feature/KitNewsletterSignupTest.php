@@ -240,11 +240,41 @@ class KitNewsletterSignupTest extends TestCase
         Http::assertNotSent(fn ($r) => str_contains($r->url(), 'convertkit.com'));
     }
 
-    private function register(bool $consent)
+    public function test_app_signup_refuses_an_email_whose_domain_has_no_ending(): void
+    {
+        // "delenkumi@gmail" passed the plain RFC check, created an account that
+        // could never receive its verification email, and then Kit refused it
+        // (Sentry PHP-LARAVEL-5X). Refuse it on the form instead.
+        Http::fake();
+
+        $this->register(consent: true, email: 'jane@gmail')
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('email');
+
+        $this->assertDatabaseMissing('users', ['email' => 'jane@gmail']);
+        Http::assertNothingSent();
+    }
+
+    public function test_agent_signup_refuses_an_email_whose_domain_has_no_ending(): void
+    {
+        Http::fake();
+
+        $this->from('/register')->post('/register', [
+            'name' => 'Jane Doe', 'email' => 'jane@gmail',
+            'password' => 'password123', 'password_confirmation' => 'password123',
+            'marketing_consent' => '1',
+        ])->assertRedirect('/register')->assertSessionHasErrors('email');
+
+        $this->assertDatabaseMissing('users', ['email' => 'jane@gmail']);
+        $this->assertGuest('web');
+        Http::assertNothingSent();
+    }
+
+    private function register(bool $consent, string $email = 'jane@example.com')
     {
         return $this->postJson('/api/register', [
             'name' => 'Jane Doe',
-            'email' => 'jane@example.com',
+            'email' => $email,
             'password' => 'password123',
             'password_confirmation' => 'password123',
             'marketing_consent' => $consent,

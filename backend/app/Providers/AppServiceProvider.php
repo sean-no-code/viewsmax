@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Models\SocialAccount;
 use App\Models\VideoTranscription;
+use App\Observers\SocialAccountObserver;
 use App\Observers\VideoTranscriptionObserver;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Events\CommandStarting;
@@ -56,6 +58,13 @@ class AppServiceProvider extends ServiceProvider
             \App\Http\Controllers\Oauth\McpApproveAuthorizationController::class,
         );
 
+        // A client_id that isn't a UUID is an unknown client, not a Postgres
+        // "invalid input syntax for type uuid" 500 (Sentry PHP-LARAVEL-P).
+        $this->app->singleton(
+            \Laravel\Passport\ClientRepository::class,
+            \App\Support\UuidSafeClientRepository::class,
+        );
+
         // YouTube quota gate (App\Support\Quota): the only thing the search and
         // publish paths ask before spending YouTube API quota.
         $this->app->bind(\App\Contracts\Quota\QuotaGate::class, \App\Support\Quota\CacheQuotaGate::class);
@@ -85,6 +94,9 @@ class AppServiceProvider extends ServiceProvider
 
         // Register observer for VideoTranscription
         VideoTranscription::observe(VideoTranscriptionObserver::class);
+
+        // Per-channel billing follows connects and disconnects (ChannelBilling).
+        SocialAccount::observe(SocialAccountObserver::class);
 
         // Guard the queue worker against a poisoned DB connection. The `database`
         // queue driver shares the app's default connection, and DatabaseQueue::pop()

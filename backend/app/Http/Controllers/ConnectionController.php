@@ -87,7 +87,7 @@ class ConnectionController extends Controller
                     'connection' => $connection->toApiArray(),
                 ],
             ]);
-        } catch (\App\Services\Social\HandleClaimedException $e) {
+        } catch (\App\Services\Social\HandleClaimedException|\App\Services\Social\ChannelLimitException $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
         } catch (\Exception $e) {
             Log::error('Connection exchange failed', [
@@ -168,6 +168,15 @@ class ConnectionController extends Controller
             // channel / social account / user tokens that share it.
             YouTubeDisconnector::disconnect($request->user(), $connection->account_id);
         } else {
+            // TikTok is mirrored into social_accounts (OAuthConnectionService);
+            // remove the mirror through the model so per-channel billing hears of it.
+            if ($connection->provider === 'tiktok' && $connection->account_id) {
+                $request->user()->socialAccounts()
+                    ->where('platform', 'tiktok')
+                    ->where('platform_account_id', $connection->account_id)
+                    ->get()
+                    ->each->delete();
+            }
             $connection->delete();
         }
 

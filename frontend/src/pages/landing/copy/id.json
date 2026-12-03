@@ -205,23 +205,23 @@
   },
   "pricing": {
     "eyebrow": "HARGA",
-    "title": "Gratis untuk memulai. Murah untuk berkembang.",
-    "sub": "Jadwalkan di semua kanal, lacak setiap penjualan, dan pilih paket yang tumbuh bersama Anda.",
+    "title": "Bayar per kanal. Berkembang sesuai kebutuhan.",
+    "sub": "Setiap paket dihargai per kanal yang terhubung, bulanan atau tahunan. Mulai dengan satu, tambahkan seiring Anda berkembang.",
     "popular": "POPULER",
     "perMonth": "/bln",
     "talkToUs": "Hubungi kami",
+    "from": "Mulai {{price}}/bln per kanal",
+    "seeAll": "Lihat harga lengkap",
     "tiers": {
       "Starter": {
         "blurb": "Luncurkan penawaran pertama Anda.",
         "feats": [
-          "5 kanal",
           "400 postingan/bln"
         ]
       },
       "Creator": {
         "blurb": "Untuk brand yang berjualan.",
         "feats": [
-          "30 kanal",
           "Postingan tanpa batas/bln",
           "Analitik kanal & postingan"
         ]
@@ -229,7 +229,6 @@
       "Agency": {
         "blurb": "Untuk tim & agensi.",
         "feats": [
-          "Kanal tanpa batas",
           "Postingan tanpa batas/bln",
           "Analitik kanal & postingan",
           "Tautan terlacak & atribusi pendapatan"

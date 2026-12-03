@@ -1,0 +1,44 @@
+{
+  "starter": {
+    "month": [
+      { "up_to": 1, "unit_amount": 400 },
+      { "up_to": 10, "unit_amount": 150 },
+      { "up_to": 50, "unit_amount": 100 },
+      { "up_to": null, "unit_amount": 25 }
+    ],
+    "year": [
+      { "up_to": 1, "unit_amount": 4000 },
+      { "up_to": 10, "unit_amount": 1500 },
+      { "up_to": 50, "unit_amount": 1000 },
+      { "up_to": null, "unit_amount": 250 }
+    ]
+  },
+  "creator": {
+    "month": [
+      { "up_to": 1, "unit_amount": 700 },
+      { "up_to": 10, "unit_amount": 250 },
+      { "up_to": 50, "unit_amount": 175 },
+      { "up_to": null, "unit_amount": 40 }
+    ],
+    "year": [
+      { "up_to": 1, "unit_amount": 7000 },
+      { "up_to": 10, "unit_amount": 2500 },
+      { "up_to": 50, "unit_amount": 1750 },
+      { "up_to": null, "unit_amount": 400 }
+    ]
+  },
+  "agency": {
+    "month": [
+      { "up_to": 1, "unit_amount": 1000 },
+      { "up_to": 10, "unit_amount": 550 },
+      { "up_to": 50, "unit_amount": 225 },
+      { "up_to": null, "unit_amount": 50 }
+    ],
+    "year": [
+      { "up_to": 1, "unit_amount": 10000 },
+      { "up_to": 10, "unit_amount": 5500 },
+      { "up_to": 50, "unit_amount": 2250 },
+      { "up_to": null, "unit_amount": 500 }
+    ]
+  }
+}

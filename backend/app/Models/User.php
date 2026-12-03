@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\DB;
@@ -160,7 +161,7 @@ class User extends Authenticatable implements Wallet
     public function plans(): BelongsToMany
     {
         return $this->belongsToMany(Plan::class, 'user_plans')
-            ->withPivot(['stripe_subscription_id', 'stripe_price_id', 'status', 'starts_at', 'expires_at', 'cancelled_at'])
+            ->withPivot(['stripe_subscription_id', 'stripe_price_id', 'quantity', 'status', 'starts_at', 'expires_at', 'cancelled_at'])
             ->withTimestamps();
     }
 
@@ -424,6 +425,15 @@ class User extends Authenticatable implements Wallet
     }
 
     /**
+     * Who they are and what they want, from the first onboarding step
+     * (App\Models\OnboardingProfile). Null until that step is saved.
+     */
+    public function onboardingProfile(): HasOne
+    {
+        return $this->hasOne(OnboardingProfile::class);
+    }
+
+    /**
      * The feature request votes cast by the user.
      */
     public function featureRequestVotes(): HasMany
@@ -444,6 +454,9 @@ class User extends Authenticatable implements Wallet
             'email' => $this->email,
             'email_verified_at' => optional($this->email_verified_at)->toIso8601String(),
             'onboarding_completed_at' => optional($this->onboarding_completed_at)->toIso8601String(),
+            // First onboarding step (persona, goals, stage): null until answered. The
+            // SPA resumes past that step when set and picks the landing page from it.
+            'onboarding_profile' => $this->onboardingProfile?->toApiArray(),
             'connections_count' => $this->connections()->count(),
             'has_active_subscription' => $this->hasActiveSubscription(),
             // Promotional access: a card-backed plan vs a free window, and

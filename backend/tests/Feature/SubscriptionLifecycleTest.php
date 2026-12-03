@@ -388,7 +388,7 @@ class SubscriptionLifecycleTest extends TestCase
 
         $periodEnd = now()->addDays(20)->timestamp;
         $this->mock(StripeService::class, function ($mock) {
-            $mock->shouldReceive('changeSubscriptionPrice')->once()->with('sub_c', 'price_pro')
+            $mock->shouldReceive('changeSubscriptionPrice')->once()->with('sub_c', 'price_pro', null)
                 ->andReturn(['status' => 'active', 'cancel_at_period_end' => true]);
         });
 

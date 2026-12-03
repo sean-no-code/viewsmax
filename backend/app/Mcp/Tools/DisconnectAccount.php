@@ -25,8 +25,8 @@ class DisconnectAccount extends ViewsMaxTool
     public function description(): string
     {
         return 'Disconnect a social account by platform (e.g. x, youtube, tiktok). '
-            . 'Fully disconnects it — nothing is left half-connected — and any '
-            . 'pending posts targeting that platform will fail to publish.';
+            .'Fully disconnects it — nothing is left half-connected — and any '
+            .'pending posts targeting that platform will fail to publish.';
     }
 
     public function schema(ToolInputSchema $schema): ToolInputSchema
@@ -50,7 +50,11 @@ class DisconnectAccount extends ViewsMaxTool
             $result = YouTubeDisconnector::disconnect($user);
             $removed += $result['social_accounts'] + $result['connections'] + $result['channels'];
         }
-        $removed += $user->socialAccounts()->where('platform', $platform)->delete()
+        // Through the model, never a bulk delete: SocialAccountObserver is how
+        // per-channel billing learns a channel came off.
+        $accounts = $user->socialAccounts()->where('platform', $platform)->get();
+        $accounts->each->delete();
+        $removed += $accounts->count()
             + $user->connections()->where('provider', $platform)->delete();
 
         if ($platform === 'beehiiv') {

@@ -2,6 +2,7 @@ import { Crown, Zap, Sparkles, Rocket, type LucideIcon } from "lucide-react";
 import type { TFunction } from "i18next";
 import type { PlanTier } from "@/lib/api-service";
 import { ANALYTICS_PLANS, MONETIZATION_PLANS } from "@/lib/access";
+import { isLegacyPrice, isPerChannelPlan } from "@/lib/pricing-tiers";
 
 // Per-tier icon, keyed by the plan's `name` (or display_name). Falls back to Crown.
 // Shared by the pricing cards and the global role badge so they stay in sync.
@@ -22,27 +23,60 @@ export function iconForPlan(name?: string | null): LucideIcon {
  * current subscription:
  *  - 'subscribe'  no active paid plan yet → start checkout
  *  - 'current'    this is the plan they're on
- *  - 'upgrade'    this plan costs more than their current one
- *  - 'downgrade'  this plan costs less than their current one
+ *  - 'switch'     this is their plan, but they still pay its old flat price:
+ *                 move to per-channel pricing (monthly or yearly)
+ *  - 'upgrade'    this plan is a higher tier than their current one
+ *  - 'downgrade'  this plan is a lower tier than their current one
  */
-export type PlanCta = "subscribe" | "current" | "upgrade" | "downgrade";
+export type PlanCta = "subscribe" | "current" | "switch" | "upgrade" | "downgrade";
 
-/** Resolve the user's current plan from the live subscription's Stripe price id. */
+/**
+ * Resolve the user's current plan from the live subscription's Stripe price id:
+ * the plan's monthly or yearly per-channel price, or one of its grandfathered
+ * flat prices. When no plan on sale carries the id (a retired Pro subscriber),
+ * `fallback` — the plan row /api/user-plans/current returned — is the answer,
+ * so a grandfathered customer always sees the plan they hold.
+ */
 export function findCurrentPlan(
   plans: PlanTier[],
-  currentPriceId: string | null | undefined
+  currentPriceId: string | null | undefined,
+  fallback: PlanTier | null = null
 ): PlanTier | null {
   if (!currentPriceId) return null;
-  return plans.find((p) => p.stripe_price_id === currentPriceId) ?? null;
+  return (
+    plans.find((p) => p.stripe_price_id === currentPriceId || p.stripe_price_id_yearly === currentPriceId || isLegacyPrice(p, currentPriceId)) ??
+    fallback
+  );
 }
 
-/** Decide the CTA for a plan card relative to the user's current plan. */
-export function decidePlanCta(plan: PlanTier, current: PlanTier | null): PlanCta {
+/**
+ * Tier order for up/downgrade labels. The plans on sale are strictly ordered
+ * by every per-channel rate, and the retired tiers slot in where they were
+ * sold; an unknown plan falls back to comparing first-channel prices.
+ */
+const PLAN_RANK: Record<string, number> = {
+  starter: 1,
+  creator: 2,
+  creator_pro: 2,
+  pro: 3,
+  creator_elite: 3,
+  agency: 4,
+  creator_agency: 4,
+};
+const rankOf = (plan: PlanTier): number => PLAN_RANK[plan.name?.toLowerCase() ?? ""] ?? Number(plan.price);
+
+/**
+ * Decide the CTA for a plan card relative to the user's current plan. Pass the
+ * live subscription's price id so a grandfathered flat subscriber is offered
+ * the switch to per-channel pricing on their own plan's card.
+ */
+export function decidePlanCta(plan: PlanTier, current: PlanTier | null, currentPriceId?: string | null): PlanCta {
   if (!current) return "subscribe";
-  if (plan.stripe_price_id && plan.stripe_price_id === current.stripe_price_id) {
-    return "current";
+  const same = plan.name?.toLowerCase() === current.name?.toLowerCase() || (!!plan.stripe_price_id && plan.stripe_price_id === current.stripe_price_id);
+  if (same) {
+    return isLegacyPrice(plan, currentPriceId) && isPerChannelPlan(plan) ? "switch" : "current";
   }
-  return Number(plan.price) > Number(current.price) ? "upgrade" : "downgrade";
+  return rankOf(plan) > rankOf(current) ? "upgrade" : "downgrade";
 }
 
 /**
@@ -70,7 +104,7 @@ export const PLAN_INCLUDES: readonly string[] = [
  * tier; a test in src/i18n/__tests__ holds the two together.
  */
 export const PLAN_TIER_INCLUDES = [
-  { line: "Channel & post analytics", plans: ANALYTICS_PLANS },
+  { line: "Advanced Analytics", plans: ANALYTICS_PLANS },
   { line: "Tracked links & revenue attribution", plans: MONETIZATION_PLANS },
 ] as const;
 
@@ -100,7 +134,7 @@ export const planIncludes = (t: TFunction, planName?: string | null): string[] =
   t("billing.includes.beehiiv", "Beehiiv reach tracking"),
   t("billing.includes.humanSupport", "Human support"),
   ...(showsTierLine(ANALYTICS_PLANS, planName)
-    ? [t("billing.includes.analytics", "Channel & post analytics")]
+    ? [t("billing.includes.analytics", "Advanced Analytics")]
     : []),
   ...(showsTierLine(MONETIZATION_PLANS, planName)
     ? [t("billing.includes.trackedLinks", "Tracked links & revenue attribution")]
@@ -137,7 +171,8 @@ export function formatLimit(t: TFunction, value: number | null, kind: LimitKind)
  */
 export function planLimitLines(t: TFunction, plan: PlanTier): string[] {
   return [
-    formatLimit(t, plan.max_channels, "channel"),
+    // A per-channel plan has no channel cap: it bills each one.
+    isPerChannelPlan(plan) ? t("billing.limits.payPerChannel", "Pay per channel") : formatLimit(t, plan.max_channels, "channel"),
     t("trial.checkout.postsPerMonth", "{{limit}}/mo", { limit: formatLimit(t, plan.max_posts_per_month, "post") }),
   ];
 }

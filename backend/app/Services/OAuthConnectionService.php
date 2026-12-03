@@ -5,7 +5,9 @@ namespace App\Services;
 use App\Models\Connection;
 use App\Models\SocialAccount;
 use App\Models\User;
+use App\Services\Social\HandleClaims;
 use App\Services\Social\SocialProviderManager;
+use App\Support\ChannelAllowance;
 use Exception;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -25,8 +27,11 @@ class OAuthConnectionService
             default => throw new Exception("Unsupported provider: {$provider}"),
         };
 
+        // Refused (ChannelLimitException) past a legacy plan's channel limit, before anything is stored.
+        ChannelAllowance::ensure($user, $provider, [$profile['account_id'] ?? null]);
+
         // Refused (HandleClaimedException) when the account belongs to another ViewsMax user.
-        \App\Services\Social\HandleClaims::claim($user, $provider, $profile['account_id'] ?? null, $profile['account_name'] ?? null);
+        HandleClaims::claim($user, $provider, $profile['account_id'] ?? null, $profile['account_name'] ?? null);
 
         $connection = Connection::updateOrCreate(
             ['user_id' => $user->id, 'provider' => $provider],

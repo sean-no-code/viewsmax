@@ -10,6 +10,7 @@ use App\Services\Social\Data\MetaGraphOutcome;
 use App\Services\Social\Data\PublishResult;
 use App\Services\Social\MetaGraphErrors;
 use App\Services\Social\SocialConnectException;
+use App\Support\ChannelAllowance;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
@@ -92,6 +93,10 @@ class FacebookProvider extends MetaGraphProvider
                 throw new SocialConnectException(self::MESSAGE_NO_PAGE_TOKEN);
             }
         }
+
+        // One connect can add several Pages: refuse all of them up front rather
+        // than store some and stop at the plan's channel limit.
+        ChannelAllowance::ensure($user, $this->platform, $pages->pluck('id')->all());
 
         return $pages->values()->map(function (array $page) use ($user) {
             return $this->storeAccount($user, [

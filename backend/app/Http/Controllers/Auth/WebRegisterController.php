@@ -54,7 +54,7 @@ class WebRegisterController extends Controller
         $request->merge(['email' => User::normalizeEmail($request->input('email'))]);
         $data = $request->validate([
             'name' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users',
+            'email' => 'required|string|email:rfc,filter|max:255|unique:users',
             'password' => 'required|string|min:8|confirmed',
             'marketing_consent' => 'nullable|boolean',
         ]);

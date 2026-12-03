@@ -30,9 +30,13 @@ class RetentionOfferTest extends TestCase
 
     private function plan(): Plan
     {
+        // Creator after the per-channel move: tiered monthly + yearly prices, the
+        // old $39 flat id grandfathered. The default subscriber below is on that
+        // flat id, so the offer is on the $39 they still pay.
         return Plan::firstOrCreate(['name' => 'creator'], [
-            'display_name' => 'Creator', 'price' => 39.00, 'currency' => 'USD',
-            'billing_cycle' => 'monthly', 'is_active' => true, 'stripe_price_id' => 'price_creator',
+            'display_name' => 'Creator', 'price' => 7.00, 'currency' => 'USD',
+            'billing_cycle' => 'monthly', 'is_active' => true, 'stripe_price_id' => 'price_creator_m',
+            'stripe_price_id_yearly' => 'price_creator_y', 'legacy_prices' => ['price_creator' => 39],
         ]);
     }
 
@@ -60,14 +64,34 @@ class RetentionOfferTest extends TestCase
         $response->assertJsonPath('data.offer.type', 'discount')
             ->assertJsonPath('data.offer.percent_off', 35)
             ->assertJsonPath('data.offer.months', 3)
-            ->assertJsonPath('data.offer.price', 39)
+            ->assertJsonPath('data.offer.price', 39) // the grandfathered flat price, not the per-channel rate
             ->assertJsonPath('data.offer.discounted_price', 25.35)
+            ->assertJsonPath('data.offer.interval', 'month')
             ->assertJsonPath('data.reason', null);
 
         $event = UserEvent::where('user_id', $user->id)->where('event_name', UserEvent::RETENTION_OFFER_SHOWN)->first();
         $this->assertNotNull($event);
         $this->assertSame('too_expensive', $event->metadata['feedback']);
         $this->assertSame('sub_1', $event->metadata['stripe_subscription_id']);
+    }
+
+    public function test_the_offer_is_on_what_a_per_channel_subscription_bills(): void
+    {
+        // Creator, yearly, 3 channels: 7000 + 2 x 2500 = $120/yr; 35% off that.
+        $plan = $this->plan();
+        $user = User::factory()->create();
+        $user->plans()->attach($plan->id, [
+            'stripe_subscription_id' => 'sub_1', 'stripe_price_id' => 'price_creator_y', 'quantity' => 3, 'status' => 'active',
+            'starts_at' => now(), 'expires_at' => now()->addYear(),
+        ]);
+
+        $this->withHeaders($this->authHeaders($user))
+            ->getJson('/api/subscriptions/sub_1/retention-offer?feedback=too_expensive')
+            ->assertOk()
+            ->assertJsonPath('data.offer.price', 120)
+            ->assertJsonPath('data.offer.discounted_price', 78)
+            ->assertJsonPath('data.offer.interval', 'year')
+            ->assertJsonPath('data.offer.quantity', 3);
     }
 
     public function test_every_eligible_reason_gets_the_offer_and_product_complaints_do_not(): void

@@ -78,6 +78,11 @@ class BillingController extends Controller
                 'plan_display_name' => $planRow->display_name,
                 'plan_id' => $pivot->stripe_price_id,
                 'subscription_id' => $pivot->stripe_subscription_id,
+                // Per-channel pricing: the channels billed and the interval of
+                // the price; a grandfathered flat price has neither.
+                'quantity' => (int) $pivot->quantity,
+                'interval' => $planRow->intervalOf($pivot->stripe_price_id),
+                'per_channel' => $planRow->isPerChannel() && $planRow->intervalOf($pivot->stripe_price_id) !== null,
                 'expires_at' => $pivot->expires_at
                     ? Carbon::parse($pivot->expires_at)->toIso8601String()
                     : null,
@@ -165,6 +170,8 @@ class BillingController extends Controller
                     'status' => $started['status'],
                     'current_period_end' => $started['expires_at']->toIso8601String(),
                     'plan_id' => $started['price_id'],
+                    'quantity' => $started['quantity'],
+                    'interval' => $started['interval'],
                 ],
             ]);
         } catch (BillingNotConfiguredException $e) {

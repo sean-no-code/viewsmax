@@ -6,6 +6,7 @@ use App\Models\SocialAccount;
 use App\Models\SocialPost;
 use App\Models\User;
 use App\Services\Social\Data\PublishResult;
+use App\Support\ChannelAllowance;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 
@@ -21,6 +22,7 @@ class GoogleBusinessProvider extends GoogleOAuthProvider
     {
         $tokens = $this->exchangeGoogleCode($code, $redirectUri);
         $accounts = collect();
+        $pending = [];
 
         // 1. List the Business Profile accounts the user manages.
         $accountList = Http::withToken($tokens->accessToken)
@@ -50,7 +52,7 @@ class GoogleBusinessProvider extends GoogleOAuthProvider
                 // The v4 local posts parent is accounts/{aid}/locations/{lid}.
                 $postParent = $parent.'/'.$locationName;
 
-                $accounts->push($this->storeAccount($user, [
+                $pending[] = [
                     'platform_account_id' => $locationName,
                     'name' => $location['title'] ?? $accountName,
                     'username' => $location['title'] ?? null,
@@ -64,8 +66,15 @@ class GoogleBusinessProvider extends GoogleOAuthProvider
                         'location_name' => $locationName,
                         'post_parent' => $postParent,
                     ],
-                ]));
+                ];
             }
+        }
+
+        // One connect can add several locations: refuse all of them up front
+        // rather than store some and stop at the plan's channel limit.
+        ChannelAllowance::ensure($user, $this->platform, array_column($pending, 'platform_account_id'));
+        foreach ($pending as $attributes) {
+            $accounts->push($this->storeAccount($user, $attributes));
         }
 
         return $accounts;

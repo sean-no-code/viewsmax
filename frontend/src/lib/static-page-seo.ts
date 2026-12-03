@@ -9,14 +9,23 @@
 // don't run JavaScript either, so scripts/prerender-bodies.ts bakes each page's
 // text into that file too — add the page to src/lib/static-page-body.tsx when
 // adding one here.
+import { PRICING_PATH, PRICING_SEO, buildPricingJsonLd } from "@/lib/pricing-page";
+
 export interface StaticPageSeo {
   path: string;
   title: string;
   description: string;
   keywords: string;
+  /** Structured data to bake into the served head (default none). */
+  jsonLd?: Record<string, unknown>[];
 }
 
 export const STATIC_PAGE_SEO: StaticPageSeo[] = [
+  {
+    path: PRICING_PATH,
+    ...PRICING_SEO,
+    jsonLd: buildPricingJsonLd(),
+  },
   {
     path: "/privacy",
     title: "Privacy Policy | ViewsMax",
