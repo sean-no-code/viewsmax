@@ -4,6 +4,7 @@ import { viewsMaxApi, type PlanTier } from "@/lib/api-service";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { sortPlansByPrice, planLimitLines } from "@/lib/plan-helpers";
+import { isPerChannelPlan, money, perChannelFrom } from "@/lib/pricing-tiers";
 import { toast } from "sonner";
 
 interface PlanSelectorProps {
@@ -134,7 +135,10 @@ export default function PlanSelector({ value, onChange }: PlanSelectorProps) {
                 {plan.description}
               </div>
             )}
-            <div style={{ display: "flex", alignItems: "baseline", gap: 4, margin: "16px 0" }}>
+            <div style={{ display: "flex", alignItems: "baseline", gap: 4, margin: "16px 0", flexWrap: "wrap" }}>
+              {isPerChannelPlan(plan) && (
+                <span style={{ fontFamily: "var(--font-body)", fontSize: 14, color: "var(--ink-on-paper-3)" }}>{t("billing.plans.from", "from")}</span>
+              )}
               <span
                 style={{
                   fontFamily: "var(--font-display)",
@@ -144,7 +148,7 @@ export default function PlanSelector({ value, onChange }: PlanSelectorProps) {
                   color: "var(--ink-on-paper-1)",
                 }}
               >
-                ${Math.round(Number(plan.price))}
+                {isPerChannelPlan(plan) ? money(perChannelFrom(plan) ?? Number(plan.price)) : `$${Math.round(Number(plan.price))}`}
               </span>
               <span
                 style={{
@@ -153,7 +157,7 @@ export default function PlanSelector({ value, onChange }: PlanSelectorProps) {
                   color: "var(--ink-on-paper-3)",
                 }}
               >
-                /mo
+                {isPerChannelPlan(plan) ? t("billing.plans.perMonthPerChannel", "/mo per channel") : "/mo"}
               </span>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 11, marginTop: 2 }}>

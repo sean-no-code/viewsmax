@@ -69,9 +69,18 @@ export interface RetentionOffer {
   type: 'discount';
   percent_off: number;
   months: number;
+  /** What the subscription bills per interval today (per channel at its quantity, or a grandfathered flat price). */
   price: number;
   discounted_price: number;
   currency: string;
+  interval?: 'month' | 'year';
+  quantity?: number;
+}
+
+/** One graduated per-channel band (backend: config/pricing.php). */
+export interface ChannelTierBand {
+  up_to: number | null;
+  unit_amount: number;
 }
 
 export interface PlanTier {
@@ -79,6 +88,7 @@ export interface PlanTier {
   name: string;
   display_name: string;
   description: string | null;
+  /** For a per-channel plan: the first channel's monthly rate. */
   price: string;
   currency: string;
   billing_cycle: string | null;
@@ -86,8 +96,39 @@ export interface PlanTier {
   max_channels: number | null;
   max_offers: number | null;
   max_posts_per_month: number | null;
+  /** The monthly price (tiered per channel on the plans on sale). */
   stripe_price_id: string | null;
+  /** The yearly tiered price; null on a flat-priced (retired) plan. */
+  stripe_price_id_yearly?: string | null;
+  /** Graduated per-channel bands per interval; null when the plan is sold flat. */
+  channel_tiers?: { month: ChannelTierBand[]; year: ChannelTierBand[] } | null;
+  /** Flat price ids this plan used to sell at, and what they cost: grandfathered subscribers still hold them. */
+  legacy_prices?: Record<string, number> | null;
   is_active: boolean;
+}
+
+/** The channels behind the live subscription (GET /api/user-plans/current `channels`). */
+export interface PlanChannels {
+  /** Social accounts connected now. */
+  connected: number;
+  /** What a plan change bills: connected + posted to this period and since disconnected (min 1). */
+  billable: number;
+  /** A legacy (flat-price) plan's channel cap; null when channels are billed instead. */
+  limit: number | null;
+  /** Posted to this billing period, then disconnected: billed until `released_at` (the renewal). */
+  held: { platform: string; name: string | null; released_at: string }[];
+}
+
+/** What the live subscription bills (backend: ChannelBilling::describe). */
+export interface PlanBilling {
+  per_channel: boolean;
+  interval: 'month' | 'year' | null;
+  quantity: number;
+  amount_cents: number;
+  currency: string;
+  next_channel_delta_cents: number;
+  /** The flat amount a grandfathered subscriber keeps; null on a per-channel price. */
+  legacy_amount: number | null;
 }
 
 export interface PaginatedResponse<T> {
@@ -1154,12 +1195,13 @@ class ViewsMaxApiService {
     }
   }
 
-  // Surface the backend's own sentence (e.g. the trial post limit, a caption
-  // over a platform's limit) rather than dumping the raw JSON body into a toast.
-  private async postErrorMessage(response: Response, action: 'create' | 'update'): Promise<string> {
+  // Surface the backend's own sentence (e.g. the post limit, a caption over a
+  // platform's limit) rather than dumping the raw JSON body into a toast, and
+  // its machine-readable code (`post_limit`) so the composer can offer Upgrade.
+  private async postError(response: Response, action: 'create' | 'update'): Promise<{ success: false; error: string; code?: string }> {
     const body = await response.json().catch(() => null);
     const fieldErrors = body?.errors ? Object.values(body.errors).flat().join(' ') : '';
-    return fieldErrors || body?.message || `Failed to ${action} post (${response.status})`;
+    return { success: false, error: fieldErrors || body?.message || `Failed to ${action} post (${response.status})`, code: body?.code };
   }
 
   async createPost(data: PostPayload): Promise<ApiResponse<Post>> {
@@ -1170,7 +1212,7 @@ class ViewsMaxApiService {
         body: JSON.stringify(data),
       });
       if (!response.ok) {
-        return { success: false, error: await this.postErrorMessage(response, 'create') };
+        return this.postError(response, 'create');
       }
       return { success: true, data: await response.json() };
     } catch (error) {
@@ -1186,7 +1228,7 @@ class ViewsMaxApiService {
         body: JSON.stringify(data),
       });
       if (!response.ok) {
-        return { success: false, error: await this.postErrorMessage(response, 'update') };
+        return this.postError(response, 'update');
       }
       return { success: true, data: await response.json() };
     } catch (error) {
@@ -1254,7 +1296,8 @@ class ViewsMaxApiService {
         // identically, so surface the validation message instead of retrying.
         const body = await response.json().catch(() => null);
         const errors = body?.errors ? Object.values(body.errors).flat().join(' ') : '';
-        return { success: false, error: errors || body?.message || 'File is not a supported image/video.' };
+        // Also the post limit (code post_limit): nothing left to post media to.
+        return { success: false, error: errors || body?.message || 'File is not a supported image/video.', code: body?.code };
       }
       if (!response.ok) throw new Error(`Session request failed: ${response.status}`);
       session = (await response.json()).data;
@@ -1365,10 +1408,10 @@ class ViewsMaxApiService {
           } else {
             // Validation and the trial post limit (422 code post_limit) carry
             // a readable message; anything else falls back to the status.
-            let body: { message?: string; errors?: Record<string, string[]> } | null = null;
+            let body: { message?: string; code?: string; errors?: Record<string, string[]> } | null = null;
             try { body = JSON.parse(xhr.responseText); } catch { /* not JSON */ }
             const fieldErrors = body?.errors ? Object.values(body.errors).flat().join(' ') : '';
-            resolve({ success: false, error: fieldErrors || body?.message || `Failed to upload media (${xhr.status})` });
+            resolve({ success: false, error: fieldErrors || body?.message || `Failed to upload media (${xhr.status})`, code: body?.code });
           }
         };
         xhr.onerror = () => resolve({ success: false, error: 'Network error during upload. Check your connection and try again.' });
@@ -4744,7 +4787,7 @@ class ViewsMaxApiService {
   /**
    * Get current user's plan
    */
-  async getCurrentPlan(): Promise<ApiResponse<{ plan: any; pivot: any }>> {
+  async getCurrentPlan(): Promise<ApiResponse<{ plan: any; pivot: any; billing?: PlanBilling; channels?: PlanChannels }>> {
     if (isMockApi()) return mockApi.getCurrentPlan();
     try {
       const response = await fetch(`${this.baseUrl}/api/user-plans/current`, {
@@ -4805,7 +4848,7 @@ class ViewsMaxApiService {
    * over the target plan's offer cap (HTTP 422) — that message is surfaced as
    * `error` so the UI can prompt the user to delete offers first.
    */
-  async changePlan(priceId: string): Promise<ApiResponse<{ subscription_id: string; new_price_id: string; status: string | null }>> {
+  async changePlan(priceId: string): Promise<ApiResponse<{ subscription_id: string; new_price_id: string; status: string | null; quantity?: number | null; interval?: 'month' | 'year' | null }>> {
     try {
       const response = await fetch(`${this.baseUrl}/api/user-plans/change-plan`, {
         method: 'POST',
@@ -5568,6 +5611,10 @@ class ViewsMaxApiService {
     plan_id?: string;
     subscription_id?: string;
     expires_at?: string | null;
+    /** Per-channel pricing: the channels billed and the price's interval; a grandfathered flat price has neither. */
+    quantity?: number;
+    interval?: 'month' | 'year' | null;
+    per_channel?: boolean;
   }>> {
     try {
       const response = await fetch(`${this.baseUrl}/api/billing/status`, {

@@ -63,7 +63,7 @@ const Header = () => {
         <nav className="hidden md:flex items-center gap-8">
           <Link to="/#features" className="text-muted-foreground hover:text-primary transition-colors font-medium">Features</Link>
           <Link to="/#reviews" className="text-muted-foreground hover:text-primary transition-colors font-medium">Reviews</Link>
-          <Link to="/#pricing" className="text-muted-foreground hover:text-primary transition-colors font-medium">Pricing</Link>
+          <Link to="/pricing" className="text-muted-foreground hover:text-primary transition-colors font-medium">Pricing</Link>
           
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
@@ -204,7 +204,7 @@ const Header = () => {
                   Reviews
                 </Link>
                 <Link 
-                  to="/#pricing" 
+                  to="/pricing" 
                   className="text-muted-foreground hover:text-primary transition-colors font-medium"
                   onClick={() => setMobileMenuOpen(false)}
                 >

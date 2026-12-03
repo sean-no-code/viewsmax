@@ -161,7 +161,7 @@ class User extends Authenticatable implements Wallet
     public function plans(): BelongsToMany
     {
         return $this->belongsToMany(Plan::class, 'user_plans')
-            ->withPivot(['stripe_subscription_id', 'stripe_price_id', 'status', 'starts_at', 'expires_at', 'cancelled_at'])
+            ->withPivot(['stripe_subscription_id', 'stripe_price_id', 'quantity', 'status', 'starts_at', 'expires_at', 'cancelled_at'])
             ->withTimestamps();
     }
 

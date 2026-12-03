@@ -52,6 +52,44 @@ Tests use in-memory SQLite (see `phpunit.xml`) — no external DB needed.
   and `change-plan` all refuse them); users link via `user_plans` pivot
   (`UserPlan`) carrying Stripe subscription/status. `CheckPlan` middleware currently gates by plan *name*,
   not by numeric limits.
+- **Per-channel pricing (2026-12-02).** The plans on sale bill per connected channel on graduated Stripe prices
+  (`billing_scheme=tiered`, `tiers_mode=graduated`): the rate table is `config/pricing.php` (`App\Support\ChannelPricing`
+  does the maths; `frontend/src/lib/pricing-tiers.json` is a copy the public /pricing page is built from, held equal by
+  `ChannelPricingTest`). A plan is per-channel when that config has tiers for its name (`Plan::isPerChannel()`, the
+  appended `channel_tiers`); `plans.stripe_price_id` is the monthly tiered price, `stripe_price_id_yearly` the yearly one
+  (10× monthly), both from `STRIPE_PRICE_<PLAN>_MONTHLY|YEARLY` via `config('services.stripe.prices.<plan>.month|year')`;
+  `STRIPE_TRIAL_PRICE_ID` must be Starter monthly. `plans.legacy_prices` (`{old flat price id: amount}`) grandfathers
+  subscribers on the flat prices: `Plan::findByStripePriceId` resolves monthly, yearly and legacy ids (use it, never
+  `where('stripe_price_id')`), `sellsPrice` is true only for the two tiered ids of an active plan (a legacy id is never
+  sold again: `SubscriptionStarter` falls back to the trial price, checkout and change-plan answer 422), and
+  `ChannelBilling::describe` tells the SPA what a subscription bills (per channel at its quantity, or the flat amount).
+  `user_plans.quantity` mirrors the Stripe item quantity (= channels billed, min 1): set on subscribe
+  (`ChannelBilling::quantityFor`), on change-plan, and from `customer.subscription.updated` (Stripe is the source of
+  truth). **The one hook that keeps it in step is `SocialAccountObserver`** (`created`/`deleted` → unique, 10 s delayed
+  `SyncChannelQuantityJob` → `ChannelBilling::sync` → `StripeService::updateSubscriptionQuantity`, prorated): a new
+  connect path only has to create a `social_accounts` row; a bulk `SocialAccount::query()->delete()` fires no events and
+  so bills nothing less. A flat/legacy subscription is never resized. `plans:sync-stripe-prices` verifies a tiered price's
+  bands against the config (`TIERS MISMATCH` fails the run) and never copies a tier as a flat amount; `plans.price` is the
+  first channel's monthly rate. Lines go to the billing log (`Channel billing: …`).
+- **Channels in use, the swap rule and legacy limits (2026-12-03).** What is billed is
+  `App\Services\Billing\ChannelUsage::inUse` (`ChannelBilling::billableChannels`): connected accounts plus every account
+  published to during the current billing period and since disconnected ("held"), keyed by platform + platform account
+  id. So disconnecting a posted-to channel refunds nothing until renewal, connecting another bills it, and reconnecting
+  the same account takes its old place. `channel_publications` (no FK, survives a disconnect) is written by the publish
+  hooks (`PostTarget::booted`, `SocialPostTarget::booted` → `ChannelUsage::recordPublication`, never throws). Holds stop
+  counting `RELEASE_WINDOW_HOURS` (3) before renewal and the hourly `channels:release-held` re-syncs those subscriptions,
+  so the renewal invoice bills only what is connected. The period comes from `App\Support\SubscriptionTerms` (ends at
+  `user_plans.expires_at`, starts one interval earlier; calendar month without a date), which also resolves a user's
+  limits: per-channel plans have no channel cap; a legacy flat price keeps `config('pricing.legacy_limits')` (Starter 5
+  channels / 400 posts, Creator 30, Agency unlimited); retired rows use their own `max_channels` / `max_posts_per_month`;
+  the free plan has none. `App\Support\ChannelAllowance::ensure` refuses a connect past the channel cap
+  (`ChannelLimitException extends SocialConnectException`, 422, "Switch to per-channel pricing in Billing to add more")
+  **before anything is stored**: `AbstractSocialProvider::storeAccount`, Facebook / Google Business up front for all
+  pages or locations, the legacy YouTube callback (before the user's tokens are overwritten) and
+  `OAuthConnectionService::exchange`; `SocialAccountObserver::creating` is the backstop. A new connect path must ask it
+  first. Reconnecting an account in use never needs a place. `GET /api/user-plans/current` returns `channels {connected,
+  billable, limit, held}`; Billing quotes `billable`. MCP `disconnect_account` and the legacy TikTok
+  `DELETE /api/connections/{id}` delete rows through the model so billing hears of it.
 - **Billing.** `BillingController` + `StripeService` handle Stripe. Subscriptions live on the
   `user_plans` pivot (`stripe_subscription_id`, `status`, `expires_at`). A subscription Stripe ended for
   non-payment (`cancellation_details.reason = payment_failed`) keeps its invoice payable; paying it later
@@ -171,7 +209,12 @@ Tests use in-memory SQLite (see `phpunit.xml`) — no external DB needed.
   so deleting a published post frees nothing) + posts scheduled now + legacy `social_posts`. The refusal is a
   422 `code: post_limit` ending "Upgrade to access higher limits.", which `ViewsMaxTool::userFacingError`
   strips for MCP clients, and one line in `storage/logs/post-limit-YYYY-MM-DD.log`. A new path that schedules or
-  publishes a post must ask it too.
+  publishes a post must ask it too. **Paying subscribers (2026-12-03)** get a per-billing-period cap instead:
+  `SubscriptionTerms::for($user, ['active'])->posts` (Starter 400 from `plans.max_posts_per_month`, legacy Starter 400
+  from `pricing.legacy_limits`, Creator / Agency unlimited); used = `post_publications` rows in the period (a ledger
+  written where `posts_published_count` is incremented, so deleting a published post frees nothing) + posts scheduled now
+  + legacy non-draft `social_posts` created in the period. Same `post_limit` 422, worded with the plan and reset date;
+  the composer's toast offers an Upgrade link to Billing.
 
 - **Erasure (GDPR).** `php artisan user:erase {email}` (`--dry-run`, `--yes`) runs `App\Services\UserErasure`:
   revoke the Google grant (`YouTubeDisconnector`; other platforms have no revoke API, their rows just go),

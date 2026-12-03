@@ -65,6 +65,13 @@ describe("Channels mega menu", () => {
   });
 });
 
+describe("Pricing link", () => {
+  it("links to the standalone /pricing page", () => {
+    renderNav();
+    expect(screen.getByRole("link", { name: en.nav.pricing })).toHaveAttribute("href", "/pricing");
+  });
+});
+
 describe("agent icons", () => {
   it("has a mark for every agent page, a real logo where the maker publishes one", () => {
     for (const key of Object.keys(AGENTS) as (keyof typeof AGENTS)[]) expect(typeof hasAgentLogo(key), key).toBe("boolean");

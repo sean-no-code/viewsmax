@@ -301,29 +301,32 @@ return [
         'subscription_grace_period_hours' => is_numeric(env('SUBSCRIPTION_GRACE_PERIOD_HOURS', 24))
             ? (int) env('SUBSCRIPTION_GRACE_PERIOD_HOURS', 24)
             : 24,
-        'default_plan' => env('STRIPE_DEFAULT_PLAN', 'creator_pro'),
+        'default_plan' => env('STRIPE_DEFAULT_PLAN', 'starter'),
         'success_url' => env('STRIPE_SUCCESS_URL'),
         'cancel_url' => env('STRIPE_CANCEL_URL'),
         // Where the Billing Portal returns the user after they update a card /
         // pay an invoice. Falls back to the billing page in the SPA.
         'portal_return_url' => env('STRIPE_PORTAL_RETURN_URL'),
-        // Fallback recurring price (the Starter tier) when checkout is started without a price_id.
+        // Fallback recurring price when checkout is started without a price_id:
+        // must be one of the tiered prices below (the Starter monthly one).
         'trial_price_id' => env('STRIPE_TRIAL_PRICE_ID'),
         // The coupon the cancel dialog's retention offer puts on a subscription
         // (RetentionOffer). Set it to a coupon made in the dashboard; left empty,
         // RetentionCoupon creates one with RetentionOffer's terms on first use.
         // Stripe coupons are immutable, so new terms mean a NEW coupon here.
         'retention_coupon_id' => env('STRIPE_RETENTION_COUPON_ID'),
-        // The recurring Stripe price behind each paid tier on sale, keyed by plans.name.
-        // A retired tier (pro, creator_*) is not listed: its row keeps the price id
-        // it was sold at, which is what renewals and the price sync go by.
-        // Read by PlanSeeder and plans:sync-stripe-prices (which also copies the
-        // amount onto plans.price). Stripe prices are immutable, so a price
-        // change in the dashboard means a NEW id here.
+        // The recurring Stripe prices behind each paid tier on sale, keyed by
+        // plans.name: a monthly and a yearly price, both tiered/graduated per
+        // channel with the bands in config/pricing.php (plans:sync-stripe-prices
+        // verifies that). A retired tier (pro, creator_*) is not listed: its row
+        // keeps the price id it was sold at, and a tier's old flat ids live in
+        // plans.legacy_prices, which is what renewals go by. Read by PlanSeeder,
+        // the per-channel migration and plans:sync-stripe-prices. Stripe prices
+        // are immutable, so a price change in the dashboard means a NEW id here.
         'prices' => [
-            'starter' => env('STRIPE_PRICE_STARTER'),
-            'creator' => env('STRIPE_PRICE_CREATOR'),
-            'agency' => env('STRIPE_PRICE_AGENCY'),
+            'starter' => ['month' => env('STRIPE_PRICE_STARTER_MONTHLY'), 'year' => env('STRIPE_PRICE_STARTER_YEARLY')],
+            'creator' => ['month' => env('STRIPE_PRICE_CREATOR_MONTHLY'), 'year' => env('STRIPE_PRICE_CREATOR_YEARLY')],
+            'agency' => ['month' => env('STRIPE_PRICE_AGENCY_MONTHLY'), 'year' => env('STRIPE_PRICE_AGENCY_YEARLY')],
         ],
     ],
 

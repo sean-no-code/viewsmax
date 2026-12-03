@@ -88,6 +88,18 @@ class YouTubeOAuthController extends Controller
 
             $tokenData = $response->json();
 
+            // A legacy plan's channel limit, checked before anything is stored
+            // (the user's YouTube tokens below included). Only a user with a
+            // limit pays for the extra call that names the channel.
+            if (\App\Support\ChannelAllowance::limit($user) !== null) {
+                $channelId = Http::withToken($tokenData['access_token'])
+                    ->get('https://www.googleapis.com/youtube/v3/channels', ['part' => 'id', 'mine' => 'true'])
+                    ->json('items.0.id');
+                if ($refusal = \App\Support\ChannelAllowance::refusal($user, 'youtube', [$channelId])) {
+                    return response()->json(['success' => false, 'message' => $refusal], 422);
+                }
+            }
+
             $user->update([
                 'youtube_access_token' => $tokenData['access_token'],
                 'youtube_refresh_token' => $tokenData['refresh_token'] ?? null,
@@ -158,6 +170,8 @@ class YouTubeOAuthController extends Controller
                 $user->update(['youtube_access_token' => null, 'youtube_refresh_token' => null, 'youtube_token_expires_at' => null]);
                 \App\Services\Social\GoogleGrantRevoker::revoke($tokenData['refresh_token'] ?? null, $tokenData['access_token'] ?? null, ['user_id' => $user->id, 'reason' => 'handle claimed']);
 
+                return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+            } catch (\App\Services\Social\ChannelLimitException $e) {
                 return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
             } catch (\Exception $e) {
                 Log::error('Failed to fetch/store channel data', [

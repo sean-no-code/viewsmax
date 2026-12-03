@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Trans, useTranslation } from "react-i18next";
+import { postErrorToast } from "@/components/post/postErrorToast";
 import type { TFunction } from "i18next";
 import { Icon, Btn } from "@/components/analytics/primitives";
 import { PLATFORMS, PMAP, PAvatar, MediaTile, PostPreview, CountChip, usePostComposer, platformAllowedForType, type Composer } from "@/components/post/composer";
@@ -425,13 +426,16 @@ export default function CreatePost({ onSaved, editId }: { onSaved?: () => void; 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editId]);
 
+  // An error toast; at the post limit it carries a way to the Billing page.
+  const showError = (res: { error?: string; code?: string }, fallback: string) => postErrorToast(res, fallback, t, navigate);
+
   const onPickFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = ""; // allow re-selecting the same file
     if (!file) return;
     const type: "image" | "video" = file.type.startsWith("video") ? "video" : "image";
     const res = await c.uploadMedia(file, type);
-    if (!res.success) toast.error(res.error || t("post.composer.uploadFailed", "Upload failed."));
+    if (!res.success) showError(res, t("post.composer.uploadFailed", "Upload failed."));
   };
 
   const onPickCover = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -439,7 +443,7 @@ export default function CreatePost({ onSaved, editId }: { onSaved?: () => void; 
     e.target.value = "";
     if (!file) return;
     const res = await c.uploadCover(file);
-    if (!res.success) toast.error(res.error || t("post.composer.coverUploadFailed", "Cover upload failed."));
+    if (!res.success) showError(res, t("post.composer.coverUploadFailed", "Cover upload failed."));
   };
 
   // Default the date for a fresh composer; when editing, hydrate sets it instead.
@@ -784,7 +788,7 @@ export default function CreatePost({ onSaved, editId }: { onSaved?: () => void; 
         toast.success(isEditing ? t("post.composer.changesSavedToast", "Changes saved.") : t("post.composer.scheduledToast", "Scheduled!"));
       }
     } else {
-      toast.error(res.error || t("post.composer.saveFailed", "Couldn't save the post."));
+      showError(res, t("post.composer.saveFailed", "Couldn't save the post."));
     }
   };
 

@@ -389,7 +389,7 @@ class StripeWebhookController extends Controller
         $priceId = $subDetails['items']['data'][0]['price']['id'] ?? null;
         $nextBilling = $this->extractNextBilling($subDetails);
 
-        $this->creditService->ensureSubscriptionAttached($user, $subscriptionId, $priceId, $nextBilling);
+        $this->creditService->ensureSubscriptionAttached($user, $subscriptionId, $priceId, $nextBilling, $this->itemQuantity($subDetails));
 
         // Free trial ($0) - allocate credits now; paid signups will allocate on invoice.paid
         $hasTrial = $this->stripeService->subscriptionHasTrial($subDetails);
@@ -472,7 +472,7 @@ class StripeWebhookController extends Controller
                 return $this->resubscribeAfterLatePayment($user, $subDetails, $invoice);
             }
 
-            $this->creditService->ensureSubscriptionAttached($user, $subscriptionId, $priceId, $nextBilling);
+            $this->creditService->ensureSubscriptionAttached($user, $subscriptionId, $priceId, $nextBilling, $this->itemQuantity($subDetails));
 
             // Safety net for a missed checkout.session.completed: a paid
             // subscription invoice means a card exists.
@@ -657,7 +657,7 @@ class StripeWebhookController extends Controller
         };
 
         $priceId = $oldSubscription['items']['data'][0]['price']['id'] ?? null;
-        $plan = $priceId ? Plan::where('stripe_price_id', $priceId)->first() : null;
+        $plan = Plan::findByStripePriceId($priceId); // a grandfathered flat id still finds its plan
 
         if ($reason = $this->latePaymentRefusal($user, $oldSubscription, $invoice, $plan)) {
             return $raise($reason);
@@ -702,6 +702,7 @@ class StripeWebhookController extends Controller
             $user->plans()->attach($plan->id, [
                 'stripe_subscription_id' => $newSubscriptionId,
                 'stripe_price_id' => $priceId,
+                'quantity' => $this->itemQuantity($oldSubscription), // the same channels, same price
                 'status' => 'active',
                 'starts_at' => now(),
                 'expires_at' => $expiresAt,
@@ -926,6 +927,11 @@ class StripeWebhookController extends Controller
         if ($priceId) {
             $updates['stripe_price_id'] = $priceId;
         }
+        // Per-channel pricing: the item quantity is the channels billed. Stripe
+        // is the source of truth, so an edit made in the dashboard lands here.
+        if (isset($subscription['items']['data'][0]['quantity'])) {
+            $updates['quantity'] = $this->itemQuantity($subscription);
+        }
         if ($nextBilling) {
             $updates['expires_at'] = Carbon::parse($nextBilling);
         }
@@ -960,9 +966,10 @@ class StripeWebhookController extends Controller
         }
 
         // On an up/downgrade the price changes — repoint the pivot's plan_id at
-        // the plan that owns the new price so plan limits resolve correctly.
+        // the plan that owns the new price (monthly, yearly or a legacy flat
+        // id) so plan limits resolve correctly.
         if ($priceId) {
-            $matchedPlan = Plan::where('stripe_price_id', $priceId)->first();
+            $matchedPlan = Plan::findByStripePriceId($priceId);
             if ($matchedPlan) {
                 DB::table('user_plans')
                     ->where('user_id', $user->id)
@@ -988,6 +995,12 @@ class StripeWebhookController extends Controller
             true,
             $user,
         );
+    }
+
+    /** The subscription's item quantity: the channels a per-channel price bills (1 when absent). */
+    private function itemQuantity(array $subscription): int
+    {
+        return max(1, (int) ($subscription['items']['data'][0]['quantity'] ?? 1));
     }
 
     private function handleSubscriptionCancelled(array $subscription): void

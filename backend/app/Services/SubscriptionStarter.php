@@ -4,22 +4,23 @@ namespace App\Services;
 
 use App\Models\Plan;
 use App\Models\User;
+use App\Services\Billing\ChannelBilling;
 use App\Support\AnalyticsAccess;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Starts a Stripe subscription on a vaulted card and records it on the
- * user's plans. Shared by the SPA's checkout (BillingController::subscribe)
- * and the agent signup's card step on this host (WebBillingController), so
- * both charge the same terms: User::subscriptionTrialTerms.
+ * Starts a Stripe subscription for a user who has just vaulted a card — the
+ * one path behind both the SPA (`/api/billing/stripe/subscribe`) and the API
+ * host's browser flow (`/register/billing`). Attaches the payment method,
+ * creates the subscription on the user's trial terms, records the plan.
  */
 class SubscriptionStarter
 {
     public function __construct(protected StripeService $stripe) {}
 
     /**
-     * @return array{subscription_id: string, status: string, expires_at: Carbon, price_id: string, plan: ?Plan}
+     * @return array{subscription_id: string, status: string, expires_at: Carbon, price_id: string, plan: ?Plan, quantity: int, interval: ?string}
      *
      * @throws BillingNotConfiguredException when no price can be resolved
      * @throws \Exception from Stripe (e.g. a declined card)
@@ -27,12 +28,18 @@ class SubscriptionStarter
     public function start(User $user, string $paymentMethodId, ?string $priceId, ?string $referralId = null, ?string $businessName = null): array
     {
         // Subscribe to the tier the user actually selected. Only honour a
-        // price that maps to an active plan; otherwise fall back to the
-        // configured trial price + default plan.
-        $targetPlan = $priceId
-            ? Plan::where('stripe_price_id', $priceId)->where('is_active', true)->first()
-            : null;
-        $priceId = $targetPlan?->stripe_price_id ?? config('services.stripe.trial_price_id');
+        // price a plan on sale sells today (its monthly or yearly tiered
+        // price; a retired plan's or a legacy flat id never qualifies);
+        // otherwise fall back to the configured trial price + default plan.
+        $targetPlan = Plan::findByStripePriceId($priceId);
+        if (! $targetPlan?->sellsPrice($priceId)) {
+            $priceId = config('services.stripe.trial_price_id');
+            $targetPlan = Plan::findByStripePriceId($priceId);
+            if ($targetPlan && ! $targetPlan->sellsPrice($priceId)) {
+                // STRIPE_TRIAL_PRICE_ID still names a flat price of a per-channel plan.
+                throw new BillingNotConfiguredException('Billing is not configured.');
+            }
+        }
         if (! $priceId) {
             throw new BillingNotConfiguredException('Billing is not configured.');
         }
@@ -48,7 +55,10 @@ class SubscriptionStarter
             $this->stripe->nameCustomer($user, $businessName);
         }
 
-        $subscription = $this->stripe->createSubscription($user, $priceId, $user->subscriptionTrialTerms(), $referralId);
+        // Per-channel pricing: the subscription bills the channels connected so far (min 1).
+        $quantity = ChannelBilling::quantityFor($user);
+
+        $subscription = $this->stripe->createSubscription($user, $priceId, $user->subscriptionTrialTerms(), $referralId, $quantity);
 
         $subscriptionId = $subscription['id'];
         $status = $subscription['status'] ?? 'trialing';
@@ -59,7 +69,7 @@ class SubscriptionStarter
 
         $plan = $targetPlan ?? Plan::where('name', Plan::getDefaultPlan())->first();
 
-        DB::transaction(function () use ($user, $plan, $subscriptionId, $priceId, $status, $expiresAt) {
+        DB::transaction(function () use ($user, $plan, $subscriptionId, $priceId, $status, $expiresAt, $quantity) {
             // Deactivate any prior live plan rows.
             $activeIds = $user->plans()
                 ->wherePivotIn('status', User::ACTIVE_SUBSCRIPTION_STATUSES)
@@ -72,6 +82,7 @@ class SubscriptionStarter
                 $user->plans()->attach($plan->id, [
                     'stripe_subscription_id' => $subscriptionId,
                     'stripe_price_id' => $priceId,
+                    'quantity' => $quantity,
                     'status' => $status,
                     'starts_at' => now(),
                     'expires_at' => $expiresAt,
@@ -89,6 +100,8 @@ class SubscriptionStarter
             'expires_at' => $expiresAt,
             'price_id' => $priceId,
             'plan' => $plan,
+            'quantity' => $quantity,
+            'interval' => $plan?->intervalOf($priceId),
         ];
     }
 }

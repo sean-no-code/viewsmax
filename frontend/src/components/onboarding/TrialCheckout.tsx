@@ -16,6 +16,8 @@ import {
   type CheckoutCopy,
 } from "@/components/StripeTrialStep";
 import { ACTIVATION_FEE_USD, checkoutTerms } from "@/lib/access";
+import IntervalToggle from "@/components/billing/IntervalToggle";
+import { channelPrice, isPerChannelPlan, money, priceIdFor, rateLine, MIN_CHANNELS, type Interval } from "@/lib/pricing-tiers";
 import { toast } from "sonner";
 import i18n, { type TFunction } from "i18next";
 import { Trans, useTranslation } from "react-i18next";
@@ -52,6 +54,20 @@ export default function TrialCheckout({ onSubscribed }: TrialCheckoutProps) {
   const [plans, setPlans] = useState<PlanTier[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
+  // Per-channel pricing: monthly or yearly, for the channels connected in step 1 (never fewer than one).
+  const [interval, setInterval] = useState<Interval>("month");
+  const [channels, setChannels] = useState<number>(MIN_CHANNELS);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await viewsMaxApi.getSocialAccounts();
+        if (!cancelled && res?.success && res.data) setChannels(Math.max(MIN_CHANNELS, res.data.length));
+      } catch (_e) { /* one channel, the minimum billed */ }
+    })();
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -74,11 +90,18 @@ export default function TrialCheckout({ onSubscribed }: TrialCheckoutProps) {
 
   const selected = plans.find((p) => p.id === selectedId) ?? null;
 
-  const selPrice = selected ? Math.round(Number(selected.price)) : 0;
+  // What a plan costs at the chosen interval for the user's channels (a flat plan keeps its monthly price).
+  const totalFor = (p: PlanTier): number => channelPrice(p, interval, channels) ?? Number(p.price);
+  const suffixFor = (p: PlanTier): string =>
+    isPerChannelPlan(p) && interval === "year" ? t("trial.checkout.perYearSuffix", "/yr") : t("trial.checkout.perMonthSuffix", "/mo");
+  const selPrice = selected ? totalFor(selected) : 0;
+  const selSuffix = selected ? suffixFor(selected) : t("trial.checkout.perMonthSuffix", "/mo");
+  const selYearly = !!selected && isPerChannelPlan(selected) && interval === "year";
   // Trial copy while the free window is open; null once the plan price is due today.
   const terms = checkoutTerms(user);
   const trialCopy = terms.kind === "window" ? checkoutCopy(terms, t) : null;
   const dueToday = trialCopy ? ACTIVATION_FEE_USD : selPrice;
+  const anyPerChannel = plans.some(isPerChannelPlan);
 
   return (
     <div className="trial-checkout">
@@ -111,12 +134,14 @@ export default function TrialCheckout({ onSubscribed }: TrialCheckoutProps) {
         }}
       >
         <span style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 15, letterSpacing: "-.01em", color: "var(--ink-on-paper-1)" }}>
-          {t("trial.checkout.banner.simpleBilling", "Simple monthly billing")}
+          {anyPerChannel ? t("trial.checkout.banner.perChannelBilling", "Pay per connected channel") : t("trial.checkout.banner.simpleBilling", "Simple monthly billing")}
         </span>
         <span style={{ fontSize: 14, color: "var(--ink-on-paper-2)" }}>
           {trialCopy
             ? <strong style={{ color: "var(--ink-on-paper-1)" }}>{trialCopy.banner?.title}</strong>
-            : <Trans i18nKey="trial.checkout.banner.chargedToday" defaults="Charged <0>today</0>, then monthly" components={[<strong style={{ color: "var(--ink-on-paper-1)" }} />]} />}
+            : selYearly
+              ? <Trans i18nKey="trial.checkout.banner.chargedTodayYearly" defaults="Charged <0>today</0>, then yearly" components={[<strong style={{ color: "var(--ink-on-paper-1)" }} />]} />
+              : <Trans i18nKey="trial.checkout.banner.chargedToday" defaults="Charged <0>today</0>, then monthly" components={[<strong style={{ color: "var(--ink-on-paper-1)" }} />]} />}
         </span>
         <span style={{ fontSize: 14, color: "var(--ink-on-paper-2)" }}>
           <Trans i18nKey="trial.checkout.banner.cancelAnytime" defaults="Cancel anytime from <0>Settings</0>" components={[<strong style={{ color: "var(--ink-on-paper-1)" }} />]} />
@@ -143,6 +168,15 @@ export default function TrialCheckout({ onSubscribed }: TrialCheckoutProps) {
             </div>
             <div style={{ fontSize: 13, color: "var(--ink-on-paper-3)", marginTop: 2 }}>{t("trial.checkout.upgradeAnytime", "Upgrade or downgrade anytime.")}</div>
           </div>
+
+          {anyPerChannel && (
+            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              <IntervalToggle value={interval} onChange={setInterval} />
+              <div style={{ fontSize: 12.5, color: "var(--ink-on-paper-3)" }}>
+                {t("trial.checkout.pricedForChannels", { count: channels, defaultValue_one: "Priced for your {{count}} connected channel. Connect more later and they're added, prorated.", defaultValue_other: "Priced for your {{count}} connected channels. Connect more later and they're added, prorated." })}
+              </div>
+            </div>
+          )}
 
           {loading ? (
             <div style={{ display: "flex", justifyContent: "center", padding: "30px 0" }}>
@@ -210,11 +244,11 @@ export default function TrialCheckout({ onSubscribed }: TrialCheckoutProps) {
                       <div style={{ fontSize: 12.5, color: "var(--ink-on-paper-3)", marginTop: 2 }}>{p.description}</div>
                     )}
                   </div>
-                  <div style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                  <div style={{ textAlign: "right", whiteSpace: "nowrap" }} data-testid={`trial-plan-price-${p.name}`}>
                     <span style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 20, letterSpacing: "-.02em", color: "var(--ink-on-paper-1)" }}>
-                      ${Math.round(Number(p.price))}
+                      {money(totalFor(p))}
                     </span>
-                    <span style={{ fontSize: 12, color: "var(--ink-on-paper-3)" }}>{t("trial.checkout.perMonthSuffix", "/mo")}</span>
+                    <span style={{ fontSize: 12, color: "var(--ink-on-paper-3)" }}>{suffixFor(p)}</span>
                   </div>
                 </div>
               );
@@ -241,6 +275,9 @@ export default function TrialCheckout({ onSubscribed }: TrialCheckoutProps) {
           {selected?.description && (
             <div style={{ fontSize: 14, color: "var(--ink-on-paper-2)", marginTop: 4 }}>{selected.description}</div>
           )}
+          {selected && isPerChannelPlan(selected) && (
+            <div style={{ fontSize: 13, color: "var(--ink-on-paper-3)", marginTop: 6 }}>{rateLine(selected, interval)}</div>
+          )}
           <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 22 }}>
             {selected &&
               featuresFor(selected, t).map((f) => (
@@ -253,17 +290,21 @@ export default function TrialCheckout({ onSubscribed }: TrialCheckoutProps) {
           <div style={{ borderTop: "1px solid var(--line-1)", marginTop: 24, paddingTop: 16, display: "flex", flexDirection: "column", gap: 8 }}>
             <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}>
               <span style={{ color: "var(--ink-on-paper-2)" }}>{t("trial.checkout.dueToday", "Due today")}</span>
-              <span style={{ fontFamily: "var(--font-mono)", fontWeight: 700, fontSize: 15, color: "var(--ink-on-paper-1)" }}>${dueToday}.00</span>
+              <span style={{ fontFamily: "var(--font-mono)", fontWeight: 700, fontSize: 15, color: "var(--ink-on-paper-1)" }}>${dueToday.toFixed(2)}</span>
             </div>
             <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "2px 12px", fontSize: 13, color: "var(--ink-on-paper-3)" }}>
-              <span>{t("trial.checkout.renewsMonthly", "Renews monthly")}</span>
-              <span style={{ fontFamily: "var(--font-mono)" }}>{t("trial.checkout.pricePerMonth", "${{price}}/mo", { price: selPrice })}</span>
+              <span>{selYearly ? t("trial.checkout.renewsYearly", "Renews yearly") : t("trial.checkout.renewsMonthly", "Renews monthly")}</span>
+              <span style={{ fontFamily: "var(--font-mono)" }}>
+                {selected && isPerChannelPlan(selected)
+                  ? t("trial.checkout.priceForChannels", { count: channels, price: `${money(selPrice)}${selSuffix}`, defaultValue_one: "{{price}} for {{count}} channel", defaultValue_other: "{{price}} for {{count}} channels" })
+                  : t("trial.checkout.pricePerMonth", "${{price}}/mo", { price: selPrice })}
+              </span>
             </div>
           </div>
         </div>
 
         {/* RIGHT — payment */}
-        <PaymentColumn priceId={selected?.stripe_price_id ?? undefined} price={selPrice} trialCopy={trialCopy} onSubscribed={onSubscribed} />
+        <PaymentColumn priceId={(selected ? priceIdFor(selected, interval) ?? selected.stripe_price_id : null) ?? undefined} price={selPrice} trialCopy={trialCopy} onSubscribed={onSubscribed} />
       </div>
     </div>
   );
@@ -368,11 +409,14 @@ const ctaStyle: React.CSSProperties = {
   cursor: "pointer",
 };
 
+/** "7" or "29.50": the dollars after the "$" the copy already carries. */
+const formatPrice = (price: number): string => (Number.isInteger(price) ? String(price) : price.toFixed(2));
+
 const reassurance = (price: number, trialCopy: CheckoutCopy | null, t: TFunction) => (
   <div style={{ fontSize: 12.5, color: "var(--ink-on-paper-3)", textAlign: "center", lineHeight: 1.5 }}>
     {trialCopy
       ? trialCopy.note
-      : t("trial.checkout.reassurance", "Your card is charged ${{price}} today, then monthly. Cancel in one click from Settings — no calls, no forms.", { price })}
+      : t("trial.checkout.reassurance", "Your card is charged ${{price}} today, then monthly. Cancel in one click from Settings — no calls, no forms.", { price: formatPrice(price) })}
   </div>
 );
 
@@ -475,7 +519,7 @@ function CardForm({ priceId, price, trialCopy, onSubscribed, email }: PaymentCol
             <Loader2 className="animate-spin" size={16} /> {trialCopy ? trialCopy.busy : t("trial.checkout.subscribing", "Subscribing…")}
           </span>
         ) : (
-          trialCopy ? trialCopy.cta : t("trial.checkout.subscribeCta", "Subscribe — ${{price}} today", { price })
+          trialCopy ? trialCopy.cta : t("trial.checkout.subscribeCta", "Subscribe — ${{price}} today", { price: formatPrice(price) })
         )}
       </button>
       {reassurance(price, trialCopy, t)}
@@ -512,7 +556,7 @@ function MockPaymentForm({ priceId, price, trialCopy, onSubscribed }: PaymentCol
         ) : (
           trialCopy
             ? t("checkout.payment.mock.cta", "{{cta}} (mock)", { cta: trialCopy.cta })
-            : t("trial.checkout.mock.subscribeCta", "Subscribe — ${{price}} today (mock)", { price })
+            : t("trial.checkout.mock.subscribeCta", "Subscribe — ${{price}} today (mock)", { price: formatPrice(price) })
         )}
       </button>
       {reassurance(price, trialCopy, t)}

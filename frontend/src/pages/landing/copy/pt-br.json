@@ -201,23 +201,23 @@
   },
   "pricing": {
     "eyebrow": "PREÇOS",
-    "title": "Grátis para começar. Barato para crescer.",
-    "sub": "Agende em todos os canais, acompanhe cada venda e escolha o plano que cresce com você.",
+    "title": "Pague por canal. Cresça no seu ritmo.",
+    "sub": "Cada plano é cobrado por canal conectado, mensal ou anual. Comece com um e adicione mais conforme você cresce.",
     "popular": "POPULAR",
     "perMonth": "/mês",
     "talkToUs": "Fale com a gente",
+    "from": "A partir de {{price}}/mês por canal",
+    "seeAll": "Ver todos os preços",
     "tiers": {
       "Starter": {
         "blurb": "Lance sua primeira oferta.",
         "feats": [
-          "5 canais",
           "400 posts/mês"
         ]
       },
       "Creator": {
         "blurb": "Para marcas que vendem.",
         "feats": [
-          "30 canais",
           "Posts ilimitados/mês",
           "Análises de canais e publicações"
         ]
@@ -225,7 +225,6 @@
       "Agency": {
         "blurb": "Para equipes e agências.",
         "feats": [
-          "Canais ilimitados",
           "Posts ilimitados/mês",
           "Análises de canais e publicações",
           "Links rastreados e atribuição de receita"

@@ -64,6 +64,109 @@ class StripeServiceRequestsTest extends TestCase
         $this->assertTrue($result['cancel_at_period_end']);
     }
 
+    // --- Per-channel pricing: the item quantity is the channel count ---------
+
+    public function test_price_change_sends_the_quantity_when_given(): void
+    {
+        $this->stripe
+            ->on('GET', '/v1/subscriptions/sub_1', $this->subscription('sub_1'))
+            ->on('POST', '/v1/subscriptions/sub_1', $this->subscription('sub_1'));
+
+        $this->service()->changeSubscriptionPrice('sub_1', 'price_new', 3);
+
+        $params = $this->stripe->requestsTo('POST', '/v1/subscriptions/sub_1')[0]['params'];
+        $this->assertSame([['id' => 'si_1', 'price' => 'price_new', 'quantity' => 3]], $params['items']);
+        $this->assertSame('create_prorations', $params['proration_behavior']);
+    }
+
+    public function test_quantity_change_prorates_and_touches_only_the_quantity(): void
+    {
+        $this->stripe
+            ->on('GET', '/v1/subscriptions/sub_1', $this->subscription('sub_1', ['cancel_at_period_end' => true]))
+            ->on('POST', '/v1/subscriptions/sub_1', $this->subscription('sub_1', ['items' => ['object' => 'list', 'data' => [['id' => 'si_1', 'object' => 'subscription_item', 'quantity' => 4]]]]));
+
+        $result = $this->service()->updateSubscriptionQuantity('sub_1', 4);
+
+        $params = $this->stripe->requestsTo('POST', '/v1/subscriptions/sub_1')[0]['params'];
+        $this->assertSame([['id' => 'si_1', 'quantity' => 4]], $params['items']);
+        $this->assertSame('create_prorations', $params['proration_behavior']);
+        $this->assertArrayNotHasKey('cancel_at_period_end', $params);
+        $this->assertSame(4, $result['items']['data'][0]['quantity']);
+    }
+
+    public function test_quantity_change_throws_when_stripe_refuses(): void
+    {
+        $this->stripe
+            ->on('GET', '/v1/subscriptions/sub_1', $this->subscription('sub_1'))
+            ->failOn('POST', '/v1/subscriptions/sub_1', 400, 'No such subscription item');
+
+        $this->expectException(\Exception::class);
+        $this->expectExceptionMessage('No such subscription item');
+
+        $this->service()->updateSubscriptionQuantity('sub_1', 2);
+    }
+
+    public function test_retrieve_price_describes_a_tiered_price(): void
+    {
+        $this->stripe->on('GET', '/v1/prices/price_tiered', [
+            'id' => 'price_tiered',
+            'object' => 'price',
+            'currency' => 'usd',
+            'unit_amount' => null,
+            'billing_scheme' => 'tiered',
+            'tiers_mode' => 'graduated',
+            'recurring' => ['interval' => 'year', 'interval_count' => 1],
+            'tiers' => [
+                ['up_to' => 1, 'unit_amount' => 7000, 'flat_amount' => null],
+                ['up_to' => 10, 'unit_amount' => 2500, 'flat_amount' => null],
+                ['up_to' => null, 'unit_amount' => 400, 'flat_amount' => null],
+            ],
+        ]);
+
+        $price = $this->service()->retrievePrice('price_tiered');
+
+        $this->assertSame('tiered', $price['billing_scheme']);
+        $this->assertSame('graduated', $price['tiers_mode']);
+        $this->assertSame('year', $price['interval']);
+        $this->assertSame('USD', $price['currency']);
+        $this->assertSame(70.0, $price['amount'], 'the first band stands in for the amount');
+        $this->assertSame([
+            ['up_to' => 1, 'unit_amount' => 7000],
+            ['up_to' => 10, 'unit_amount' => 2500],
+            ['up_to' => null, 'unit_amount' => 400],
+        ], $price['tiers']);
+        $this->assertSame(['tiers'], $this->stripe->requestsTo('GET', '/v1/prices/price_tiered')[0]['params']['expand']);
+    }
+
+    public function test_retrieve_price_describes_a_flat_price_as_before(): void
+    {
+        $this->stripe->on('GET', '/v1/prices/price_flat', [
+            'id' => 'price_flat', 'object' => 'price', 'currency' => 'usd', 'unit_amount' => 3900,
+            'billing_scheme' => 'per_unit', 'recurring' => ['interval' => 'month', 'interval_count' => 1],
+        ]);
+
+        $price = $this->service()->retrievePrice('price_flat');
+
+        $this->assertSame(39.0, $price['amount']);
+        $this->assertSame('per_unit', $price['billing_scheme']);
+        $this->assertSame('month', $price['interval']);
+        $this->assertNull($price['tiers']);
+    }
+
+    public function test_checkout_session_carries_the_quantity(): void
+    {
+        $this->stripe
+            ->on('GET', '/v1/customers/cus_1', ['id' => 'cus_1', 'object' => 'customer'])
+            ->on('POST', '/v1/checkout/sessions', ['id' => 'cs_1', 'object' => 'checkout.session']);
+        $user = new User(['email' => 'five@example.com', 'stripe_customer_id' => 'cus_1']);
+        $user->id = 5;
+
+        $this->service()->createCheckoutSession($user, 'price_m', null, null, null, 5);
+
+        $params = $this->stripe->requestsTo('POST', '/v1/checkout/sessions')[0]['params'];
+        $this->assertSame([['price' => 'price_m', 'quantity' => 5]], $params['line_items']);
+    }
+
     // --- Item 3: voiding a dead subscription's open invoices ----------------
 
     private function invoiceList(array $ids): array

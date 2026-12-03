@@ -5,12 +5,15 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class Post extends Model
 {
     const STATUS_DRAFT = 'draft';
+
     const STATUS_SCHEDULED = 'scheduled';
+
     const STATUS_POSTED = 'posted';
 
     protected $fillable = [
@@ -33,12 +36,28 @@ class Post extends Model
 
     /**
      * Count every post that goes out on its owner (users.posts_published_count),
-     * whichever path published it — "post now" or posts:publish-due. The count
-     * outlives the post, which is what App\Support\PostAllowance needs.
+     * whichever path published it — "post now" or posts:publish-due — and log it
+     * in post_publications with the time, for the per-billing-period allowance.
+     * Both outlive the post, which is what App\Support\PostAllowance needs.
      */
     protected static function booted(): void
     {
-        $count = fn (Post $post) => User::whereKey($post->user_id)->increment('posts_published_count');
+        $count = function (Post $post) {
+            User::whereKey($post->user_id)->increment('posts_published_count');
+
+            // The ledger is bookkeeping: a failure here must never fail the publish.
+            try {
+                DB::table('post_publications')->insert([
+                    'user_id' => $post->user_id,
+                    'post_id' => $post->id,
+                    'published_at' => now(),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        };
 
         static::created(function (Post $post) use ($count) {
             if ($post->status === self::STATUS_POSTED) {

@@ -37,6 +37,8 @@ class PostTarget extends Model
             // The published transition is the trigger for everything that
             // follows a live post: composed comments and Boosts checks.
             if ($target->status === self::STATUS_PUBLISHED && $target->wasChanged('status')) {
+                // Before the follow-ups: a channel posted to stays billed until renewal.
+                \App\Services\Billing\ChannelUsage::recordPublication($target->social_account_id, $target->published_at);
                 \App\Services\Social\CommentDispatcher::onTargetPublished($target);
                 \App\Services\Social\BoostScheduler::onTargetPublished($target);
             }

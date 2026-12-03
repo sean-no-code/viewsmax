@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\Plan;
+use App\Services\Billing\ChannelBilling;
 use App\Services\StripeService;
 use App\Services\SubscriptionStarter;
 use App\Support\UserAccess;
@@ -45,7 +46,9 @@ class WebBillingController extends Controller
         return view('auth.billing', [
             'client' => $client,
             'hasAgent' => $request->session()->has(WebRegisterController::SESSION_AUTHORIZE_URL),
-            'plans' => Plan::active()->where('price', '>', 0)->orderBy('price')->get(),
+            'plans' => Plan::active()->where('price', '>', 0)->whereNotNull('stripe_price_id')->orderBy('price')->get(),
+            // Per-channel pricing: the channels connected at /register/setup are what the plan bills (min 1).
+            'quantity' => ChannelBilling::quantityFor($user),
             'trialEnd' => isset($terms['trial_end']) ? Carbon::createFromTimestamp($terms['trial_end']) : null,
             'publishableKey' => config('services.stripe.key'),
             'clientSecret' => $clientSecret,

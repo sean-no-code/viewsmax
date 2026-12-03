@@ -26,10 +26,12 @@ const Checkout = () => {
 
   // Get plan details from URL params or use defaults
   const planName = searchParams.get("plan") || "Creator Pro";
+  // The total Plans computed for the chosen interval and channel count (per-channel pricing).
   const planPrice = searchParams.get("price") || "29";
   const planPeriod = searchParams.get("period") || "month";
-  // Plans always sends "month"; show it in the UI language, pass anything else through.
-  const periodLabel = planPeriod === "month" ? t("checkout.period.month", "month") : planPeriod;
+  const periodLabel = planPeriod === "year" ? t("checkout.period.year", "year") : planPeriod === "month" ? t("checkout.period.month", "month") : planPeriod;
+  // How many channels that total covers; absent on a flat-priced plan.
+  const channelCount = Number(searchParams.get("channels")) || 0;
   const planDescription = searchParams.get("description") || t("checkout.defaultDescription", "Monthly Subscription");
   // Stripe price id of the selected tier — forwarded so the subscription is
   // created on the chosen plan rather than the trial default.
@@ -100,16 +102,21 @@ const Checkout = () => {
                   {/* Pricing */}
                   <div className="bg-muted/50 rounded-lg p-4">
                     <div className="flex items-baseline justify-between mb-2">
-                      <span className="text-muted-foreground">{t("checkout.summary.monthlyPrice", "Monthly Price")}</span>
+                      <span className="text-muted-foreground">{planPeriod === "year" ? t("checkout.summary.yearlyPrice", "Yearly Price") : t("checkout.summary.monthlyPrice", "Monthly Price")}</span>
                       <div className="flex items-baseline gap-1">
                         <span className="text-3xl font-bold text-foreground">${planPrice}</span>
                         <span className="text-muted-foreground">/{periodLabel}</span>
                       </div>
                     </div>
+                    {channelCount > 0 && (
+                      <p className="text-sm text-muted-foreground mb-2">
+                        {t("checkout.summary.forChannels", { count: channelCount, defaultValue_one: "for your {{count}} connected channel · each channel you connect later is added, prorated", defaultValue_other: "for your {{count}} connected channels · each channel you connect later is added, prorated" })}
+                      </p>
+                    )}
                     <div className="border-t pt-3 mt-3">
                       <div className="flex items-center justify-between text-sm">
                         <span className="text-muted-foreground">{t("checkout.summary.dueToday", "Due Today")}</span>
-                        <span className={`text-lg font-semibold ${chargeNow ? "text-foreground" : "text-green-600"}`}>{chargeNow ? `$${planPrice}.00` : `$${ACTIVATION_FEE_USD}.00`}</span>
+                        <span className={`text-lg font-semibold ${chargeNow ? "text-foreground" : "text-green-600"}`}>{chargeNow ? `$${Number(planPrice).toFixed(2)}` : `$${ACTIVATION_FEE_USD}.00`}</span>
                       </div>
                       <p className="text-xs text-muted-foreground mt-2">
                         {chargeNow ? t("checkout.summary.chargedToday", "Your free trial has ended — charged today") : t("checkout.summary.noChargeToday", "Free trial — nothing charged today")}

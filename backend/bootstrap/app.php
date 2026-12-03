@@ -57,6 +57,14 @@ return Application::configure(basePath: dirname(__DIR__))
             ->environments(['production'])
             ->withoutOverlapping(10);
 
+        // A channel posted to and then disconnected stays billed until renewal;
+        // just before renewal, take it off so the renewal invoice bills only
+        // what is connected (App\Services\Billing\ChannelUsage).
+        $schedule->command('channels:release-held')
+            ->hourly()
+            ->withoutOverlapping(30)
+            ->onFailure(fn () => \Illuminate\Support\Facades\Log::error('channels:release-held scheduled run failed'));
+
         // Prices live in Stripe; keep plans.price in step with them (also run
         // by deployment.sh so a dashboard change lands on the next deploy).
         $schedule->command('plans:sync-stripe-prices')

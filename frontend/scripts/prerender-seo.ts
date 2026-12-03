@@ -64,7 +64,7 @@ const routes: Route[] = [
   ...CHANNEL_LIST.map((c) => ({ path: c.slug, ...c.seo, jsonLd: buildChannelJsonLd(c) })),
   // Privacy, terms, and AI docs: without a file per route the host serves
   // them with HTTP 404 (see src/lib/static-page-seo.ts).
-  ...STATIC_PAGE_SEO.map((p) => ({ ...p, jsonLd: [] })),
+  ...STATIC_PAGE_SEO.map((p) => ({ ...p, jsonLd: p.jsonLd ?? [] })),
   ...HOME_LOCALES.filter((l) => l.path !== "/").map((l) => ({
     path: l.path,
     ...l.copy.seo,
