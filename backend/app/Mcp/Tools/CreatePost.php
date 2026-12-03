@@ -10,7 +10,6 @@ use App\Services\Social\PostPublishDispatcher;
 use App\Services\Social\SocialProviderManager;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Validator;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
@@ -159,7 +158,7 @@ class CreatePost extends ViewsMaxTool
             ])
             ->integer('brand_id')->description('Post to every connected account in this brand (see list_brands) instead of platforms.')->optional()
             ->string('caption')->description('Post text / caption. For YouTube it is the video title (required to publish).')->optional()
-            ->raw('status', ['type' => 'string', 'enum' => self::STATUSES, 'description' => 'draft (default), scheduled, or posted.'])
+            ->raw('status', ['type' => 'string', 'enum' => self::STATUSES, 'description' => 'draft (default), scheduled, or posted.' . self::STATUS_NOTE])
             ->string('scheduled_at')->description('ISO-8601 datetime; required when status is scheduled.')->optional()
             ->raw('media', [
                 'type' => 'array',
@@ -209,6 +208,10 @@ class CreatePost extends ViewsMaxTool
 
     public const STATUSES = [Post::STATUS_DRAFT, Post::STATUS_SCHEDULED, Post::STATUS_POSTED];
 
+    /** The two words for "out": the post is `posted`, a platform target is `published`. */
+    public const STATUS_NOTE = ' A post is "posted" once publishing has started ("published" is accepted too); '
+        . 'each platform target then reports published or failed.';
+
     /**
      * The option values with a fixed set, declared so a client sees them in
      * the schema and "public" or "self only" still match. Other option keys
@@ -239,7 +242,7 @@ class CreatePost extends ViewsMaxTool
         }
 
         // AI pre-guards only; PostController::store owns the payload rules.
-        Validator::validate($arguments, [
+        $this->validate($arguments, [
             'platforms' => 'required_without:brand_id|array|min:1',
             'platforms.*' => 'string|max:40',
             'brand_id' => 'nullable|integer',
@@ -306,7 +309,7 @@ class CreatePost extends ViewsMaxTool
     {
         $brand = $this->user()->brands()->with(['socialAccounts', 'connections'])->find($brandId);
         if (! $brand) {
-            return [[], [], Reply::error('Brand not found. Use list_brands to see available brands.')];
+            return [[], [], Reply::notFound("Brand {$brandId} not found.", NextSteps::FIND_BRAND)];
         }
 
         $targets = $brand->socialAccounts

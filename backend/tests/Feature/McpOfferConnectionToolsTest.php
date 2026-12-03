@@ -371,11 +371,11 @@ class McpOfferConnectionToolsTest extends TestCase
 
         $data = $this->toolJson($this->callTool($key, 'get_offer', ['id' => $offer->id, 'limit' => 2]));
 
-        $this->assertSame([3, 3, 1], [$data['link_count'], $data['clicks'], $data['visitors']]);
+        $this->assertSame([3, 3, 1], [$data['link_count'], $data['clicks'], $data['link_visitors']]);
         $this->assertCount(2, $data['links']);
         $this->assertTrue($data['links_has_more']);
         // Most clicked first.
-        $this->assertSame(['email', 3, 1], [$data['links'][0]['placement'], $data['links'][0]['clicks'], $data['links'][0]['visitors']]);
+        $this->assertSame(['email', 3, 1], [$data['links'][0]['placement'], $data['links'][0]['clicks'], $data['links'][0]['link_visitors']]);
         $this->assertSame([['host' => 'mail.example.com', 'count' => 3]], $data['links'][0]['top_referrers']);
         $this->assertStringStartsWith('https://example.com/course?trk=', $data['links'][0]['url']);
 
@@ -412,14 +412,23 @@ class McpOfferConnectionToolsTest extends TestCase
         $key = $this->mcpKey($user);
         $data = $this->toolJson($this->callTool($key, 'get_offer_stats', []));
 
-        foreach (['views', 'clicks', 'callsBooked', 'emailSignups', 'sales', 'eventCount', 'next_steps'] as $field) {
-            $this->assertArrayHasKey($field, $data, "Missing stats field {$field}");
-        }
+        // Same names and types as every other tool: snake_case, numbers as
+        // numbers (the web API says callsBooked and gives sales as "297.00").
+        // site_visitors is all traffic to the user's pages, so it is named
+        // apart from the link_visitors of list_offers / get_offer.
+        $this->assertSame(
+            ['offers', 'video_views', 'site_visitors', 'clicks', 'conversions', 'calls_booked', 'email_signups', 'revenue', 'view_conversion_rate', 'next_steps'],
+            array_keys($data)
+        );
+        $this->assertSame([1, 0], [$data['offers'], $data['site_visitors']]);
+        $this->assertIsNotString($data['revenue']);
+        $this->assertEquals(0, $data['revenue']);
+        $this->assertStringContainsString('site_visitors', $data['next_steps']);
 
         // A date nobody can read is an argument problem, not a server crash.
         $bad = $this->callTool($key, 'get_offer_stats', ['from' => 'last Blursday']);
         $this->assertToolError($bad);
-        $this->assertStringContainsString('from', $bad->json('result.content.0.text'));
+        $this->assertStringContainsString('from must be a date (YYYY-MM-DD', $bad->json('result.content.0.text'));
     }
 
     public function test_get_stats_timeseries_returns_daily_buckets(): void
@@ -434,7 +443,7 @@ class McpOfferConnectionToolsTest extends TestCase
 
         $this->assertCount(7, $data['days']);
         $this->assertFalse($data['truncated']);
-        $this->assertSame(['date', 'clicks', 'visitors', 'views', 'revenue', 'conversions'], array_keys($data['days'][0]));
+        $this->assertSame(['date', 'clicks', 'site_visitors', 'video_views', 'conversions', 'revenue'], array_keys($data['days'][0]));
     }
 
     public function test_get_stats_timeseries_returns_at_most_a_year_of_days(): void

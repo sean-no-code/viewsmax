@@ -5,7 +5,6 @@ namespace App\Mcp\Tools;
 use App\Http\Controllers\OutlierChannelIngestController;
 use App\Mcp\Reply;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
@@ -49,14 +48,18 @@ class GetOutlierChannelIngest extends ViewsMaxTool
 
     protected function run(array $arguments): array|Reply
     {
-        $validated = Validator::validate($arguments, [
+        $validated = $this->validate($arguments, [
             'ingest_id' => 'required|integer|min:1',
         ]);
 
         return $this->callController(
             fn (Request $request) => app(OutlierChannelIngestController::class)->show($request, (int) $validated['ingest_id']),
             [],
-            fn (array $data) => $data['data'] ?? $data
+            fn (array $data) => $data['data'] ?? $data,
+            Reply::notFound(
+                "Ingest {$validated['ingest_id']} not found.",
+                'Use the ingest_id that add_outlier_channel returned for this user.'
+            ),
         );
     }
 }

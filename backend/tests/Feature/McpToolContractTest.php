@@ -89,7 +89,7 @@ class McpToolContractTest extends TestCase
             }
 
             $source = file_get_contents($file);
-            foreach (['ToolResult', 'json_encode', 'JSON_PRETTY_PRINT', 'function handle('] as $forbidden) {
+            foreach (['ToolResult', 'json_encode', 'JSON_PRETTY_PRINT', 'function handle(', 'Validator::validate('] as $forbidden) {
                 $this->assertStringNotContainsString(
                     $forbidden,
                     $source,
@@ -165,7 +165,10 @@ class McpToolContractTest extends TestCase
 
         $error = $this->toolReturning(Reply::error('No post with id 9.'))->handle([])->toArray();
         $this->assertTrue($error['isError']);
-        $this->assertSame('{"error_category":"validation","is_retryable":false,"message":"No post with id 9."}', $error['content'][0]['text']);
+        $this->assertSame(
+            '{"error_category":"validation","is_retryable":false,"message":"No post with id 9.","next_steps":"Correct the arguments the message names and call the tool again."}',
+            $error['content'][0]['text']
+        );
         $this->assertSame(Reply::BAD_ARGS, request()->attributes->get(McpAuditLog::OUTCOME_ATTRIBUTE));
     }
 
@@ -184,6 +187,75 @@ class McpToolContractTest extends TestCase
         $this->assertSame(['validation', false], $kind($text(Reply::error('m', Reply::TOO_LARGE))));
         $this->assertSame(['transient', true], $kind($text(Reply::error('m', Reply::UPSTREAM))));
         $this->assertSame(['transient', true], $kind($text(Reply::error('m', Reply::SERVER_ERROR))));
+        $this->assertSame(['not_found', false], $kind($text(Reply::notFound('m', 'n'))));
+
+        // And every one of them says what to do next.
+        foreach ([Reply::error('m'), Reply::error('m', Reply::UPSTREAM), Reply::notFound('m', 'look it up'), Reply::state('s', 'm', 'n')] as $reply) {
+            $this->assertNotSame('', $text($reply)['next_steps']);
+        }
+    }
+
+    // ── What the server tells the AI to call ────────────────────────────────
+
+    /** Every tool the code defines, served or withdrawn, by name. */
+    private function definedToolNames(): array
+    {
+        return collect(glob(app_path('Mcp/Tools/*.php')))
+            ->map(fn (string $file) => 'App\\Mcp\\Tools\\' . basename($file, '.php'))
+            ->reject(fn (string $class) => $class === ViewsMaxTool::class)
+            ->mapWithKeys(fn (string $class) => [$class => app($class)->name()])
+            ->all();
+    }
+
+    public function test_every_tool_class_is_either_served_or_listed_as_withdrawn(): void
+    {
+        // A tool left out of both lists would answer "Tool not found" to a
+        // client that still has it: withdrawn tools must be named as such.
+        $server = new ViewsMaxServer;
+
+        $this->assertEqualsCanonicalizing(
+            array_keys($this->definedToolNames()),
+            [...$server->tools, ...$server->retired],
+            'Every class in app/Mcp/Tools belongs in ViewsMaxServer::$tools or ::$retired.'
+        );
+        $this->assertSame([], array_values(array_intersect($server->tools, $server->retired)));
+    }
+
+    public function test_nothing_the_server_says_names_a_tool_it_does_not_serve(): void
+    {
+        // Descriptions, next_steps, the instructions and the prompt tell the
+        // AI which tool to call next. A name that isn't served is a call that
+        // fails, on every conversation that reaches that step.
+        config(['social.platforms.pinterest.client_id' => 'id', 'social.platforms.pinterest.client_secret' => 'secret']);
+        $key = $this->mcpKey($this->agencyUser());
+
+        $tools = collect($this->rpc($key, 'tools/list', ['per_page' => 50])->json('result.tools'));
+        $served = $tools->pluck('name')->all();
+
+        $texts = [
+            'tool descriptions and schemas' => json_encode($tools->all(), JSON_UNESCAPED_SLASHES),
+            'server instructions' => $this->rpc($key, 'initialize', [
+                'protocolVersion' => '2025-03-26', 'capabilities' => [], 'clientInfo' => ['name' => 't', 'version' => '1'],
+            ])->json('result.instructions'),
+            'find-outliers prompt' => $this->rpc($key, 'prompts/get', ['name' => 'find-outliers', 'arguments' => ['niche' => 'golf']])
+                ->json('result.messages.0.content.text'),
+            'next steps' => implode("\n", [
+                ...array_filter((new \ReflectionClass(\App\Mcp\NextSteps::class))->getConstants(), 'is_string'),
+                \App\Mcp\NextSteps::breakdownFailed(null),
+                \App\Mcp\NextSteps::breakdownFailed('Download failed'),
+            ]),
+        ];
+
+        $verbs = 'list|get|create|update|delete|search|fetch|save|remove|generate|upload|disconnect|add';
+        foreach ($texts as $where => $text) {
+            preg_match_all("/\\b(?:{$verbs})_[a-z]+(?:_[a-z]+)*\\b/", (string) $text, $matches);
+
+            $this->assertSame(
+                [],
+                array_values(array_diff(array_unique($matches[0]), $served)),
+                "The {$where} name tools the server does not serve."
+            );
+        }
     }
 
     // ── Every tool, on an account with a lot of everything ──────────────────
@@ -302,7 +374,10 @@ class McpToolContractTest extends TestCase
             'list_outliers' => [[], ['per_page' => 500]],
             'get_outlier' => [['platform' => 'youtube', 'video_id' => 'outlier0001']],
             'fetch_outlier' => [['platform' => 'youtube', 'url' => 'https://www.youtube.com/watch?v=outlier0001']],
-            'get_outlier_breakdown' => [['platform' => 'youtube', 'video_id' => 'outlier0001']],
+            'get_outlier_breakdown' => [
+                ['platform' => 'youtube', 'video_id' => 'outlier0001'],
+                ['platform' => 'youtube', 'video_id' => 'outlier0001', 'include_transcript' => true],
+            ],
             'generate_outlier_breakdown' => [['platform' => 'youtube', 'video_id' => 'outlier0001']],
             'list_saved_outliers' => [[], ['limit' => 500]],
             'search_outliers' => [['term' => 'ai agents']],

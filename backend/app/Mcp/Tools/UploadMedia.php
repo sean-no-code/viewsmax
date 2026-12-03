@@ -8,7 +8,6 @@ use App\Support\PostAllowance;
 use App\Support\SafeHttp;
 use App\Support\UnsafeUrlException;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
@@ -61,7 +60,7 @@ class UploadMedia extends ViewsMaxTool
             return Reply::state('limit_reached', $this->userFacingError($refusal['message']), NextSteps::LIMIT_REACHED);
         }
 
-        $validated = Validator::validate($arguments, ['url' => 'required|url']);
+        $validated = $this->validate($arguments, ['url' => 'required|url']);
 
         $maxBytes = ((int) config('mcp.upload_max_mb', 100)) * 1024 * 1024;
 

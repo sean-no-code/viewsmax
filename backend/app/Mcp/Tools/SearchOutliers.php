@@ -7,7 +7,6 @@ use App\Mcp\NextSteps;
 use App\Mcp\Reply;
 use App\Services\YouTubeSearchService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
@@ -48,7 +47,7 @@ class SearchOutliers extends ViewsMaxTool
             return $limited;
         }
 
-        $validated = Validator::validate($arguments, [
+        $validated = $this->validate($arguments, [
             'term' => 'required|string|min:2|max:'.YouTubeSearchService::MAX_TERM_LENGTH,
             'exact_match' => 'nullable|boolean',
         ]);

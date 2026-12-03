@@ -6,7 +6,6 @@ use App\Http\Controllers\TrackingEventController;
 use App\Mcp\Reply;
 use App\Mcp\Tools\Concerns\RequiresMonetization;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Validator;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
@@ -33,8 +32,10 @@ class GetStatsTimeseries extends ViewsMaxTool
 
     public function description(): string
     {
-        return 'Daily time-series of clicks and attributed revenue (one bucket per day, '
-            . 'gaps zero-filled). Defaults to the last 28 days; filter with from/to '
+        return 'Daily time-series of tracked-link clicks, conversions and attributed revenue, with '
+            . 'video_views gained and site_visitors (everyone the tracker saw on the user\'s pages that '
+            . 'day, from any source, so usually far above clicks). One bucket per day, '
+            . 'gaps zero-filled. Defaults to the last 28 days; filter with from/to '
             . 'and optionally a single offer via event_id. At most ' . self::MAX_DAYS
             . ' days per call (the latest ones when the range is longer).'
             . self::PLAN_NOTE;
@@ -53,7 +54,7 @@ class GetStatsTimeseries extends ViewsMaxTool
 
     protected function run(array $arguments): array|Reply
     {
-        $validated = Validator::validate($arguments, [
+        $validated = $this->validate($arguments, [
             'from' => 'nullable|date',
             'to' => 'nullable|date',
             'event_id' => 'nullable|integer',
@@ -78,7 +79,14 @@ class GetStatsTimeseries extends ViewsMaxTool
             fn (array $data) => [
                 'from' => $params['from'],
                 'to' => $params['to'],
-                'days' => $data['data'] ?? [],
+                'days' => array_map(fn (array $day) => [
+                    'date' => $day['date'],
+                    'clicks' => $day['clicks'],
+                    'site_visitors' => $day['visitors'],
+                    'video_views' => $day['views'],
+                    'conversions' => $day['conversions'],
+                    'revenue' => $day['revenue'],
+                ], $data['data'] ?? []),
                 'truncated' => $truncated,
                 'next_steps' => $truncated
                     ? 'Only the latest ' . self::MAX_DAYS . ' days fit in one result. For earlier days call '

@@ -6,7 +6,6 @@ use App\Http\Controllers\OutlierController;
 use App\Mcp\NextSteps;
 use App\Mcp\Reply;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
@@ -46,7 +45,7 @@ class FetchOutlier extends ViewsMaxTool
             return $limited;
         }
 
-        $validated = Validator::validate($arguments, [
+        $validated = $this->validate($arguments, [
             'platform' => 'required|string|in:youtube,tiktok,instagram',
             'url' => 'required|url|max:2048',
         ]);

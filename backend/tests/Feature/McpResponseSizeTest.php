@@ -38,7 +38,7 @@ class McpResponseSizeTest extends TestCase
         $this->assertStringContainsString('"name":"دورة"', $list);
         $this->assertStringContainsString('"offer_url":"https://example.com/course"', $list);
         $this->assertSame(
-            ['id', 'name', 'offer_url', 'created_at', 'link_count', 'clicks', 'visitors', 'conversions', 'calls_booked',
+            ['id', 'name', 'offer_url', 'created_at', 'link_count', 'clicks', 'link_visitors', 'conversions', 'calls_booked',
                 'email_signups', 'revenue', 'video_views', 'view_conversion_rate'],
             array_keys(json_decode($list, true)['offers'][0])
         );
@@ -50,7 +50,7 @@ class McpResponseSizeTest extends TestCase
         $this->assertSame('https://example.com/course?trk=abc123', $link['url']);
     }
 
-    public function test_a_long_transcript_is_cut_at_a_whole_line_and_flagged(): void
+    public function test_the_transcript_is_left_out_unless_asked_for_and_then_cut_at_a_whole_line(): void
     {
         $channel = OutlierChannel::create(['platform' => 'youtube', 'youtube_channel_id' => 'c1', 'channel_name' => 'Creator']);
         OutlierVideo::create(['platform' => 'youtube', 'channel_id' => $channel->id, 'youtube_video_id' => 'longvideo01', 'title' => 'Long']);
@@ -66,13 +66,27 @@ class McpResponseSizeTest extends TestCase
         ]);
         $key = $this->mcpKey($this->agencyUser());
 
-        $long = $this->toolJson($this->callTool($key, 'get_outlier_breakdown', ['platform' => 'youtube', 'video_id' => 'longvideo01']));
+        // By default: the analysis without the transcript (about 20,000
+        // characters for a 12-minute video), and how long the transcript is.
+        $text = $this->toolText($this->callTool($key, 'get_outlier_breakdown', ['platform' => 'youtube', 'video_id' => 'longvideo01']));
+        $default = json_decode($text, true);
+        $this->assertArrayNotHasKey('transcript', $default['payload']);
+        $this->assertSame(400, $default['payload']['transcript_lines']);
+        $this->assertSame('Bold claim', $default['payload']['hook'][0]['line']);
+        $this->assertStringContainsString('include_transcript', $default['next_steps']);
+        $this->assertLessThan(2000, mb_strlen($text));
+
+        $long = $this->toolJson($this->callTool($key, 'get_outlier_breakdown', [
+            'platform' => 'youtube', 'video_id' => 'longvideo01', 'include_transcript' => true,
+        ]));
         $this->assertTrue($long['payload']['transcript_truncated']);
         // 100 characters a line, 15,000 characters kept: 150 whole lines.
         $this->assertCount(150, $long['payload']['transcript']);
         $this->assertSame('Bold claim', $long['payload']['hook'][0]['line']);
 
-        $short = $this->toolJson($this->callTool($key, 'get_outlier_breakdown', ['platform' => 'youtube', 'video_id' => 'shortvideo1']));
+        $short = $this->toolJson($this->callTool($key, 'get_outlier_breakdown', [
+            'platform' => 'youtube', 'video_id' => 'shortvideo1', 'include_transcript' => 'true',
+        ]));
         $this->assertCount(5, $short['payload']['transcript']);
         $this->assertArrayNotHasKey('transcript_truncated', $short['payload']);
     }

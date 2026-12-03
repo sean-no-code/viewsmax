@@ -6,7 +6,6 @@ use App\Http\Controllers\TrackingEventController;
 use App\Mcp\Reply;
 use App\Mcp\Tools\Concerns\RequiresMonetization;
 use App\Mcp\Tools\Concerns\SerializesOffers;
-use Illuminate\Support\Facades\Validator;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
@@ -58,7 +57,7 @@ class UpdateOffer extends ViewsMaxTool
 
     protected function run(array $arguments): array|Reply
     {
-        $validated = Validator::validate($arguments, ['id' => 'required|integer']);
+        $validated = $this->validate($arguments, ['id' => 'required|integer']);
         $id = (int) $validated['id'];
         unset($arguments['id']);
 
@@ -69,7 +68,7 @@ class UpdateOffer extends ViewsMaxTool
             fn ($request) => app(TrackingEventController::class)->update($request, (string) $id),
             $arguments,
             fn () => [],
-            (string) self::offerNotFound($id)->message,
+            self::offerNotFound($id),
         );
 
         return $updated instanceof Reply ? $updated : $this->offerDetail($id);

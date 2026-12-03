@@ -5,7 +5,6 @@ namespace App\Mcp\Tools;
 use App\Mcp\Reply;
 use App\Mcp\Tools\Concerns\RequiresMonetization;
 use App\Mcp\Tools\Concerns\SerializesOffers;
-use Illuminate\Support\Facades\Validator;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
@@ -50,7 +49,7 @@ class GetOffer extends ViewsMaxTool
 
     protected function run(array $arguments): array|Reply
     {
-        $validated = Validator::validate($arguments, [
+        $validated = $this->validate($arguments, [
             'id' => 'required|integer',
             ...self::pageRules(),
         ]);

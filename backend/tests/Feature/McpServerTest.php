@@ -90,13 +90,14 @@ class McpServerTest extends TestCase
         return json_decode($response->json('result.content.0.text'), true);
     }
 
-    /** A failed tool call: isError, with the category, retryability and message as JSON. */
+    /** A failed tool call: isError, with the category, retryability, message and what to do next as JSON. */
     private function assertToolError(TestResponse $response, string $needle): array
     {
         $response->assertOk();
         $this->assertTrue((bool) $response->json('result.isError'));
         $error = json_decode($response->json('result.content.0.text'), true);
-        $this->assertSame(['error_category', 'is_retryable', 'message'], array_keys($error));
+        $this->assertSame(['error_category', 'is_retryable', 'message', 'next_steps'], array_keys($error));
+        $this->assertNotSame('', $error['next_steps']);
         $this->assertStringContainsStringIgnoringCase($needle, $error['message']);
 
         return $error;
@@ -174,6 +175,7 @@ class McpServerTest extends TestCase
         // A name no tool has is the caller's mistake.
         $unknown = $this->assertToolError($this->callTool($key, 'no_such_tool'), 'Tool not found');
         $this->assertSame('validation', $unknown['error_category']);
+        $this->assertStringContainsString('tool list', $unknown['next_steps']);
 
         // Read tools still work with a read-only key.
         $this->callTool($key, 'list_posts')->assertOk()->assertJsonPath('result.isError', false);
@@ -648,6 +650,28 @@ class McpServerTest extends TestCase
         );
     }
 
+    public function test_a_tool_that_was_withdrawn_says_so_without_failing(): void
+    {
+        // A client keeps the tool list it fetched before a deploy and goes on
+        // calling tools the server has stopped serving. That is not a failed
+        // call (the connector directory counts every isError result); the
+        // answer says the tool is gone and what to use instead.
+        $key = $this->mcpKey(User::factory()->create());
+        $listed = collect($this->rpc($key, 'tools/list', ['per_page' => 50])->json('result.tools'))->pluck('name');
+
+        foreach (['get_outlier_channel_ingest' => ['ingest_id' => 999999], 'add_outlier_channel' => ['input' => '@someone']] as $tool => $arguments) {
+            $this->assertNotContains($tool, $listed);
+
+            $data = $this->toolJson($this->callTool($key, $tool, $arguments));
+            $this->assertSame(['tool_unavailable', 'business', false], [$data['status'], $data['error_category'], $data['is_retryable']], $tool);
+            $this->assertSame("{$tool} is not available at the moment.", $data['message']);
+            $this->assertStringContainsString('list_outliers', $data['next_steps']);
+        }
+
+        $row = \App\Models\McpToolInvocation::latest('id')->first();
+        $this->assertSame('expected_state', $row->outcome);
+    }
+
     // ── Arguments that are close to the schema ──────────────────────────────
 
     public function test_a_tool_call_without_arguments_runs_the_tool(): void
@@ -676,6 +700,12 @@ class McpServerTest extends TestCase
         $list = $this->toolJson($this->callTool($key, 'list_posts', ['status' => 'DRAFT', 'limit' => '1', 'page' => '1']));
         $this->assertCount(1, $list['posts']);
 
+        // A post's targets say "published", so that is what a client sends
+        // back as a post status; the post status itself is "posted".
+        Post::find($post['id'])->update(['status' => Post::STATUS_POSTED]);
+        $published = $this->toolJson($this->callTool($key, 'list_posts', ['status' => 'published']));
+        $this->assertSame([$post['id']], array_column($published['posts'], 'id'));
+
         // A nested option value typed loosely, inside an object sent as a JSON string.
         $tiktok = $this->toolJson($this->callTool($key, 'create_post', [
             'caption' => 'Clip',
@@ -703,6 +733,15 @@ class McpServerTest extends TestCase
         $missing = $this->callTool($key, 'get_outlier', []);
         $this->assertToolError($missing, 'The platform field is required.');
         $this->assertToolError($missing, 'The video id field is required.');
+
+        // A date nobody can read says which format works.
+        $date = $this->assertToolError($this->callTool($key, 'list_posts', ['from' => 'next Blursday']), 'from must be a date (YYYY-MM-DD');
+        $this->assertSame('validation', $date['error_category']);
+
+        // An id that matches nothing is "not found", with where to look.
+        $missing = $this->assertToolError($this->callTool($key, 'get_post', ['id' => 999999]), 'Post 999999 not found.');
+        $this->assertSame(['not_found', false], [$missing['error_category'], $missing['is_retryable']]);
+        $this->assertStringContainsString('list_posts', $missing['next_steps']);
 
         // An argument the tool never declared is ignored, not passed along.
         $this->toolJson($this->callTool($key, 'list_posts', ['user_id' => 999, 'links' => []]));
@@ -1448,6 +1487,7 @@ class McpServerTest extends TestCase
             'error_category' => 'transient',
             'is_retryable' => true,
             'message' => "Couldn't list posts because of an unexpected problem on ViewsMax's side. Please try again shortly.",
+            'next_steps' => \App\Mcp\NextSteps::RETRY_ONCE,
         ], json_decode($text, true));
         $this->assertStringNotContainsString('App\\Services', $text);
 

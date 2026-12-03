@@ -7,7 +7,6 @@ use App\Mcp\NextSteps;
 use App\Mcp\Reply;
 use App\Models\Post;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
@@ -39,7 +38,7 @@ class UpdatePost extends ViewsMaxTool
         return $schema
             ->integer('id')->description('The post id.')->required()
             ->string('caption')->description('New caption.')->optional()
-            ->raw('status', ['type' => 'string', 'enum' => CreatePost::STATUSES, 'description' => 'draft, scheduled, or posted.'])
+            ->raw('status', ['type' => 'string', 'enum' => CreatePost::STATUSES, 'description' => 'draft, scheduled, or posted.' . CreatePost::STATUS_NOTE])
             ->string('scheduled_at')->description('ISO-8601 datetime for scheduled posts.')->optional()
             ->raw('platforms', [
                 'type' => 'array',
@@ -91,12 +90,12 @@ class UpdatePost extends ViewsMaxTool
 
     protected function run(array $arguments): array|Reply
     {
-        $validated = Validator::validate($arguments, ['id' => 'required|integer']);
+        $validated = $this->validate($arguments, ['id' => 'required|integer']);
 
         $post = $this->user()->posts()->with('targets')->find($validated['id']);
 
         if (! $post) {
-            return Reply::error("Post {$validated['id']} not found.");
+            return Reply::notFound("Post {$validated['id']} not found.", NextSteps::FIND_POST);
         }
 
         if ($post->status === Post::STATUS_POSTED) {

@@ -3,9 +3,9 @@
 namespace App\Mcp\Tools;
 
 use App\Http\Controllers\SavedOutlierController;
+use App\Mcp\NextSteps;
 use App\Mcp\Reply;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
@@ -37,7 +37,7 @@ class RemoveSavedOutlier extends ViewsMaxTool
 
     protected function run(array $arguments): array|Reply
     {
-        $validated = Validator::validate($arguments, ['id' => 'required|integer']);
+        $validated = $this->validate($arguments, ['id' => 'required|integer']);
 
         return $this->callController(
             fn (Request $request) => app(SavedOutlierController::class)->destroy($request, $validated['id']),
@@ -47,7 +47,7 @@ class RemoveSavedOutlier extends ViewsMaxTool
                 'id' => (int) $validated['id'],
                 'next_steps' => 'Tell the user it is no longer in their library. The video itself is still in list_outliers.',
             ],
-            "No saved outlier with id {$validated['id']}. Call list_saved_outliers to see the library and its ids.",
+            Reply::notFound("Saved outlier {$validated['id']} not found.", NextSteps::FIND_SAVED),
         );
     }
 }

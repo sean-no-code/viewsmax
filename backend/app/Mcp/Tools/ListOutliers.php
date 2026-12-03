@@ -7,7 +7,6 @@ use App\Mcp\NextSteps;
 use App\Mcp\Reply;
 use App\Models\OutlierVideo;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
@@ -67,7 +66,7 @@ class ListOutliers extends ViewsMaxTool
 
     protected function run(array $arguments): array|Reply
     {
-        $validated = Validator::validate($arguments, [
+        $validated = $this->validate($arguments, [
             'query' => 'nullable|string|max:200',
             'platform' => 'nullable|string|in:youtube,tiktok,instagram',
             'sort_by' => 'nullable|string|in:score,date,views,recent',

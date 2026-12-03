@@ -20,8 +20,12 @@ namespace App\Mcp;
  */
 final class ArgumentNormalizer
 {
-    /** Names AI clients use for a value we know by another name. */
-    private const ALIASES = ['twitter' => 'x'];
+    /**
+     * Names AI clients use for a value we know by another name. `published`
+     * is what a post's per-platform targets say once they are out, so a
+     * client reads it there and sends it back as the post status `posted`.
+     */
+    private const ALIASES = ['twitter' => 'x', 'published' => 'posted'];
 
     private const BOOLEAN_WORDS = [
         'true' => true, '1' => true, 'yes' => true,

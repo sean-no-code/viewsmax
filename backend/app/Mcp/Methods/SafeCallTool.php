@@ -5,6 +5,7 @@ namespace App\Mcp\Methods;
 use App\Http\Middleware\McpAuth;
 use App\Mcp\NextSteps;
 use App\Mcp\Reply;
+use App\Mcp\Tools\ViewsMaxTool;
 use App\Mcp\ViewsMaxServer;
 use App\Support\Quota\Source;
 use App\Support\UserAccess;
@@ -109,15 +110,23 @@ class SafeCallTool extends CallTool
         // read-only access is the connection's. Answered here so the audit
         // log can tell both from a crash.
         if (! $context->tools()->contains(fn ($known) => $known->name() === $tool)) {
-            $reply = $this->hiddenByScope($tool)
-                ? Reply::state(
+            $reply = match (true) {
+                $this->hiddenByScope($tool) => Reply::state(
                     'read_only_access',
                     "This connection to ViewsMax is read-only, and {$tool} changes data, so it was not run.",
                     NextSteps::READ_ONLY,
                     [],
                     Reply::PERMISSION,
-                )
-                : Reply::error('Tool not found');
+                ),
+                // Served once, withdrawn since: the client's tool list is
+                // older than the server. Not a failure of anything.
+                $this->named($tool, (new ViewsMaxServer)->retired) !== null => Reply::state(
+                    'tool_unavailable',
+                    "{$tool} is not available at the moment.",
+                    NextSteps::TOOL_UNAVAILABLE,
+                ),
+                default => Reply::error('Tool not found', Reply::BAD_ARGS, NextSteps::UNKNOWN_TOOL),
+            };
 
             return JsonRpcResponse::create($request->id, $reply->toResult());
         }
@@ -132,15 +141,24 @@ class SafeCallTool extends CallTool
      */
     private function hiddenByScope(string $name): bool
     {
-        foreach ((new ViewsMaxServer)->tools as $class) {
+        $tool = $this->named($name, (new ViewsMaxServer)->tools);
+
+        return $tool !== null && $tool->isAvailable() && $tool->isWrite()
+            && ! in_array('mcp:write', McpAuth::grantedScopes(request()), true);
+    }
+
+    /** The tool with this name among the given classes, whatever the request may see. */
+    private function named(string $name, array $classes): ?ViewsMaxTool
+    {
+        foreach ($classes as $class) {
             $tool = app($class);
 
-            if ($tool->name() === $name && $tool->isAvailable() && $tool->isWrite()) {
-                return ! in_array('mcp:write', McpAuth::grantedScopes(request()), true);
+            if ($tool->name() === $name) {
+                return $tool;
             }
         }
 
-        return false;
+        return null;
     }
 
     private function fallbackMessage(string $name, ServerContext $context): string

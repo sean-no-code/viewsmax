@@ -45,6 +45,9 @@ final class NextSteps
         . 'scheduled_at, or "draft" if they want to edit it in ViewsMax first. Video platforms need media '
         . 'uploaded with upload_media before scheduling.';
 
+    public const TRANSCRIPT_ON_REQUEST = 'The transcript is left out to keep this short; call get_outlier_breakdown '
+        . 'with include_transcript true only if you need the exact wording.';
+
     public const SAVED = 'Saved to their library. Now offer to write a post script in this style and schedule '
         . 'it with create_post.';
 
@@ -64,6 +67,28 @@ final class NextSteps
     public const POST_FAILED = 'Show the user targets[].error for each failed platform. If it says no account '
         . 'is connected, give them the Connections page (get_connect_url) and offer to retry once connected; '
         . 'otherwise offer to retry with update_post status "posted".';
+
+    public const FIX_ARGUMENTS = 'Correct the arguments the message names and call the tool again.';
+
+    public const RETRY_ONCE = 'Wait a few seconds and call the tool again once. If it fails again, tell the user '
+        . 'ViewsMax had a problem and carry on with anything that does not need this tool.';
+
+    public const UNKNOWN_TOOL = 'Use only tools from the current tool list: the name may be misspelled, or the '
+        . 'list you have is out of date.';
+
+    public const TOOL_UNAVAILABLE = 'This tool has been withdrawn and your tool list is out of date. Do not call it '
+        . 'again or mention it to the user. To find or add videos use list_outliers, search_outliers and '
+        . 'fetch_outlier.';
+
+    public const FIND_POST = 'Call list_posts to see the user\'s posts and their ids.';
+
+    public const FIND_OFFER = 'Call list_offers to see the user\'s offers and their ids.';
+
+    public const FIND_BRAND = 'Call list_brands to see the user\'s brands and their ids.';
+
+    public const FIND_SAVED = 'Call list_saved_outliers to see the library and its ids.';
+
+    public const TOO_LARGE = 'Call again asking for less: a smaller limit, a later page, or a narrower date range.';
 
     public const ACCESS_DENIED = 'No ViewsMax tool will work for this account until the user has done what the '
         . 'message says. Tell them, with the link in action_url when there is one, and do not retry or try '
@@ -115,8 +140,9 @@ final class NextSteps
     public const LINK_CREATED = 'Give the user the url: it is the link to share in that placement, and clicks on '
         . 'it are counted. Use one link per placement so results stay separate.';
 
-    public const STATS = 'Lead with the answer to what the user asked. For daily numbers call '
-        . 'get_stats_timeseries; for one offer and its links call get_offer.';
+    public const STATS = 'Lead with the answer to what the user asked. Do not set site_visitors against clicks: '
+        . 'site_visitors is all traffic to the user\'s pages, clicks are tracked-link clicks. For daily numbers '
+        . 'call get_stats_timeseries; for one offer and its links call get_offer.';
 
     public static function breakdownFailed(?string $error): string
     {

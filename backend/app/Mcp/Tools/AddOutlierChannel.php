@@ -5,7 +5,6 @@ namespace App\Mcp\Tools;
 use App\Http\Controllers\OutlierChannelIngestController;
 use App\Mcp\Reply;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
@@ -54,7 +53,7 @@ class AddOutlierChannel extends ViewsMaxTool
             return $limited;
         }
 
-        $validated = Validator::validate($arguments, [
+        $validated = $this->validate($arguments, [
             'input' => 'required|string|max:500',
             'platform' => 'nullable|string|in:youtube,tiktok,instagram',
             'max_videos' => 'nullable|integer|min:5|max:50',

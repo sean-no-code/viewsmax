@@ -6,7 +6,6 @@ use App\Http\Controllers\TrackingEventController;
 use App\Mcp\Reply;
 use App\Mcp\Tools\Concerns\RequiresMonetization;
 use App\Mcp\Tools\Concerns\SerializesOffers;
-use Illuminate\Support\Facades\Validator;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
@@ -40,7 +39,7 @@ class DeleteOffer extends ViewsMaxTool
 
     protected function run(array $arguments): array|Reply
     {
-        $validated = Validator::validate($arguments, ['id' => 'required|integer']);
+        $validated = $this->validate($arguments, ['id' => 'required|integer']);
         $id = (int) $validated['id'];
 
         return $this->callController(
@@ -51,7 +50,7 @@ class DeleteOffer extends ViewsMaxTool
                 'id' => $id,
                 'next_steps' => 'Tell the user the offer is deleted and its tracking links no longer count clicks.',
             ],
-            (string) self::offerNotFound($id)->message,
+            self::offerNotFound($id),
         );
     }
 }

@@ -15,6 +15,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\ToolInputSchema;
@@ -110,9 +111,9 @@ abstract class ViewsMaxTool extends Tool
             Log::error('MCP tool result too large', $context);
 
             return Reply::error(
-                "That result is too large to return ({$length} characters). Ask for less: a smaller limit, "
-                    . 'a later page, or a narrower date range.',
-                Reply::TOO_LARGE
+                "That result is too large to return ({$length} characters).",
+                Reply::TOO_LARGE,
+                NextSteps::TOO_LARGE
             )->toResult();
         }
 
@@ -121,6 +122,21 @@ abstract class ViewsMaxTool extends Tool
         }
 
         return $reply->toResult();
+    }
+
+    /**
+     * Validate a tool's arguments. Use this, not Validator::validate(): it is
+     * where messages get written for an AI to act on (a date error names the
+     * format it should have used).
+     *
+     * @return array<string, mixed> the validated arguments
+     */
+    protected function validate(array $arguments, array $rules): array
+    {
+        return Validator::validate($arguments, $rules, [
+            'date' => ':attribute must be a date (YYYY-MM-DD, for example 2026-12-31) '
+                . 'or a date and time (for example 2026-12-31T09:00:00Z).',
+        ]);
     }
 
     /**
@@ -258,7 +274,7 @@ abstract class ViewsMaxTool extends Tool
      * validation) instead of duplicating it. ValidationException is left to
      * bubble up — handle() converts it into a tool error. An optional
      * $transform reshapes the successful response data for tool output;
-     * $notFound is the message for a record that doesn't exist.
+     * $notFound is the reply for a record that doesn't exist (Reply::notFound).
      *
      * Temporary seam: the pre-MCP code is frozen, so tools call controllers
      * in-process. Once that code is editable, extract each endpoint's gate +
@@ -269,15 +285,17 @@ abstract class ViewsMaxTool extends Tool
         callable $action,
         array $params = [],
         ?callable $transform = null,
-        string $notFound = 'Not found.',
+        ?Reply $notFound = null,
     ): array|Reply {
+        $notFound ??= Reply::notFound('Not found.', NextSteps::FIX_ARGUMENTS);
+
         $request = new Request($params);
         $request->setUserResolver(fn () => $this->user());
 
         try {
             $response = $action($request);
         } catch (ModelNotFoundException) {
-            return Reply::error($notFound);
+            return $notFound;
         } catch (HttpResponseException $e) {
             // Controllers that abort(response()->json(..., 4xx)) land here.
             $response = $e->getResponse();
@@ -330,7 +348,7 @@ abstract class ViewsMaxTool extends Tool
      * choice the user still has to make are states the AI relays, not failed
      * tool calls; anything else is an error with the controller's own text.
      */
-    private function refusal(JsonResponse $response, string $notFound): Reply
+    private function refusal(JsonResponse $response, Reply $notFound): Reply
     {
         $status = $response->getStatusCode();
         $data = $response->getData(true);
@@ -374,7 +392,7 @@ abstract class ViewsMaxTool extends Tool
         }
 
         return match (true) {
-            $status === 404 => Reply::error($notFound),
+            $status === 404 => $notFound,
             $status >= 500 => Reply::error($message, Reply::UPSTREAM),
             default => Reply::error($message),
         };
@@ -558,11 +576,20 @@ abstract class ViewsMaxTool extends Tool
     /**
      * A breakdown (as OutlierBreakdownController returns it) for tool output.
      * The hook, structure and visual notes are short by design; the transcript
-     * of a long video is not, so it is cut at whole lines and flagged.
+     * of a long video is not (about 20,000 characters for twelve minutes), so
+     * it is left out unless asked for, and then cut at whole lines and flagged.
      */
-    protected static function serializeBreakdown(array $breakdown): array
+    protected static function serializeBreakdown(array $breakdown, bool $withTranscript = false): array
     {
         $transcript = $breakdown['payload']['transcript'] ?? null;
+
+        if (is_array($transcript) && ! $withTranscript) {
+            unset($breakdown['payload']['transcript']);
+            $breakdown['payload']['transcript_lines'] = count($transcript);
+
+            return $breakdown + ['next_steps' => NextSteps::forBreakdown($breakdown)
+                . ($transcript === [] ? '' : ' ' . NextSteps::TRANSCRIPT_ON_REQUEST)];
+        }
 
         if (is_array($transcript)) {
             $kept = [];

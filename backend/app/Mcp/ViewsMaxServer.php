@@ -3,7 +3,7 @@
 namespace App\Mcp;
 
 use App\Mcp\Methods\SafeCallTool;
-// use App\Mcp\Tools\AddOutlierChannel; // TEMP: tool hidden, see $tools
+use App\Mcp\Tools\AddOutlierChannel;
 use App\Mcp\Tools\CreateOffer;
 use App\Mcp\Tools\CreatePinterestBoard;
 use App\Mcp\Tools\CreatePost;
@@ -18,7 +18,7 @@ use App\Mcp\Tools\GetOffer;
 use App\Mcp\Tools\GetOfferStats;
 use App\Mcp\Tools\GetOutlier;
 use App\Mcp\Tools\GetOutlierBreakdown;
-// use App\Mcp\Tools\GetOutlierChannelIngest; // TEMP: tool hidden, see $tools
+use App\Mcp\Tools\GetOutlierChannelIngest;
 use App\Mcp\Tools\GetPost;
 use App\Mcp\Tools\GetStatsTimeseries;
 use App\Mcp\Tools\ListBrands;
@@ -132,8 +132,18 @@ class ViewsMaxServer extends Server
         ListSavedOutliers::class,
         SaveOutlier::class,
         RemoveSavedOutlier::class,
-        // AddOutlierChannel::class, // TEMP: hidden from the MCP for now
-        // GetOutlierChannelIngest::class, // TEMP: hidden with add_outlier_channel, the only tool that returns an ingest_id
+    ];
+
+    /**
+     * Tools that were served once and are not now (TEMP: adding a creator's
+     * channel to the outlier database, and polling that add). A client keeps
+     * the tool list it fetched earlier, so these names still get called:
+     * SafeCallTool answers them with a "tool_unavailable" result instead of
+     * a "Tool not found" error. To serve one again, move it back to $tools.
+     */
+    public array $retired = [
+        AddOutlierChannel::class,
+        GetOutlierChannelIngest::class,
     ];
 
     /**

@@ -226,7 +226,20 @@ Tests use in-memory SQLite (see `phpunit.xml`) — no external DB needed.
   `not_on_plan`). To gate another tool, give it a trait with a `gate()`; a controller may also answer 403 with
   `code: plan_required` (`callController` maps it; any other 403 becomes `not_permitted` / `permission`, never
   `validation`). Messages may say a feature is not in the user's plan; they never name a plan, a price or an upgrade.
-  In tests, `$this->agencyUser()` (`tests/TestCase.php`) is a user who has Monetization. (The convention is from structured-error guidance for agent tools; that
+  In tests, `$this->agencyUser()` (`tests/TestCase.php`) is a user who has Monetization. **Clients keep the tool
+  list they fetched earlier** (the server is stateless and can't announce a change), so: a tool taken out of
+  `ViewsMaxServer::$tools` goes into `$retired`, and `SafeCallTool` answers a call to it with `tool_unavailable`
+  (a state) instead of an `isError` "Tool not found"; nothing a served tool says (description, `next_steps`, the
+  instructions, the prompt) may name a tool that isn't served (`McpToolContractTest` checks both, and that every class in
+  `app/Mcp/Tools` is in one of the two lists). An id that matches nothing is `Reply::notFound($message, $nextSteps)`
+  (category `not_found`, next steps name the list tool); every error carries `next_steps` (a default per category when
+  none is given). Tools validate with `$this->validate($arguments, $rules)`, never `Validator::validate()`: it is where
+  messages are worded for an AI (a bad date names the format). `ArgumentNormalizer::ALIASES` holds other names clients
+  send (`twitter` → `x`, `published` → `posted`: a post is `posted`, its platform targets are `published`).
+  `get_outlier_breakdown` returns the transcript only with `include_transcript`. Offer numbers: `site_visitors`
+  (`get_offer_stats`, `get_stats_timeseries`) is everyone the tracker saw on the user's pages, from any source, and
+  all-time in `get_offer_stats` (`from`/`to` there only choose which offers count); `link_visitors` (`list_offers`,
+  `get_offer`) is people who clicked a tracked link. The tools rename the web API's fields to snake_case numbers. (The convention is from structured-error guidance for agent tools; that
   guidance marks business and permission failures `isError: true`, which we deliberately do not, because the directory
   counts every `isError` result as a failed call.) `callController()` maps a
   controller's 4xx the same way: `code` `quota_paused` / `ai_rate_limited` / `post_limit` and plan limits are

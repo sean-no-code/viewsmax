@@ -5,7 +5,6 @@ namespace App\Mcp\Tools;
 use App\Http\Controllers\SavedOutlierController;
 use App\Mcp\Reply;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
@@ -49,7 +48,7 @@ class ListSavedOutliers extends ViewsMaxTool
 
     protected function run(array $arguments): array|Reply
     {
-        $validated = Validator::validate($arguments, [
+        $validated = $this->validate($arguments, [
             'q' => 'nullable|string|max:200',
             'tags' => 'nullable|array|max:50',
             'tags.*' => 'string|max:50',

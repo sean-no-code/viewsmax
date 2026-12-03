@@ -68,7 +68,7 @@ trait SerializesOffers
 
     protected static function offerNotFound(mixed $id): Reply
     {
-        return Reply::error("No offer with id {$id}. Call list_offers to see the user's offers and their ids.");
+        return Reply::notFound("Offer {$id} not found.", NextSteps::FIND_OFFER);
     }
 
     protected static function offerSummary(Offer $offer): array
@@ -80,7 +80,8 @@ trait SerializesOffers
             'created_at' => $offer->created_at?->toIso8601String(),
             'link_count' => $offer->links->count(),
             'clicks' => (int) $offer->total_clicks,
-            'visitors' => (int) $offer->visitors_count,
+            // People who clicked one of the offer's tracked links (not site traffic).
+            'link_visitors' => (int) $offer->visitors_count,
             'conversions' => (int) $offer->conversions_count,
             'calls_booked' => (int) $offer->calls_booked_count,
             'email_signups' => (int) $offer->email_signups_count,
@@ -100,7 +101,7 @@ trait SerializesOffers
             'url' => self::trackedUrl($offerUrl, (string) $link->parameter_id),
             'created_at' => $link->created_at?->toIso8601String(),
             'clicks' => (int) $link->clicks_count,
-            'visitors' => (int) $link->visitors_count,
+            'link_visitors' => (int) $link->visitors_count,
             'conversions' => (int) $link->conversions_count,
             'calls_booked' => (int) $link->calls_booked_count,
             'email_signups' => (int) $link->email_signups_count,

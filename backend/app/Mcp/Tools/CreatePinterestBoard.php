@@ -5,7 +5,6 @@ namespace App\Mcp\Tools;
 use App\Mcp\NextSteps;
 use App\Mcp\Reply;
 use App\Services\Social\SocialProviderManager;
-use Illuminate\Support\Facades\Validator;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
@@ -50,7 +49,7 @@ class CreatePinterestBoard extends ViewsMaxTool
 
     protected function run(array $arguments): array|Reply
     {
-        $validated = Validator::validate($arguments, [
+        $validated = $this->validate($arguments, [
             'social_account_id' => 'required|integer',
             'name' => 'required|string|max:255',
             'description' => 'nullable|string|max:500',

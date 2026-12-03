@@ -6,7 +6,6 @@ use App\Http\Controllers\PostController;
 use App\Mcp\Reply;
 use App\Models\Post;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Validator;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
@@ -41,7 +40,7 @@ class ListPosts extends ViewsMaxTool
     public function schema(ToolInputSchema $schema): ToolInputSchema
     {
         return $schema
-            ->raw('status', ['type' => 'string', 'enum' => CreatePost::STATUSES, 'description' => 'draft, scheduled, or posted.'])
+            ->raw('status', ['type' => 'string', 'enum' => CreatePost::STATUSES, 'description' => 'draft, scheduled, or posted.' . CreatePost::STATUS_NOTE])
             ->string('from')->description('Earliest scheduled_at (ISO-8601 date).')->optional()
             ->string('to')->description('Latest scheduled_at (ISO-8601 date).')->optional()
             ->integer('limit')->description('Posts per page (1-' . self::MAX_PAGE_SIZE . ', default ' . self::PAGE_SIZE . ').')->optional()
@@ -79,7 +78,7 @@ class ListPosts extends ViewsMaxTool
 
     protected function run(array $arguments): array|Reply
     {
-        $validated = Validator::validate($arguments, [
+        $validated = $this->validate($arguments, [
             'status' => 'nullable|string|in:' . implode(',', [Post::STATUS_DRAFT, Post::STATUS_SCHEDULED, Post::STATUS_POSTED]),
             'from' => 'nullable|date',
             'to' => 'nullable|date',

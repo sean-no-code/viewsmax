@@ -18,10 +18,10 @@ use Laravel\Mcp\Server\Tools\ToolResult;
  *  - error():  the arguments are wrong, the id doesn't exist, a provider
  *              failed. `isError: true`.
  *
- * Both carry the same three facts, so the AI can decide what to do without
- * reading prose: `error_category` (transient / validation / business /
- * permission), `is_retryable` (would sending this exact call again work?)
- * and a `message` that says what went wrong and what to do next. They sit in
+ * Both carry the same facts, so the AI can decide what to do without reading
+ * prose: `error_category` (transient / validation / not_found / business /
+ * permission), `is_retryable` (would sending this exact call again work?),
+ * a `message` that says what went wrong and `next_steps` that say what to do. They sit in
  * the result text as JSON: the MCP package here has no structuredContent and
  * Claude's connectors read text results.
  *
@@ -64,6 +64,9 @@ final class Reply
      * "use other credentials" is the wrong advice for someone who has to pay.
      */
     public const PERMISSION = 'permission';
+
+    /** The post, offer or other record named by an id does not exist (or is not this user's). */
+    public const NOT_FOUND = 'not_found';
 
     /** Category and retryability of each failure outcome. */
     private const FAILURE_KIND = [
@@ -109,14 +112,34 @@ final class Reply
         );
     }
 
-    /** @param  string  $outcome  one of FAILURES */
-    public static function error(string $message, string $outcome = self::BAD_ARGS): self
+    /**
+     * @param  string  $outcome  one of FAILURES
+     * @param  ?string  $nextSteps  what the AI should do about it; a default for the category when left out
+     */
+    public static function error(string $message, string $outcome = self::BAD_ARGS, ?string $nextSteps = null): self
     {
         [$category, $retryable] = self::FAILURE_KIND[$outcome];
 
+        return self::failure($outcome, $category, $retryable, $message, $nextSteps ?? match ($category) {
+            self::TRANSIENT => NextSteps::RETRY_ONCE,
+            default => NextSteps::FIX_ARGUMENTS,
+        });
+    }
+
+    /**
+     * An id that matches nothing. Its own category, so the AI looks the id up
+     * (next steps name the list tool) instead of rewording the same call.
+     */
+    public static function notFound(string $message, string $nextSteps): self
+    {
+        return self::failure(self::BAD_ARGS, self::NOT_FOUND, false, $message, $nextSteps);
+    }
+
+    private static function failure(string $outcome, string $category, bool $retryable, string $message, string $nextSteps): self
+    {
         return new self(
             $outcome,
-            ['error_category' => $category, 'is_retryable' => $retryable, 'message' => $message],
+            ['error_category' => $category, 'is_retryable' => $retryable, 'message' => $message, 'next_steps' => $nextSteps],
             $message,
         );
     }

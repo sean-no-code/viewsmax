@@ -5,7 +5,6 @@ namespace App\Mcp\Tools;
 use App\Mcp\NextSteps;
 use App\Mcp\Reply;
 use App\Services\Social\YouTubeDisconnector;
-use Illuminate\Support\Facades\Validator;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
@@ -37,7 +36,7 @@ class DisconnectAccount extends ViewsMaxTool
 
     protected function run(array $arguments): array|Reply
     {
-        $validated = Validator::validate($arguments, ['platform' => 'required|string|max:40']);
+        $validated = $this->validate($arguments, ['platform' => 'required|string|max:40']);
         $platform = CreatePost::normalizePlatforms([$validated['platform']])[0];
 
         $user = $this->user();

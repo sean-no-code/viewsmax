@@ -8,7 +8,6 @@ use App\Mcp\Reply;
 use App\Mcp\Tools\Concerns\RequiresMonetization;
 use App\Mcp\Tools\Concerns\SerializesOffers;
 use App\Models\TrackingLink;
-use Illuminate\Support\Facades\Validator;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
@@ -64,7 +63,7 @@ class CreateTrackingLink extends ViewsMaxTool
 
     protected function run(array $arguments): array|Reply
     {
-        $validated = Validator::validate($arguments, ['tracking_event_id' => 'required|integer']);
+        $validated = $this->validate($arguments, ['tracking_event_id' => 'required|integer']);
 
         $offer = $this->user()->offers()->find($validated['tracking_event_id']);
         if (! $offer) {
