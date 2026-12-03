@@ -34,7 +34,7 @@ class AuthController extends Controller
         $request->merge(['email' => User::normalizeEmail($request->input('email'))]);
         $validator = Validator::make($request->all(), [
             'name' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users',
+            'email' => 'required|string|email:rfc,filter|max:255|unique:users',
             'password' => 'required|string|min:8|confirmed',
             'marketing_consent' => 'nullable|boolean',
         ]);
