@@ -65,6 +65,59 @@ final class NextSteps
         . 'is connected, give them the Connections page (get_connect_url) and offer to retry once connected; '
         . 'otherwise offer to retry with update_post status "posted".';
 
+    public const ACCESS_DENIED = 'No ViewsMax tool will work for this account until the user has done what the '
+        . 'message says. Tell them, with the link in action_url when there is one, and do not retry or try '
+        . 'other tools. Offer to carry on once they say it is done.';
+
+    public const NOT_ON_PLAN = 'Tell the user this is not part of their current ViewsMax plan. Do not suggest another '
+        . 'plan or mention prices; plans are managed in the ViewsMax web app. Carry on with what their plan includes.';
+
+    public const NOT_PERMITTED = 'This account or connection is not allowed to do that, and calling again will not '
+        . 'change it. Tell the user what the message says and carry on with what is allowed.';
+
+    public const READ_ONLY = 'This connection can read but not change anything. If the user wants changes made, '
+        . 'they reconnect ViewsMax with full access (or create a full-access key in the ViewsMax app under '
+        . 'Settings, AI Assistant Access). Until then use the read tools.';
+
+    public const LIMIT_REACHED = 'Tell the user about the limit, and when it resets if the message says. Do not '
+        . 'retry until then and do not suggest another plan; carry on with anything that does not need this tool.';
+
+    public const RATE_LIMITED = 'Wait (retry_after_seconds when given) before calling this tool again, and tell '
+        . 'the user there is a short wait. Other tools still work.';
+
+    public const NEEDS_INPUT = 'Nothing was saved or published. Ask the user for what the message says is '
+        . 'missing, wait for their answer, then call the tool again with it. Never choose it for them.';
+
+    public const NOT_FETCHED = 'Call fetch_outlier with the video URL to pull it in, then poll get_outlier '
+        . 'until status is "ready". Or use the platform and video_id from a list_outliers result.';
+
+    public const NOT_CONNECTED = 'Call list_connected_accounts to see what is connected. To connect a platform, '
+        . 'give the user the page from get_connect_url.';
+
+    public const ALREADY_PUBLISHED = 'A published post cannot be edited. Call get_post to show the user where it '
+        . 'went, or create_post to write a new one.';
+
+    public const NEEDS_MEDIA = 'Nothing was saved. Ask the user for the image or video, host it with upload_media, '
+        . 'then call the tool again with the returned media entry.';
+
+    public const OFFERS_LISTED = 'Show the offers with their clicks, conversions and revenue. For the tracked '
+        . 'links of one offer and their numbers, call get_offer with its id.';
+
+    public const NO_OFFERS = 'The user has no offers yet. An offer is a page they promote; create_offer sets one '
+        . 'up and create_tracking_link gives them a link per place they promote it.';
+
+    public const OFFER_DETAIL = 'Show the offer totals, then its links ranked by clicks or revenue. Each link '
+        . 'url is what the user shares; create_tracking_link adds a link for another placement.';
+
+    public const OFFER_CREATED = 'Give the user the offer id and name. Then ask where they will promote it and '
+        . 'call create_tracking_link once per placement.';
+
+    public const LINK_CREATED = 'Give the user the url: it is the link to share in that placement, and clicks on '
+        . 'it are counted. Use one link per placement so results stay separate.';
+
+    public const STATS = 'Lead with the answer to what the user asked. For daily numbers call '
+        . 'get_stats_timeseries; for one offer and its links call get_offer.';
+
     public static function breakdownFailed(?string $error): string
     {
         $unavailable = $error !== null && (stripos($error, 'access') !== false || stripos($error, 'download') !== false);

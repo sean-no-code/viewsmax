@@ -2,13 +2,13 @@
 
 namespace App\Mcp\Tools;
 
+use App\Mcp\Reply;
 use Illuminate\Support\Facades\Validator;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 use Laravel\Mcp\Server\Tools\Annotations\Title;
 use Laravel\Mcp\Server\Tools\ToolInputSchema;
-use Laravel\Mcp\Server\Tools\ToolResult;
 
 #[Title('Delete a post')]
 #[IsReadOnly(false)]
@@ -32,18 +32,22 @@ class DeletePost extends ViewsMaxTool
         return $schema->integer('id')->description('The post id.')->required();
     }
 
-    public function handle(array $arguments): ToolResult
+    protected function run(array $arguments): array|Reply
     {
         $validated = Validator::validate($arguments, ['id' => 'required|integer']);
 
         $post = $this->user()->posts()->find($validated['id']);
 
         if (! $post) {
-            return ToolResult::error("Post {$validated['id']} not found.");
+            return Reply::error("Post {$validated['id']} not found.");
         }
 
         $post->delete();
 
-        return ToolResult::json(['deleted' => true, 'id' => (int) $validated['id']]);
+        return [
+            'deleted' => true,
+            'id' => (int) $validated['id'],
+            'next_steps' => 'Tell the user the post is deleted. Anything it already published stays on the platforms.',
+        ];
     }
 }

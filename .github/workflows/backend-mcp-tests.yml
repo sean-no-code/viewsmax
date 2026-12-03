@@ -1,0 +1,51 @@
+name: Backend MCP tests
+
+# The MCP server (backend/app/Mcp) is what Claude, ChatGPT and other AI clients
+# call. Their directories report an error rate for it, so the rules that keep
+# tool results small, compact and honest about errors are tested on every
+# change. Only the MCP tests run here: the rest of the backend suite still has
+# tests that need real service credentials.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'backend/**'
+      - '.github/workflows/backend-mcp-tests.yml'
+  pull_request:
+    paths:
+      - 'backend/**'
+      - '.github/workflows/backend-mcp-tests.yml'
+
+jobs:
+  mcp-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v7
+
+    - name: Setup PHP
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: '8.5'   # composer.json requires ^8.5
+        extensions: mbstring, pdo_sqlite, sqlite3, fileinfo, intl, bcmath
+        coverage: none
+
+    - name: Install Dependencies
+      run: composer install --no-interaction --prefer-dist --no-progress
+
+    # Tests run on in-memory SQLite with the settings in phpunit.xml; there is
+    # no .env. They need an app key and Passport's signing keys.
+    - name: Prepare keys
+      run: |
+        echo "APP_KEY=$(php artisan key:generate --show)" >> "$GITHUB_ENV"
+        php artisan passport:keys
+
+    - name: Run MCP tests
+      run: >
+        php artisan test
+        --filter='Mcp|AccountDisabledTest|AccessExpiredSweepTest|CardFreeSignupTest|test_mcp_breakdown_tool_reports_the_limit_as_a_state_not_an_error|test_the_mcp_tool_reports_the_limit_without_the_upsell|test_discovery_lists_every_tool_with_access_level'

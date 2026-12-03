@@ -3,13 +3,15 @@
 namespace App\Mcp\Tools;
 
 use App\Http\Controllers\TrackingEventController;
-use App\Http\Controllers\TrackingLinkController;
+use App\Mcp\NextSteps;
+use App\Mcp\Reply;
+use App\Mcp\Tools\Concerns\RequiresMonetization;
+use App\Mcp\Tools\Concerns\SerializesOffers;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 use Laravel\Mcp\Server\Tools\Annotations\Title;
 use Laravel\Mcp\Server\Tools\ToolInputSchema;
-use Laravel\Mcp\Server\Tools\ToolResult;
 
 #[Title('Create an offer')]
 #[IsReadOnly(false)]
@@ -17,6 +19,9 @@ use Laravel\Mcp\Server\Tools\ToolResult;
 #[IsOpenWorld(false)]
 class CreateOffer extends ViewsMaxTool
 {
+    use RequiresMonetization;
+    use SerializesOffers;
+
     public function name(): string
     {
         return 'create_offer';
@@ -27,7 +32,8 @@ class CreateOffer extends ViewsMaxTool
         return 'Create an offer (a promotion to track). Requires offer_url; optional '
             . 'name and goals (conversion events with a conversion_url and value). '
             . 'Subject to the user\'s plan offer limit. '
-            . "Each call creates a new offer, so don't repeat a call that already succeeded.";
+            . "Each call creates a new offer, so don't repeat a call that already succeeded."
+            . self::PLAN_NOTE;
     }
 
     public function schema(ToolInputSchema $schema): ToolInputSchema
@@ -50,11 +56,18 @@ class CreateOffer extends ViewsMaxTool
             ]);
     }
 
-    public function handle(array $arguments): ToolResult
+    protected function run(array $arguments): array|Reply
     {
-        return $this->callController(
+        // A plan's offer limit comes back from the controller as a
+        // "limit_reached" state (see ViewsMaxTool::refusal), not an error.
+        $created = $this->callController(
             fn ($request) => app(TrackingEventController::class)->store($request),
-            $arguments
+            $arguments,
+            fn (array $offer) => ['id' => (int) $offer['id']],
         );
+
+        return $created instanceof Reply
+            ? $created
+            : $this->offerDetail($created['id'], [], NextSteps::OFFER_CREATED);
     }
 }

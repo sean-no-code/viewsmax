@@ -4,6 +4,7 @@ namespace App\Mcp\Tools;
 
 use App\Jobs\IngestOutlierByUrlJob;
 use App\Mcp\NextSteps;
+use App\Mcp\Reply;
 use App\Models\OutlierBreakdown;
 use App\Models\OutlierVideo;
 use Illuminate\Support\Facades\Validator;
@@ -12,7 +13,6 @@ use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 use Laravel\Mcp\Server\Tools\Annotations\Title;
 use Laravel\Mcp\Server\Tools\ToolInputSchema;
-use Laravel\Mcp\Server\Tools\ToolResult;
 
 #[Title('Get an outlier video')]
 #[IsReadOnly(true)]
@@ -42,11 +42,11 @@ class GetOutlier extends ViewsMaxTool
     public function schema(ToolInputSchema $schema): ToolInputSchema
     {
         return $schema
-            ->string('platform')->description('youtube, tiktok, or instagram.')->required()
+            ->raw('platform', self::outlierPlatform())->required()
             ->string('video_id')->description('The platform\'s video id.')->required();
     }
 
-    public function handle(array $arguments): ToolResult
+    protected function run(array $arguments): array|Reply
     {
         $validated = Validator::validate($arguments, [
             'platform' => 'required|string|in:youtube,tiktok,instagram',
@@ -61,7 +61,7 @@ class GetOutlier extends ViewsMaxTool
             ->first();
 
         if ($video) {
-            return ToolResult::json(['status' => 'ready'] + $this->serializeOutlier($video->toArray()) + ['next_steps' => NextSteps::READY_FOR_BREAKDOWN]);
+            return ['status' => 'ready'] + $this->serializeOutlier($video->toArray()) + ['next_steps' => NextSteps::READY_FOR_BREAKDOWN];
         }
 
         // No row yet. fetch_outlier answers "queued" and tells the client to
@@ -73,22 +73,30 @@ class GetOutlier extends ViewsMaxTool
             ->where('status', OutlierBreakdown::STATUS_FAILED)
             ->first();
         if ($failed?->error) {
-            return ToolResult::error($failed->error . ' Call fetch_outlier with the URL again to retry.');
+            // The fetch ran and ended: a result to report, not a failed call.
+            return Reply::state(
+                'failed',
+                $failed->error,
+                'Tell the user why the fetch failed. To retry, call fetch_outlier with the URL again.',
+                ['platform' => $platform, 'video_id' => $videoId],
+            );
         }
 
         if (IngestOutlierByUrlJob::isInFlight($platform, $videoId)) {
-            return ToolResult::json([
+            return [
                 'status' => 'ingesting',
                 'platform' => $platform,
                 'video_id' => $videoId,
                 'message' => 'Still being fetched. Check again in about 15 seconds (Instagram can take a few minutes).',
                 'next_steps' => NextSteps::INGESTING,
-            ]);
+            ];
         }
 
-        return ToolResult::error(
-            "Video {$videoId} not found on {$platform}. Call fetch_outlier with its URL to pull it in, "
-            . 'or use the platform and video_id from a list_outliers result.'
+        return Reply::state(
+            'not_fetched',
+            "Video {$videoId} on {$platform} is not in the outlier database yet.",
+            NextSteps::NOT_FETCHED,
+            ['platform' => $platform, 'video_id' => $videoId],
         );
     }
 }

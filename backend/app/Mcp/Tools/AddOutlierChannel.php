@@ -3,6 +3,7 @@
 namespace App\Mcp\Tools;
 
 use App\Http\Controllers\OutlierChannelIngestController;
+use App\Mcp\Reply;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
@@ -10,7 +11,6 @@ use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 use Laravel\Mcp\Server\Tools\Annotations\Title;
 use Laravel\Mcp\Server\Tools\ToolInputSchema;
-use Laravel\Mcp\Server\Tools\ToolResult;
 
 #[Title("Add a creator's channel to outlier research")]
 #[IsReadOnly(false)]
@@ -44,11 +44,11 @@ class AddOutlierChannel extends ViewsMaxTool
     {
         return $schema
             ->string('input')->description('Profile URL (youtube.com/@x, tiktok.com/@x, instagram.com/x) or a bare @handle.')->required()
-            ->string('platform')->description('youtube, tiktok, or instagram. Required for a bare @handle; ignored when the URL says otherwise.')->optional()
+            ->raw('platform', self::outlierPlatform('youtube, tiktok, or instagram. Required for a bare @handle; ignored when the URL says otherwise.'))
             ->integer('max_videos')->description('How many recent videos to pull (5-50, default 10).')->optional();
     }
 
-    public function handle(array $arguments): ToolResult
+    protected function run(array $arguments): array|Reply
     {
         if ($limited = $this->hourlyLimit('add_outlier_channel')) {
             return $limited;

@@ -64,4 +64,13 @@ abstract class TestCase extends BaseTestCase
     {
         return User::factory()->withPlan('active', $this->planNamed('creator'))->create($attributes);
     }
+
+    /**
+     * A user on the Agency plan, the one that includes Monetization
+     * (App\Support\MonetizationAccess): offers, tracked links and their stats.
+     */
+    protected function agencyUser(array $attributes = []): User
+    {
+        return User::factory()->withPlan('active', $this->planNamed('agency'))->create($attributes);
+    }
 }

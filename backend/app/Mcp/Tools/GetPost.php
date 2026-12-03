@@ -2,13 +2,13 @@
 
 namespace App\Mcp\Tools;
 
+use App\Mcp\Reply;
 use Illuminate\Support\Facades\Validator;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 use Laravel\Mcp\Server\Tools\Annotations\Title;
 use Laravel\Mcp\Server\Tools\ToolInputSchema;
-use Laravel\Mcp\Server\Tools\ToolResult;
 
 #[Title('Get a post')]
 #[IsReadOnly(true)]
@@ -37,16 +37,16 @@ class GetPost extends ViewsMaxTool
         return $schema->integer('id')->description('The post id.')->required();
     }
 
-    public function handle(array $arguments): ToolResult
+    protected function run(array $arguments): array|Reply
     {
         $validated = Validator::validate($arguments, ['id' => 'required|integer']);
 
         $post = $this->user()->posts()->with('targets')->find($validated['id']);
 
         if (! $post) {
-            return ToolResult::error("Post {$validated['id']} not found.");
+            return Reply::error("Post {$validated['id']} not found.");
         }
 
-        return ToolResult::json($this->serializePost($post));
+        return $this->serializePost($post);
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Mcp\Tools;
 
 use App\Http\Controllers\SavedOutlierController;
+use App\Mcp\Reply;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
@@ -10,7 +11,6 @@ use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 use Laravel\Mcp\Server\Tools\Annotations\Title;
 use Laravel\Mcp\Server\Tools\ToolInputSchema;
-use Laravel\Mcp\Server\Tools\ToolResult;
 
 #[Title('List saved outliers')]
 #[IsReadOnly(true)]
@@ -41,13 +41,13 @@ class ListSavedOutliers extends ViewsMaxTool
         return $schema
             ->string('q')->description('Matches saved title or channel name.')->optional()
             ->raw('tags', ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Only items carrying any of these tag names.'])->optional()
-            ->raw('platforms', ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'youtube, tiktok, instagram.'])->optional()
+            ->raw('platforms', ['type' => 'array', 'items' => ['type' => 'string', 'enum' => self::OUTLIER_PLATFORMS], 'description' => 'youtube, tiktok, instagram.'])->optional()
             ->string('creator')->description('Channel/creator name filter.')->optional()
             ->integer('limit')->description('Saved items per page (1-' . self::MAX_PAGE_SIZE . ', default ' . self::PAGE_SIZE . ').')->optional()
             ->integer('page')->description('Page number, starting at 1. Check has_more in the reply for further pages.')->optional();
     }
 
-    public function handle(array $arguments): ToolResult
+    protected function run(array $arguments): array|Reply
     {
         $validated = Validator::validate($arguments, [
             'q' => 'nullable|string|max:200',
@@ -63,6 +63,8 @@ class ListSavedOutliers extends ViewsMaxTool
             fn (Request $request) => app(SavedOutlierController::class)->index($request),
             array_filter(array_diff_key($validated, self::pageRules()), fn ($v) => $v !== null),
             fn (array $data) => self::pageOf($data['data'] ?? [], $validated, 'saved', fn ($row) => $this->serializeSaved((array) $row))
+                + ['next_steps' => 'Offer to break one down (generate_outlier_breakdown with its platform and video_id) '
+                    . 'and write the user a post in that style.']
         );
     }
 

@@ -3,6 +3,9 @@
 namespace App\Mcp\Tools;
 
 use App\Jobs\GenerateOutlierBreakdownJob;
+use App\Mcp\ArgumentNormalizer;
+use App\Mcp\NextSteps;
+use App\Mcp\Reply;
 use App\Models\Post;
 use App\Models\User;
 use Illuminate\Contracts\Support\Arrayable;
@@ -12,13 +15,145 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Validation\ValidationException;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\ToolInputSchema;
 use Laravel\Mcp\Server\Tools\ToolResult;
+use LogicException;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
+/**
+ * Base class of every ViewsMax MCP tool. A tool implements run() and returns
+ * plain data (or a Reply for a state or an error); handle() is final and is
+ * the one place that turns it into the MCP result, so a tool cannot skip the
+ * rules below:
+ *  - arguments are brought in line with the tool's schema first
+ *    (ArgumentNormalizer), and undeclared ones never reach the tool;
+ *  - the result is compact JSON: no pretty printing, no escaped slashes, no
+ *    \uXXXX for non-ASCII text (the vendor default roughly doubles the size);
+ *  - the result holds arrays and scalars only — a model must go through a
+ *    serializer, since a raw model drags its relations along (list_offers
+ *    once returned 112,000 characters that way);
+ *  - a result over MAX_RESULT_CHARS is refused, because the client would
+ *    reject it anyway and the user would get nothing.
+ */
 abstract class ViewsMaxTool extends Tool
 {
+    /**
+     * Largest result a tool may return, in characters. Claude Code accepts
+     * 25,000 tokens per tool result and claude.ai about 150,000 characters;
+     * 60,000 characters of JSON is roughly 15-20,000 tokens.
+     */
+    public const MAX_RESULT_CHARS = 60_000;
+
+    /**
+     * What the tool does. Return the result data, Reply::state() when the
+     * call can't be done right now, or Reply::error() when it failed.
+     *
+     * @param  array<string, mixed>  $arguments  already normalized to the schema
+     */
+    abstract protected function run(array $arguments): array|Reply;
+
+    /**
+     * A reason this tool won't run for this user at all (e.g. the plan does
+     * not include it), asked before anything else. Null to go ahead.
+     */
+    protected function gate(): ?Reply
+    {
+        return null;
+    }
+
+    final public function handle(array $arguments): ToolResult
+    {
+        if ($refusal = $this->gate()) {
+            return $this->deliver($refusal);
+        }
+
+        [$arguments, $problems] = ArgumentNormalizer::normalize(
+            $arguments,
+            $this->schema(new ToolInputSchema)->toArray()
+        );
+
+        if ($problems !== []) {
+            return $this->deliver(Reply::error(implode(' ', $problems)));
+        }
+
+        try {
+            $reply = $this->run($arguments);
+        } catch (ValidationException $e) {
+            // Every problem at once, so the AI can fix them in one retry.
+            $reply = Reply::error(implode(' ', $e->validator->errors()->all()));
+        }
+
+        return $this->deliver(is_array($reply) ? Reply::data($reply) : $reply);
+    }
+
+    private function deliver(Reply $reply): ToolResult
+    {
+        if ($reply->isError()) {
+            return $reply->toResult();
+        }
+
+        $this->refuseObjects($reply->data);
+
+        $length = mb_strlen($reply->json());
+        $context = [
+            'tool' => $this->name(),
+            'user_id' => request()->user()?->id,
+            'characters' => $length,
+            'limit' => self::MAX_RESULT_CHARS,
+        ];
+
+        if ($length > self::MAX_RESULT_CHARS) {
+            // Error level on the default stack, so Sentry hears about it.
+            Log::error('MCP tool result too large', $context);
+
+            return Reply::error(
+                "That result is too large to return ({$length} characters). Ask for less: a smaller limit, "
+                    . 'a later page, or a narrower date range.',
+                Reply::TOO_LARGE
+            )->toResult();
+        }
+
+        if ($length > self::MAX_RESULT_CHARS / 2) {
+            Log::channel('mcp')->warning('MCP tool result is over half the size limit', $context);
+        }
+
+        return $reply->toResult();
+    }
+
+    /**
+     * A model or collection in the result means nobody chose which fields go
+     * out. Tests and local runs fail on it; production reports it and carries
+     * on (the object still encodes), so one missed path can't take a tool down.
+     */
+    private function refuseObjects(array $data, string $path = ''): void
+    {
+        foreach ($data as $key => $value) {
+            if (is_array($value)) {
+                $this->refuseObjects($value, "{$path}{$key}.");
+
+                continue;
+            }
+
+            if (! is_object($value)) {
+                continue;
+            }
+
+            $problem = new LogicException(sprintf(
+                '%s put a %s in its result at "%s%s". Serialize it to an array first.',
+                $this->name(), $value::class, $path, $key
+            ));
+
+            if (! app()->isProduction()) {
+                throw $problem;
+            }
+
+            report($problem);
+        }
+    }
+
     /**
      * Whether this tool mutates account state. Write tools need the
      * `mcp:write` scope; read tools need only `mcp:read`. Defaults to true
@@ -71,8 +206,9 @@ abstract class ViewsMaxTool extends Tool
     }
 
     /**
-     * Per-user hourly throttle for expensive tools. Returns an error result
-     * when the budget (config/mcp.php rate_limits.{key}_per_hour) is spent.
+     * Per-user hourly throttle for expensive tools. Returns a "rate_limited"
+     * state (a normal result, not an error: the tool works, the user has to
+     * wait) when the budget (config/mcp.php rate_limits.{key}_per_hour) is spent.
      *
      * Fails open: the throttle is a safety cap, not the feature. If the cache
      * backend itself breaks (seen in production as the file store failing to
@@ -81,16 +217,23 @@ abstract class ViewsMaxTool extends Tool
      * is allowed and the real cause is logged instead of every rate-limited
      * tool failing until someone fixes the server.
      */
-    protected function hourlyLimit(string $key): ?ToolResult
+    protected function hourlyLimit(string $key): ?Reply
     {
         $max = (int) config("mcp.rate_limits.{$key}_per_hour");
         $bucket = sprintf('mcp-tool:%s:%d', $key, $this->user()->id);
 
         try {
             if (RateLimiter::tooManyAttempts($bucket, $max)) {
-                return ToolResult::error(
-                    "Rate limit exceeded: at most {$max} {$this->name()} calls per hour. "
-                    . 'Try again in ' . RateLimiter::availableIn($bucket) . ' seconds.'
+                $seconds = RateLimiter::availableIn($bucket);
+
+                return Reply::state(
+                    'rate_limited',
+                    "Rate limit reached: at most {$max} {$this->name()} calls per hour. "
+                        . "Try again in {$seconds} seconds.",
+                    NextSteps::RATE_LIMITED,
+                    ['retry_after_seconds' => $seconds],
+                    Reply::TRANSIENT,
+                    retryable: true,
                 );
             }
 
@@ -113,23 +256,28 @@ abstract class ViewsMaxTool extends Tool
      * Invoke an existing API controller action with a synthetic request so
      * tools reuse the exact REST behavior (plan limits, ownership checks,
      * validation) instead of duplicating it. ValidationException is left to
-     * bubble up — the MCP layer converts it into a tool error. An optional
-     * $transform reshapes the successful response data for tool output.
+     * bubble up — handle() converts it into a tool error. An optional
+     * $transform reshapes the successful response data for tool output;
+     * $notFound is the message for a record that doesn't exist.
      *
      * Temporary seam: the pre-MCP code is frozen, so tools call controllers
      * in-process. Once that code is editable, extract each endpoint's gate +
      * validation rules + persistence into an action class shared by the
      * controller and the tool, then delete this.
      */
-    protected function callController(callable $action, array $params = [], ?callable $transform = null): ToolResult
-    {
+    protected function callController(
+        callable $action,
+        array $params = [],
+        ?callable $transform = null,
+        string $notFound = 'Not found.',
+    ): array|Reply {
         $request = new Request($params);
         $request->setUserResolver(fn () => $this->user());
 
         try {
             $response = $action($request);
         } catch (ModelNotFoundException) {
-            return ToolResult::error('Not found.');
+            return Reply::error($notFound);
         } catch (HttpResponseException $e) {
             // Controllers that abort(response()->json(..., 4xx)) land here.
             $response = $e->getResponse();
@@ -139,31 +287,97 @@ abstract class ViewsMaxTool extends Tool
             $data = $response->getData(true);
 
             if ($response->getStatusCode() >= 400) {
-                return ToolResult::error($this->userFacingError(
-                    is_array($data) ? ($data['message'] ?? json_encode($data)) : (string) $data
-                ));
+                return $this->refusal($response, $notFound);
             }
 
             $data = is_array($data) ? $data : ['data' => $data];
 
-            return ToolResult::json($transform ? $transform($data) : $data);
+            return $transform ? $transform($data) : $data;
         }
 
         if ($response instanceof Response) {
-            return $response->getStatusCode() >= 400
-                ? ToolResult::error('Request failed (HTTP ' . $response->getStatusCode() . ').')
-                : ToolResult::json(['success' => true]);
+            // A body-less answer, e.g. the 204 of a delete.
+            return match (true) {
+                $response->getStatusCode() >= 400 => Reply::error('Request failed (HTTP ' . $response->getStatusCode() . ').', Reply::SERVER_ERROR),
+                $transform !== null => $transform([]),
+                default => ['success' => true],
+            };
         }
 
-        if ($response instanceof Arrayable) {
-            $data = $response->toArray();
+        $data = match (true) {
+            $response instanceof Arrayable => $response->toArray(),
+            is_array($response) => $response,
+            default => ['data' => $response],
+        };
 
-            return ToolResult::json($transform ? $transform($data) : $data);
+        return $transform ? $transform($data) : $data;
+    }
+
+    /**
+     * Refusal codes a controller sends for something that is not a failure:
+     * [status, category, whether the same call can work after a wait].
+     */
+    private const EXPECTED_CODES = [
+        'quota_paused' => ['limit_reached', Reply::BUSINESS, false],
+        'post_limit' => ['limit_reached', Reply::BUSINESS, false],
+        'ai_rate_limited' => ['rate_limited', Reply::TRANSIENT, true],
+        'needs_input' => ['needs_input', Reply::VALIDATION, false],
+        'plan_required' => ['not_on_plan', Reply::BUSINESS, false],
+    ];
+
+    /**
+     * A controller's 4xx/5xx as a tool reply. A limit that was reached and a
+     * choice the user still has to make are states the AI relays, not failed
+     * tool calls; anything else is an error with the controller's own text.
+     */
+    private function refusal(JsonResponse $response, string $notFound): Reply
+    {
+        $status = $response->getStatusCode();
+        $data = $response->getData(true);
+        $text = match (true) {
+            ! is_array($data) => (string) $data,
+            is_string($data['message'] ?? null) => $data['message'],
+            is_string($data['error'] ?? null) => $data['error'],
+            default => 'Request failed (HTTP ' . $status . ').',
+        };
+        $message = $this->userFacingError($text);
+        $expected = self::EXPECTED_CODES[is_array($data) ? ($data['code'] ?? '') : ''] ?? null;
+
+        // A plan's limit of N things; a limit of 0 means the plan has none.
+        if ($expected === null && preg_match("/plan's limit of (\\d+)/i", $text, $limit) === 1) {
+            $expected = [$limit[1] === '0' ? 'not_on_plan' : 'limit_reached', Reply::BUSINESS, false];
         }
 
-        $data = is_array($response) ? $response : ['data' => $response];
+        // Forbidden for a reason we don't know: the account, not the arguments.
+        if ($expected === null && $status === 403) {
+            $expected = ['not_permitted', Reply::PERMISSION, false];
+        }
 
-        return ToolResult::json($transform ? $transform($data) : $data);
+        if ($expected !== null) {
+            [$state, $category, $retryable] = $expected;
+            $wait = (int) $response->headers->get('Retry-After');
+
+            return Reply::state(
+                $state,
+                $message,
+                match ($state) {
+                    'needs_input' => NextSteps::NEEDS_INPUT,
+                    'rate_limited' => NextSteps::RATE_LIMITED,
+                    'not_on_plan' => NextSteps::NOT_ON_PLAN,
+                    'not_permitted' => NextSteps::NOT_PERMITTED,
+                    default => NextSteps::LIMIT_REACHED,
+                },
+                $retryable && $wait > 0 ? ['retry_after_seconds' => $wait] : [],
+                $category,
+                $retryable,
+            );
+        }
+
+        return match (true) {
+            $status === 404 => Reply::error($notFound),
+            $status >= 500 => Reply::error($message, Reply::UPSTREAM),
+            default => Reply::error($message),
+        };
     }
 
     /**
@@ -183,13 +397,16 @@ abstract class ViewsMaxTool extends Tool
     /** Page size for list tools, matching the common MCP pattern (Notion, GitHub). */
     protected const PAGE_SIZE = 25;
 
-    protected const MAX_PAGE_SIZE = 100;
+    protected const MAX_PAGE_SIZE = 50;
 
-    /** Validation rules for a list tool's `limit` and `page` inputs. */
+    /**
+     * Validation rules for a list tool's `limit` and `page` inputs. A limit
+     * above the maximum is not an error: pageOf() serves the maximum.
+     */
     protected static function pageRules(): array
     {
         return [
-            'limit' => 'nullable|integer|min:1|max:' . self::MAX_PAGE_SIZE,
+            'limit' => 'nullable|integer|min:1',
             'page' => 'nullable|integer|min:1',
         ];
     }
@@ -203,7 +420,7 @@ abstract class ViewsMaxTool extends Tool
     protected static function pageOf(iterable $items, array $validated, string $key, ?callable $map = null): array
     {
         $all = collect($items)->values();
-        $limit = (int) ($validated['limit'] ?? self::PAGE_SIZE);
+        $limit = min((int) ($validated['limit'] ?? self::PAGE_SIZE), self::MAX_PAGE_SIZE);
         $page = (int) ($validated['page'] ?? 1);
         $slice = $all->slice(($page - 1) * $limit, $limit)->values();
 
@@ -235,24 +452,6 @@ abstract class ViewsMaxTool extends Tool
         return $offerUrl . (str_contains($offerUrl, '?') ? '&' : '?') . 'trk=' . $parameterId;
     }
 
-    /** Add a `url` to each of an offer's tracking links. */
-    protected static function withTrackedUrls(array $offer): array
-    {
-        if (! is_array($offer['links'] ?? null)) {
-            return $offer;
-        }
-
-        $offerUrl = (string) ($offer['offer_url'] ?? '');
-        $offer['links'] = array_map(
-            fn ($link) => is_array($link) && isset($link['parameter_id'])
-                ? $link + ['url' => self::trackedUrl($offerUrl, (string) $link['parameter_id'])]
-                : $link,
-            $offer['links']
-        );
-
-        return $offer;
-    }
-
     protected function userFacingError(string $message): string
     {
         // Quota refusals (App\Support\Quota\QuotaMessage) end with an upgrade
@@ -261,6 +460,11 @@ abstract class ViewsMaxTool extends Tool
 
         if (preg_match("/plan's limit of (\d+) (\w+)/i", $message, $matches) === 1) {
             $noun = rtrim($matches[2], 's');
+
+            // A limit of none is not a limit to manage: the plan lacks the feature.
+            if ($matches[1] === '0') {
+                return ucfirst($noun) . 's are not included in your current ViewsMax plan.';
+            }
 
             return "Your current ViewsMax plan allows {$matches[1]} {$noun}(s), and you've reached that limit. "
                 . "Delete an existing {$noun} to add another.";
@@ -289,7 +493,7 @@ abstract class ViewsMaxTool extends Tool
                 'published_at' => $t->published_at?->toIso8601String(),
             ])->all(),
             'publish_result' => $result = $this->publishResult($post),
-            'next_steps' => \App\Mcp\NextSteps::forPublishState($result['state']),
+            'next_steps' => NextSteps::forPublishState($result['state']),
         ];
     }
 
@@ -337,6 +541,47 @@ abstract class ViewsMaxTool extends Tool
             'message' => 'Published on ' . implode(', ', $published) . '; failed on ' . implode(', ', $failed)
                 . '. See targets[].error.',
         ];
+    }
+
+    /** Platforms the outlier database covers. */
+    public const OUTLIER_PLATFORMS = ['youtube', 'tiktok', 'instagram'];
+
+    /** Schema of a `platform` argument naming one of them. */
+    protected static function outlierPlatform(string $description = 'youtube, tiktok, or instagram.'): array
+    {
+        return ['type' => 'string', 'enum' => self::OUTLIER_PLATFORMS, 'description' => $description];
+    }
+
+    /** Most transcript text a breakdown result carries, in characters. */
+    protected const MAX_TRANSCRIPT_CHARS = 15_000;
+
+    /**
+     * A breakdown (as OutlierBreakdownController returns it) for tool output.
+     * The hook, structure and visual notes are short by design; the transcript
+     * of a long video is not, so it is cut at whole lines and flagged.
+     */
+    protected static function serializeBreakdown(array $breakdown): array
+    {
+        $transcript = $breakdown['payload']['transcript'] ?? null;
+
+        if (is_array($transcript)) {
+            $kept = [];
+            $characters = 0;
+            foreach ($transcript as $line) {
+                $characters += mb_strlen((string) ($line['text'] ?? ''));
+                if ($characters > self::MAX_TRANSCRIPT_CHARS) {
+                    break;
+                }
+                $kept[] = $line;
+            }
+
+            if (count($kept) < count($transcript)) {
+                $breakdown['payload']['transcript'] = $kept;
+                $breakdown['payload']['transcript_truncated'] = true;
+            }
+        }
+
+        return $breakdown + ['next_steps' => NextSteps::forBreakdown($breakdown)];
     }
 
     /**

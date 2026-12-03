@@ -2,6 +2,8 @@
 
 namespace App\Mcp\Tools;
 
+use App\Mcp\NextSteps;
+use App\Mcp\Reply;
 use App\Services\Social\SocialProviderManager;
 use Illuminate\Support\Facades\Validator;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
@@ -9,7 +11,6 @@ use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 use Laravel\Mcp\Server\Tools\Annotations\Title;
 use Laravel\Mcp\Server\Tools\ToolInputSchema;
-use Laravel\Mcp\Server\Tools\ToolResult;
 
 #[Title('Create a Pinterest board')]
 #[IsReadOnly(false)]
@@ -47,7 +48,7 @@ class CreatePinterestBoard extends ViewsMaxTool
             ->string('description')->description('Optional board description.')->optional();
     }
 
-    public function handle(array $arguments): ToolResult
+    protected function run(array $arguments): array|Reply
     {
         $validated = Validator::validate($arguments, [
             'social_account_id' => 'required|integer',
@@ -59,7 +60,11 @@ class CreatePinterestBoard extends ViewsMaxTool
             ->where('platform', 'pinterest')
             ->find($validated['social_account_id']);
         if (! $account) {
-            return ToolResult::error('No connected Pinterest account with that social_account_id.');
+            return Reply::state(
+                'not_connected',
+                'No connected Pinterest account with that social_account_id.',
+                NextSteps::NOT_CONNECTED,
+            );
         }
 
         $provider = app(SocialProviderManager::class)->for('pinterest');
@@ -71,12 +76,12 @@ class CreatePinterestBoard extends ViewsMaxTool
                 $validated['description'] ?? null,
             );
         } catch (\Throwable $e) {
-            return ToolResult::error('Pinterest refused the board: '.$e->getMessage());
+            return Reply::error('Pinterest refused the board: '.$e->getMessage(), Reply::UPSTREAM);
         }
 
-        return ToolResult::json([
+        return [
             'board' => $board,
             'next_steps' => 'Pass board.id as options.pinterest.board_id in create_post or update_post.',
-        ]);
+        ];
     }
 }

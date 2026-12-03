@@ -77,7 +77,7 @@ export interface ToolGroup {
 const TOOL_GROUP_TOOLS: { key: keyof McpCopy["toolGroups"]; tools: string[] }[] = [
   { key: "accounts", tools: ["list_connected_accounts", "list_brands", "get_connect_url", "disconnect_account"] },
   { key: "posting", tools: ["upload_media", "create_post", "list_posts", "get_post", "update_post", "delete_post"] },
-  { key: "offers", tools: ["list_offers", "get_offer", "update_offer", "delete_offer", "get_offer_stats", "get_stats_timeseries"] },
+  { key: "offers", tools: ["list_offers", "create_offer", "get_offer", "update_offer", "delete_offer", "create_tracking_link", "get_offer_stats", "get_stats_timeseries"] },
   {
     key: "outliers",
     tools: [
@@ -90,7 +90,6 @@ const TOOL_GROUP_TOOLS: { key: keyof McpCopy["toolGroups"]; tools: string[] }[] 
       "list_saved_outliers",
       "save_outlier",
       "remove_saved_outlier",
-      "get_outlier_channel_ingest",
     ],
   },
 ];

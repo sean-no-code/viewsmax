@@ -143,6 +143,26 @@ return [
             'permission' => 0777,
         ],
 
+        // MCP server (app/Mcp): one line per tools/call that did not simply
+        // succeed (its outcome, tool, duration and size — the same facts as the
+        // mcp_tool_invocations row), per request refused before it reached a
+        // tool (429 from the per-minute throttle, 401 from McpAuth), and per
+        // result over half the size limit, in storage/logs/mcp-YYYY-MM-DD.log.
+        // `php artisan mcp:report` gives the totals.
+        'mcp' => [
+            'driver' => 'stack',
+            'channels' => ['mcp_file', 'sentry'],
+            'ignore_exceptions' => false,
+        ],
+        'mcp_file' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/mcp.log'),
+            'level' => 'debug',
+            'days' => 14,
+            'replace_placeholders' => true,
+            'permission' => 0777,
+        ],
+
         // Trial post limit (App\Support\PostAllowance): one line per refused
         // schedule/publish with the user id, how many posts they have used and
         // their cap, in storage/logs/post-limit-YYYY-MM-DD.log.

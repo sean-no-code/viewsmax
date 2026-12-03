@@ -21,19 +21,18 @@ export const UPDATED = "September 2026";
 /**
  * Every MCP tool the server registers (backend/app/Mcp/ViewsMaxServer.php $tools),
  * in the order ai.md lists them.
- * TEMP: create_offer, create_tracking_link and add_outlier_channel are hidden
- * from the MCP for now and left out here too.
+ * TEMP: add_outlier_channel and get_outlier_channel_ingest are hidden from the
+ * MCP for now and left out here too.
  */
 export const MCP_TOOLS = [
   "list_connected_accounts", "list_brands", "upload_media", "create_post",
   "list_posts", "get_post", "update_post", "delete_post", "list_offers",
-  "get_offer", "update_offer", "delete_offer",
+  "create_offer", "get_offer", "update_offer", "delete_offer", "create_tracking_link",
   "get_offer_stats", "get_stats_timeseries",
   "disconnect_account", "get_connect_url",
   "list_outliers", "search_outliers", "get_outlier", "fetch_outlier",
   "get_outlier_breakdown", "generate_outlier_breakdown", "list_saved_outliers",
   "save_outlier", "remove_saved_outlier",
-  "get_outlier_channel_ingest",
 ];
 
 export type AgentKey =

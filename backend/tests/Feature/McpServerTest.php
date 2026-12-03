@@ -90,11 +90,34 @@ class McpServerTest extends TestCase
         return json_decode($response->json('result.content.0.text'), true);
     }
 
-    private function assertToolError(TestResponse $response, string $needle): void
+    /** A failed tool call: isError, with the category, retryability and message as JSON. */
+    private function assertToolError(TestResponse $response, string $needle): array
     {
         $response->assertOk();
         $this->assertTrue((bool) $response->json('result.isError'));
-        $this->assertStringContainsStringIgnoringCase($needle, $response->json('result.content.0.text'));
+        $error = json_decode($response->json('result.content.0.text'), true);
+        $this->assertSame(['error_category', 'is_retryable', 'message'], array_keys($error));
+        $this->assertStringContainsStringIgnoringCase($needle, $error['message']);
+
+        return $error;
+    }
+
+    /**
+     * A normal result (not isError) saying the call can't be done right now:
+     * a limit, something that has to happen first, or a choice the user must
+     * make (App\Mcp\Reply::state). Claude's connector directory counts every
+     * isError result against the server, so these are not errors.
+     */
+    private function assertToolState(TestResponse $response, string $status, string $needle): array
+    {
+        $response->assertOk();
+        $this->assertFalse((bool) $response->json('result.isError'), 'Expected a state, got an error: ' . json_encode($response->json('result')));
+        $data = json_decode($response->json('result.content.0.text'), true);
+        $this->assertSame($status, $data['status'] ?? null);
+        $this->assertStringContainsStringIgnoringCase($needle, $data['message']);
+        $this->assertNotEmpty($data['next_steps']);
+
+        return $data;
     }
 
     // ── Auth ────────────────────────────────────────────────────────────────
@@ -141,9 +164,16 @@ class McpServerTest extends TestCase
         $this->assertContains('list_posts', $names);
         $this->assertNotContains('create_post', $names);
 
-        $this->callTool($key, 'create_post', ['caption' => 'Hi', 'platforms' => ['x']])
-            ->assertOk()
-            ->assertJsonPath('result.isError', true);
+        // A client holding an older tool list may still call one. Nothing
+        // runs, and the answer says why: the connection, not the arguments.
+        $refused = $this->toolJson($this->callTool($key, 'create_post', ['caption' => 'Hi', 'platforms' => ['x']]));
+        $this->assertSame(['read_only_access', 'permission', false], [$refused['status'], $refused['error_category'], $refused['is_retryable']]);
+        $this->assertStringContainsString('read-only', $refused['message']);
+        $this->assertSame(0, Post::count());
+
+        // A name no tool has is the caller's mistake.
+        $unknown = $this->assertToolError($this->callTool($key, 'no_such_tool'), 'Tool not found');
+        $this->assertSame('validation', $unknown['error_category']);
 
         // Read tools still work with a read-only key.
         $this->callTool($key, 'list_posts')->assertOk()->assertJsonPath('result.isError', false);
@@ -192,11 +222,11 @@ class McpServerTest extends TestCase
         'update_post' => [false, true, true],
         'delete_post' => [false, true, false],
         'list_offers' => [true, false, false],
-        // 'create_offer' => [false, false, false], // TEMP: hidden from the MCP for now
+        'create_offer' => [false, false, false],
         'get_offer' => [true, false, false],
         'update_offer' => [false, true, false],
         'delete_offer' => [false, true, false],
-        // 'create_tracking_link' => [false, false, false], // TEMP: hidden from the MCP for now
+        'create_tracking_link' => [false, false, false],
         'get_offer_stats' => [true, false, false],
         'get_stats_timeseries' => [true, false, false],
         'disconnect_account' => [false, true, false],
@@ -216,7 +246,7 @@ class McpServerTest extends TestCase
         // Pulling a creator's recent videos reaches YouTube/TikTok/Instagram
         // but only adds to ViewsMax's outlier database; checking it is a read.
         // 'add_outlier_channel' => [false, false, true], // TEMP: hidden from the MCP for now
-        'get_outlier_channel_ingest' => [true, false, false],
+        // 'get_outlier_channel_ingest' => [true, false, false], // TEMP: hidden with add_outlier_channel
     ];
 
     public function test_every_tool_declares_a_title_and_all_three_safety_hints(): void
@@ -476,10 +506,12 @@ class McpServerTest extends TestCase
         $key = $this->mcpKey(User::factory()->create());
 
         $this->toolJson($this->callTool($key, 'create_post', ['caption' => 'One', 'platforms' => ['x']]));
-        $this->assertToolError(
+        $state = $this->assertToolState(
             $this->callTool($key, 'create_post', ['caption' => 'Two', 'platforms' => ['x']]),
+            'rate_limited',
             'rate limit'
         );
+        $this->assertGreaterThan(0, $state['retry_after_seconds']);
         $this->assertSame(1, Post::count());
     }
 
@@ -494,7 +526,7 @@ class McpServerTest extends TestCase
         $this->toolJson($this->callTool($key, 'create_post', ['caption' => 'One'] + $scheduled));
         $response = $this->callTool($key, 'create_post', ['caption' => 'Two'] + $scheduled);
 
-        $this->assertToolError($response, 'all 1 posts included on your current plan');
+        $this->assertToolState($response, 'limit_reached', 'all 1 posts included on your current plan');
         $this->assertStringNotContainsString('Delete an existing', $response->json('result.content.0.text'));
         $this->assertStringNotContainsStringIgnoringCase('upgrade', $response->json('result.content.0.text'));
         $this->assertSame(1, Post::count());
@@ -512,7 +544,7 @@ class McpServerTest extends TestCase
 
         $response = $this->callTool($key, 'upload_media', ['url' => 'https://example.com/pic.png']);
 
-        $this->assertToolError($response, 'all 0 posts included on your current plan');
+        $this->assertToolState($response, 'limit_reached', 'all 0 posts included on your current plan');
         $this->assertStringNotContainsStringIgnoringCase('upgrade', $response->json('result.content.0.text'));
         Http::assertNothingSent();
         $this->assertSame([], Storage::disk('public')->allFiles());
@@ -527,8 +559,9 @@ class McpServerTest extends TestCase
         $key = $this->mcpKey(User::factory()->create());
 
         $this->toolJson($this->callTool($key, 'upload_media', ['url' => 'https://example.com/a.png']));
-        $this->assertToolError(
+        $this->assertToolState(
             $this->callTool($key, 'upload_media', ['url' => 'https://example.com/b.png']),
+            'rate_limited',
             'rate limit'
         );
     }
@@ -579,6 +612,100 @@ class McpServerTest extends TestCase
         $this->rpc($key, 'tools/list')->assertOk();
         $this->rpc($key, 'tools/list')->assertOk();
         $this->rpc($key, 'tools/list')->assertStatus(429);
+    }
+
+    public function test_a_throttled_request_says_when_to_come_back_and_is_logged(): void
+    {
+        // The API exception renderer dropped Retry-After from the stock 429,
+        // and nothing recorded it, although the connector directory counts
+        // each one as a failed request.
+        config(['mcp.rate_limits.per_minute' => 1]);
+        $key = $this->mcpKey(User::factory()->create());
+        $this->rpc($key, 'tools/list')->assertOk();
+
+        Log::spy()->shouldReceive('channel')->with('mcp')->andReturnSelf();
+        $response = $this->callTool($key, 'list_posts');
+
+        $response->assertStatus(429)->assertJsonPath('success', false);
+        $this->assertGreaterThan(0, (int) $response->headers->get('Retry-After'));
+        $this->assertSame('0', $response->headers->get('X-RateLimit-Remaining'));
+        $this->assertStringContainsString('Try again in', $response->json('message'));
+        Log::shouldHaveReceived('warning')->once()->withArgs(
+            fn (string $message, array $context) => $message === 'MCP request refused: rate limited'
+                && $context['budget'] === 'key' && $context['tool'] === 'list_posts'
+        );
+    }
+
+    public function test_a_rejected_token_is_logged_with_its_reason(): void
+    {
+        Log::spy()->shouldReceive('channel')->with('mcp')->andReturnSelf();
+
+        $this->rpc('vmx_not-a-real-key', 'tools/list')->assertStatus(401);
+
+        Log::shouldHaveReceived('info')->once()->withArgs(
+            fn (string $message, array $context) => $message === 'MCP request refused: unauthenticated'
+                && str_contains($context['reason'], 'not a valid MCP key')
+        );
+    }
+
+    // ── Arguments that are close to the schema ──────────────────────────────
+
+    public function test_a_tool_call_without_arguments_runs_the_tool(): void
+    {
+        // MCP makes `arguments` optional. Left out, it used to crash into the
+        // "unexpected problem" error.
+        $key = $this->mcpKey(User::factory()->create());
+
+        $response = $this->rpc($key, 'tools/call', ['name' => 'list_brands']);
+
+        $this->assertSame([], $this->toolJson($response)['brands']);
+    }
+
+    public function test_arguments_with_one_obvious_reading_are_accepted(): void
+    {
+        $key = $this->mcpKey(User::factory()->create());
+
+        // One platform as a string, any case, an old name, a status in capitals.
+        $post = $this->toolJson($this->callTool($key, 'create_post', [
+            'caption' => 'Hello', 'platforms' => 'Twitter', 'status' => 'Draft', 'shorten_links' => 'false',
+        ]));
+        $this->assertSame(Post::STATUS_DRAFT, $post['status']);
+        $this->assertSame(['x'], array_column($post['targets'], 'platform'));
+
+        // A number and an enum sent as loosely as a person would type them.
+        $list = $this->toolJson($this->callTool($key, 'list_posts', ['status' => 'DRAFT', 'limit' => '1', 'page' => '1']));
+        $this->assertCount(1, $list['posts']);
+
+        // A nested option value typed loosely, inside an object sent as a JSON string.
+        $tiktok = $this->toolJson($this->callTool($key, 'create_post', [
+            'caption' => 'Clip',
+            'platforms' => ['TikTok'],
+            'options' => '{"tiktok":{"privacy_level":"self only","disable_comment":"true"}}',
+        ]));
+        $this->assertSame(
+            ['privacy_level' => 'SELF_ONLY', 'disable_comment' => true],
+            Post::find($tiktok['id'])->targets()->first()->options
+        );
+    }
+
+    public function test_argument_problems_are_all_reported_and_name_the_valid_values(): void
+    {
+        $key = $this->mcpKey(User::factory()->create());
+
+        $error = $this->assertToolError(
+            $this->callTool($key, 'list_posts', ['status' => 'archived']),
+            'status must be one of: draft, scheduled, posted (got "archived").'
+        );
+        // Wrong arguments: sending the same call again is pointless, fixing it is not.
+        $this->assertSame(['validation', false], [$error['error_category'], $error['is_retryable']]);
+
+        // Every missing field in one message, so one retry fixes them all.
+        $missing = $this->callTool($key, 'get_outlier', []);
+        $this->assertToolError($missing, 'The platform field is required.');
+        $this->assertToolError($missing, 'The video id field is required.');
+
+        // An argument the tool never declared is ignored, not passed along.
+        $this->toolJson($this->callTool($key, 'list_posts', ['user_id' => 999, 'links' => []]));
     }
 
     // ── create_post ─────────────────────────────────────────────────────────
@@ -709,8 +836,10 @@ class McpServerTest extends TestCase
         // Without "required" in the schema, clients show every input as
         // optional and the AI can call e.g. update_post with no id.
         $expected = [
-            // TEMP: add_outlier_channel, create_offer and create_tracking_link are hidden from the MCP for now
+            // TEMP: add_outlier_channel and get_outlier_channel_ingest are hidden from the MCP for now
+            'create_offer' => ['offer_url'],
             'create_pinterest_board' => ['name', 'social_account_id'],
+            'create_tracking_link' => ['tracking_event_id'],
             'delete_offer' => ['id'],
             'delete_post' => ['id'],
             'disconnect_account' => ['platform'],
@@ -719,7 +848,6 @@ class McpServerTest extends TestCase
             'get_connect_url' => ['platform'],
             'get_offer' => ['id'],
             'get_outlier' => ['platform', 'video_id'],
-            'get_outlier_channel_ingest' => ['ingest_id'],
             'get_outlier_breakdown' => ['platform', 'video_id'],
             'get_post' => ['id'],
             'remove_saved_outlier' => ['id'],
@@ -770,22 +898,26 @@ class McpServerTest extends TestCase
     {
         $key = $this->mcpKey(User::factory()->create());
 
-        $this->assertToolError(
+        // Missing media is something to ask the user for, not a failed call.
+        $state = $this->assertToolState(
             $this->callTool($key, 'create_post', [
                 'caption' => 'No video',
                 'platforms' => ['tiktok'],
                 'status' => 'scheduled',
                 'scheduled_at' => now()->addHour()->toIso8601String(),
             ]),
+            'needs_input',
             'video'
         );
+        $this->assertStringContainsString('upload_media', $state['next_steps']);
 
-        $this->assertToolError(
+        $this->assertToolState(
             $this->callTool($key, 'create_post', [
                 'caption' => 'No video',
                 'platforms' => ['youtube'],
                 'status' => 'posted',
             ]),
+            'needs_input',
             'video'
         );
     }
@@ -902,10 +1034,12 @@ class McpServerTest extends TestCase
         $this->assertSame('New', $data['caption']);
         $this->assertSame(['threads'], $draft->fresh()->targets->pluck('platform')->all());
 
-        $this->assertToolError(
+        $this->assertToolState(
             $this->callTool($key, 'update_post', ['id' => $posted->id, 'caption' => 'Nope']),
+            'already_published',
             'published'
         );
+        $this->assertSame('Live', $posted->fresh()->caption);
     }
 
     public function test_delete_post_removes_own_post(): void
@@ -1239,10 +1373,12 @@ class McpServerTest extends TestCase
         $brand = $user->brands()->create(['name' => 'Ghost']);
 
         $key = $this->mcpKey($user);
-        $this->assertToolError(
+        $this->assertToolState(
             $this->callTool($key, 'create_post', ['caption' => 'hi', 'brand_id' => $brand->id]),
+            'not_connected',
             'Ghost'
         );
+        $this->assertSame(0, Post::count());
     }
 
     public function test_create_post_with_foreign_brand_errors(): void
@@ -1295,7 +1431,7 @@ class McpServerTest extends TestCase
         // Anthropic and OpenAI reviews reject generic or debug-style errors, and
         // the MCP spec reports tool failures as results with isError: true. The
         // internal message must reach the logs, never the AI client.
-        Log::spy();
+        Log::spy()->shouldReceive('channel')->andReturnSelf();
         $this->mock(PostController::class, fn ($mock) => $mock
             ->shouldReceive('index')
             ->andThrow(new \Error('Cannot assign null to property App\\Services\\Secret::$apiKey of type string')));
@@ -1307,7 +1443,12 @@ class McpServerTest extends TestCase
         $this->assertNull($response->json('error'), 'Crash must not surface as a JSON-RPC protocol error');
         $this->assertTrue((bool) $response->json('result.isError'));
         $text = $response->json('result.content.0.text');
-        $this->assertSame("Couldn't list posts because of an unexpected problem on ViewsMax's side. Please try again shortly.", $text);
+        // Our own crash: nothing the AI did wrong, and worth one more try.
+        $this->assertSame([
+            'error_category' => 'transient',
+            'is_retryable' => true,
+            'message' => "Couldn't list posts because of an unexpected problem on ViewsMax's side. Please try again shortly.",
+        ], json_decode($text, true));
         $this->assertStringNotContainsString('App\\Services', $text);
 
         Log::shouldHaveReceived('error')->once()->withArgs(

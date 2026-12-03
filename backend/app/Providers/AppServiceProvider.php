@@ -231,7 +231,27 @@ class AppServiceProvider extends ServiceProvider
                 ->by('outlier-channel-add:' . ($request->user()?->id ?? $request->ip()));
         });
 
-        RateLimiter::for('mcp', function (Request $request) use ($limits) {
+        // The answer to a throttled MCP request. The stock 429 goes through
+        // the API exception renderer, which drops Retry-After, so a client
+        // could not tell when to come back; and nothing recorded it, although
+        // Claude's connector directory counts each one as a failed request.
+        $mcpThrottled = fn (string $budget) => function (Request $request, array $headers) use ($budget) {
+            Log::channel('mcp')->warning('MCP request refused: rate limited', [
+                'budget' => $budget,
+                'method' => $request->input('method'),
+                'tool' => $request->input('params.name'),
+                'retry_after' => $headers['Retry-After'] ?? null,
+                'client' => $request->userAgent(),
+                'ip' => $request->ip(),
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Too many requests. Try again in ' . ($headers['Retry-After'] ?? 60) . ' seconds.',
+            ], 429, $headers);
+        };
+
+        RateLimiter::for('mcp', function (Request $request) use ($limits, $mcpThrottled) {
             $token = \App\Http\Middleware\McpAuth::resolveToken($request);
             $accessToken = $token ? PersonalAccessToken::findToken($token) : null;
             $isMcpKey = $accessToken
@@ -242,14 +262,14 @@ class AppServiceProvider extends ServiceProvider
             // brute-forcing. OAuth clients call from a few shared IPs, so they
             // must not fall into that shared budget.
             if ($isMcpKey) {
-                return Limit::perMinute($limits('per_minute'))->by('mcp:' . $accessToken->id);
+                return Limit::perMinute($limits('per_minute'))->by('mcp:' . $accessToken->id)->response($mcpThrottled('key'));
             }
 
             if ($oauthUserId = \App\Http\Middleware\McpAuth::oauthUserId($request)) {
-                return Limit::perMinute($limits('per_minute'))->by('mcp-oauth:' . $oauthUserId);
+                return Limit::perMinute($limits('per_minute'))->by('mcp-oauth:' . $oauthUserId)->response($mcpThrottled('oauth'));
             }
 
-            return Limit::perMinute($limits('failed_auth_per_minute'))->by('mcp-anon:' . $request->ip());
+            return Limit::perMinute($limits('failed_auth_per_minute'))->by('mcp-anon:' . $request->ip())->response($mcpThrottled('unauthenticated'));
         });
     }
 

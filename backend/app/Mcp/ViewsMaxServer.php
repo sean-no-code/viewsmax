@@ -4,10 +4,10 @@ namespace App\Mcp;
 
 use App\Mcp\Methods\SafeCallTool;
 // use App\Mcp\Tools\AddOutlierChannel; // TEMP: tool hidden, see $tools
-// use App\Mcp\Tools\CreateOffer; // TEMP: tool hidden, see $tools
+use App\Mcp\Tools\CreateOffer;
 use App\Mcp\Tools\CreatePinterestBoard;
 use App\Mcp\Tools\CreatePost;
-// use App\Mcp\Tools\CreateTrackingLink; // TEMP: tool hidden, see $tools
+use App\Mcp\Tools\CreateTrackingLink;
 use App\Mcp\Tools\DeleteOffer;
 use App\Mcp\Tools\DeletePost;
 use App\Mcp\Tools\DisconnectAccount;
@@ -18,7 +18,7 @@ use App\Mcp\Tools\GetOffer;
 use App\Mcp\Tools\GetOfferStats;
 use App\Mcp\Tools\GetOutlier;
 use App\Mcp\Tools\GetOutlierBreakdown;
-use App\Mcp\Tools\GetOutlierChannelIngest;
+// use App\Mcp\Tools\GetOutlierChannelIngest; // TEMP: tool hidden, see $tools
 use App\Mcp\Tools\GetPost;
 use App\Mcp\Tools\GetStatsTimeseries;
 use App\Mcp\Tools\ListBrands;
@@ -60,7 +60,21 @@ class ViewsMaxServer extends Server
         no tool produces it — and offer to draft and schedule it with create_post
         (status "scheduled" + scheduled_at, or "draft" to edit first). The
         goal of every outlier conversation is a scheduled post (for channels liek X, Threads or Linkedin) or a script written for them. Every tool
-        result carries a `next_steps` field: follow it. For a specific video
+        result carries a `next_steps` field: follow it. A result with a
+        `status` such as limit_reached, rate_limited, needs_input,
+        not_connected or subscription_inactive is not a failure: the tool
+        worked and is telling you what has to happen first. Relay its
+        `message` and follow its `next_steps`. Such results, and errors,
+        carry `error_category` and `is_retryable`: transient (true) means
+        wait and call again; validation means correct the arguments;
+        business means a rule of the product stands in the way (a limit,
+        a missing step, a subscription that ended, a feature the plan does
+        not include), so tell the user and take another path; permission
+        means this account or connection is not allowed (email not
+        verified, read-only access). When a result has an action_url,
+        give it to the user: nothing works until they have used it. Never
+        repeat a call whose is_retryable is false unchanged, and never
+        suggest another plan or mention prices. For a specific video
         URL use fetch_outlier. save_outlier exists but is secondary.
         Posting: list_connected_accounts shows what is connected — when nothing
         is, it returns the Connections page link to give the user. create_post
@@ -97,11 +111,11 @@ class ViewsMaxServer extends Server
         DeletePost::class,
         // Monetization / offers
         ListOffers::class,
-        // CreateOffer::class, // TEMP: hidden from the MCP for now
+        CreateOffer::class,
         GetOffer::class,
         UpdateOffer::class,
         DeleteOffer::class,
-        // CreateTrackingLink::class, // TEMP: hidden from the MCP for now
+        CreateTrackingLink::class,
         // Analytics
         GetOfferStats::class,
         GetStatsTimeseries::class,
@@ -119,7 +133,7 @@ class ViewsMaxServer extends Server
         SaveOutlier::class,
         RemoveSavedOutlier::class,
         // AddOutlierChannel::class, // TEMP: hidden from the MCP for now
-        GetOutlierChannelIngest::class,
+        // GetOutlierChannelIngest::class, // TEMP: hidden with add_outlier_channel, the only tool that returns an ingest_id
     ];
 
     /**

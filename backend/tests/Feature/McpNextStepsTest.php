@@ -24,6 +24,15 @@ class McpNextStepsTest extends TestCase
     {
         parent::setUp();
         Queue::fake();
+
+        // Post tools only offer platforms with app credentials; give every
+        // platform some so the tests don't depend on the local .env.
+        foreach (array_keys(config('social.platforms')) as $platform) {
+            config([
+                "social.platforms.{$platform}.client_id" => "{$platform}-client",
+                "social.platforms.{$platform}.client_secret" => "{$platform}-secret",
+            ]);
+        }
     }
 
     private function mcpKey(User $user): string
@@ -150,11 +159,13 @@ class McpNextStepsTest extends TestCase
         ])->json('result.instructions');
         $this->assertStringContainsString('goal of every outlier conversation is a scheduled post', $instructions);
         $this->assertStringContainsString('`next_steps`', $instructions);
+        // A state such as a reached limit is to be relayed, not retried.
+        $this->assertStringContainsString('is not a failure', $instructions);
 
         $prompt = $this->rpc($key, 'prompts/get', ['name' => 'find-outliers', 'arguments' => ['niche' => 'golf']])
             ->json('result.messages.0.content.text');
         $this->assertStringContainsString('search_outliers with term "golf"', $prompt);
-        $this->assertStringContainsString('post script', $prompt);
+        $this->assertStringContainsString('write a script in that style', $prompt);
         $this->assertStringContainsString('create_post with status "scheduled"', $prompt);
         $this->assertStringNotContainsString('save_outlier', $prompt);
     }

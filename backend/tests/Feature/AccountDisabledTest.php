@@ -133,7 +133,13 @@ class AccountDisabledTest extends TestCase
             ->assertOk()
             ->assertJsonMissingPath('error')
             ->assertJsonPath('result.isError', false)
-            ->assertJsonPath('result.content.0.text', self::MESSAGE);
+            ->assertJsonPath('result.content.0.text', fn (string $text) => json_decode($text, true) === [
+                'status' => 'account_disabled',
+                'error_category' => 'permission',
+                'is_retryable' => false,
+                'message' => self::MESSAGE,
+                'next_steps' => \App\Mcp\NextSteps::ACCESS_DENIED,
+            ]);
 
         $row = McpToolInvocation::where('user_id', $user->id)->sole();
         $this->assertTrue((bool) $row->is_error);

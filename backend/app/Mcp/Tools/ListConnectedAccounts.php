@@ -2,11 +2,11 @@
 
 namespace App\Mcp\Tools;
 
+use App\Mcp\Reply;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 use Laravel\Mcp\Server\Tools\Annotations\Title;
-use Laravel\Mcp\Server\Tools\ToolResult;
 
 #[Title('List connected accounts')]
 #[IsReadOnly(true)]
@@ -62,7 +62,7 @@ class ListConnectedAccounts extends ViewsMaxTool
         }
     }
 
-    public function handle(array $arguments): ToolResult
+    protected function run(array $arguments): array|Reply
     {
         $user = $this->user();
 
@@ -127,6 +127,8 @@ class ListConnectedAccounts extends ViewsMaxTool
         $all = $accounts->concat($legacy)->concat($beehiiv)->values()->all();
 
         $result = [
+            'next_steps' => 'These are the accounts create_post can post to. To add a platform, give the user '
+                . 'the page from get_connect_url.',
             'accounts' => $all,
             'supported_platforms' => CreatePost::availablePlatforms(),
             'note' => "Only the supported platforms can be connected and posted to. Other platforms can't "
@@ -137,12 +139,12 @@ class ListConnectedAccounts extends ViewsMaxTool
         // the agent the Connections page so it can send the user there.
         if ($all === []) {
             $result['connect_page_url'] = GetConnectUrl::connectionsPageUrl();
-            $result['next_step'] = 'No accounts are connected yet, so posting is not possible. Give the '
+            $result['next_steps'] = 'No accounts are connected yet, so posting is not possible. Give the '
                 . 'user the connect_page_url: they open it in a browser, sign in, and click Connect next '
                 . 'to each platform they want. Approval happens on that page, not in this conversation; '
                 . 'afterwards list_connected_accounts will show the new accounts.';
         }
 
-        return ToolResult::json($result);
+        return $result;
     }
 }

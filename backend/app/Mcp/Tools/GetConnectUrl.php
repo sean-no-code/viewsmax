@@ -2,13 +2,13 @@
 
 namespace App\Mcp\Tools;
 
+use App\Mcp\Reply;
 use Illuminate\Support\Facades\Validator;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 use Laravel\Mcp\Server\Tools\Annotations\Title;
 use Laravel\Mcp\Server\Tools\ToolInputSchema;
-use Laravel\Mcp\Server\Tools\ToolResult;
 
 #[Title('Get the connect-account page URL')]
 #[IsReadOnly(true)]
@@ -40,17 +40,17 @@ class GetConnectUrl extends ViewsMaxTool
         return rtrim((string) config('mcp.frontend_url'), '/') . '/dashboard/connections';
     }
 
-    public function handle(array $arguments): ToolResult
+    protected function run(array $arguments): array|Reply
     {
         $validated = Validator::validate($arguments, ['platform' => 'required|string|max:40']);
-        $platform = strtolower(trim($validated['platform']));
+        $platform = CreatePost::normalizePlatforms([$validated['platform']])[0];
 
         // The FE completes OAuth via its own popup + callback flow, so the
         // right destination is its Connections page — not a raw provider URL,
         // whose redirect the SPA could not finish from a cold browser tab.
         $known = array_keys((array) config('social.platforms'));
         if (! in_array($platform, $known, true)) {
-            return ToolResult::error(
+            return Reply::error(
                 "Unknown platform '{$platform}'. Platforms you can connect: "
                 . implode(', ', CreatePost::availablePlatforms()) . '.'
             );
@@ -61,15 +61,15 @@ class GetConnectUrl extends ViewsMaxTool
         // backend-only platforms (Google Business) have no publisher at all.
         $available = CreatePost::availablePlatforms();
         if (! in_array($platform, $available, true)) {
-            return ToolResult::error(CreatePost::notSetUpError($platform, $available));
+            return Reply::error(CreatePost::notSetUpError($platform, $available));
         }
 
-        return ToolResult::json([
+        return [
             'platform' => $platform,
             'connect_page_url' => self::connectionsPageUrl(),
-            'instructions' => 'Open this page in a browser, sign in if needed, and click '
+            'next_steps' => 'Give the user this link. They open it in a browser, sign in if needed, and click '
                 . 'Connect next to ' . $platform . '. Approval happens in a popup there; '
                 . 'afterwards list_connected_accounts will show the new account.',
-        ]);
+        ];
     }
 }

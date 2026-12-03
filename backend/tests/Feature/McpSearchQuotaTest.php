@@ -51,15 +51,20 @@ class McpSearchQuotaTest extends TestCase
         });
     }
 
-    public function test_a_free_user_over_their_allowance_gets_an_error_result_without_the_upsell(): void
+    public function test_a_free_user_over_their_allowance_is_told_the_limit_without_the_upsell(): void
     {
         $this->denyAs('user');
         $response = $this->searchOutliers($this->mcpKey(User::factory()->create()), 'ai agents')->assertOk();
 
-        $this->assertTrue((bool) $response->json('result.isError'));
+        // A daily allowance running out is a state the AI relays, not a failed
+        // tool call: Claude's directory counts every isError result as an error.
+        $this->assertFalse((bool) $response->json('result.isError'));
         $text = $response->json('result.content.0.text');
-        $this->assertSame("You've used today's 2 fresh YouTube searches on the Free plan. They reset at midnight Pacific time.", $text);
-        $this->assertStringNotContainsString('Upgrade', $text);
+        $data = json_decode($text, true);
+        $this->assertSame('limit_reached', $data['status']);
+        $this->assertSame("You've used today's 2 fresh YouTube searches on the Free plan. They reset at midnight Pacific time.", $data['message']);
+        $this->assertNotEmpty($data['next_steps']);
+        $this->assertStringNotContainsStringIgnoringCase('upgrade', $text);
     }
 
     public function test_the_shared_budget_running_out_is_explained_without_the_upsell(): void
@@ -67,9 +72,10 @@ class McpSearchQuotaTest extends TestCase
         $this->denyAs('project');
         $response = $this->searchOutliers($this->mcpKey(User::factory()->create()), 'ai agents')->assertOk();
 
-        $this->assertTrue((bool) $response->json('result.isError'));
+        $this->assertFalse((bool) $response->json('result.isError'));
         $text = $response->json('result.content.0.text');
+        $this->assertSame('limit_reached', json_decode($text, true)['status']);
         $this->assertStringContainsString('YouTube search budget for today is used up', $text);
-        $this->assertStringNotContainsString('Upgrade', $text);
+        $this->assertStringNotContainsStringIgnoringCase('upgrade', $text);
     }
 }

@@ -62,15 +62,15 @@ class McpOfferConnectionToolsTest extends TestCase
 
     public function test_new_tools_are_listed(): void
     {
-        $key = $this->mcpKey(User::factory()->create());
+        $key = $this->mcpKey($this->agencyUser());
 
         $names = collect($this->withHeaders(['Authorization' => 'Bearer ' . $key])
             ->postJson('/api/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list', 'params' => ['per_page' => 50]])
             ->json('result.tools'))->pluck('name');
 
         foreach ([
-            // TEMP: create_offer and create_tracking_link are hidden from the MCP for now
-            'list_offers', 'get_offer', 'update_offer', 'delete_offer',
+            'list_offers', 'create_offer', 'get_offer', 'update_offer', 'delete_offer',
+            'create_tracking_link',
             'get_offer_stats', 'get_stats_timeseries',
             'disconnect_account', 'get_connect_url',
         ] as $tool) {
@@ -82,9 +82,7 @@ class McpOfferConnectionToolsTest extends TestCase
 
     public function test_create_offer_and_get_offer(): void
     {
-        $this->markTestSkipped('TEMP: create_offer is hidden from the MCP for now (see ViewsMaxServer::$tools).');
-
-        $user = User::factory()->create();
+        $user = $this->agencyUser();
         $key = $this->mcpKey($user);
 
         $data = $this->toolJson($this->callTool($key, 'create_offer', [
@@ -100,8 +98,13 @@ class McpOfferConnectionToolsTest extends TestCase
         $this->assertSame($user->id, $offer->user_id);
         $this->assertSame('https://example.com/summer', $offer->offer_url);
 
+        $this->assertSame('Summer promo', $data['name']);
+        $this->assertSame('conversion', $data['goals'][0]['event_type']);
+        $this->assertStringContainsString('create_tracking_link', $data['next_steps']);
+
         $fetched = $this->toolJson($this->callTool($key, 'get_offer', ['id' => $data['id']]));
         $this->assertSame('Summer promo', $fetched['name']);
+        $this->assertSame([], $fetched['links']);
     }
 
     public function test_list_offers_caps_how_much_it_returns(): void
@@ -109,30 +112,29 @@ class McpOfferConnectionToolsTest extends TestCase
         // Anthropic Directory Policy 5B: MCP servers "must be frugal with their
         // use of tokens". The web app still receives every offer; only the tool
         // trims the list, the same way list_posts does.
-        $user = User::factory()->create();
+        $user = $this->agencyUser();
         foreach (range(1, 4) as $i) {
             $user->offers()->create(['name' => "Offer {$i}", 'offer_url' => "https://example.com/{$i}"]);
         }
 
         $key = $this->mcpKey($user);
 
-        $this->assertCount(4, $this->toolJson($this->callTool($key, 'list_offers'))['data']);
-        $this->assertCount(2, $this->toolJson($this->callTool($key, 'list_offers', ['limit' => 2]))['data']);
-        $this->assertToolError($this->callTool($key, 'list_offers', ['limit' => 500]));
+        $this->assertCount(4, $this->toolJson($this->callTool($key, 'list_offers'))['offers']);
+        $this->assertCount(2, $this->toolJson($this->callTool($key, 'list_offers', ['limit' => 2]))['offers']);
+        // More than the maximum is not an error: the maximum is served.
+        $this->assertCount(4, $this->toolJson($this->callTool($key, 'list_offers', ['limit' => 500]))['offers']);
 
         // A capped list has to say there is more, or the AI reports the first
         // page as everything the user has.
         $first = $this->toolJson($this->callTool($key, 'list_offers', ['limit' => 3]));
         $this->assertSame([1, 4, true], [$first['page'], $first['total'], $first['has_more']]);
         $second = $this->toolJson($this->callTool($key, 'list_offers', ['limit' => 3, 'page' => 2]));
-        $this->assertCount(1, $second['data']);
+        $this->assertCount(1, $second['offers']);
         $this->assertFalse($second['has_more']);
     }
 
     public function test_plan_limit_error_explains_the_limit_without_promoting_an_upgrade(): void
     {
-        $this->markTestSkipped('TEMP: create_offer is hidden from the MCP for now (see ViewsMaxServer::$tools).');
-
         // OpenAI: plugins "must not display subscription plans, initiate new
         // subscriptions, or promote upgrades", but they "may explain that a
         // certain feature is not available with the user's current plan".
@@ -144,21 +146,111 @@ class McpOfferConnectionToolsTest extends TestCase
                 'message' => "You've reached your plan's limit of 1 offer(s). Delete an existing offer or upgrade your plan to add more.",
             ], 422)));
 
-        $key = $this->mcpKey(User::factory()->create());
+        $key = $this->mcpKey($this->agencyUser());
         $response = $this->callTool($key, 'create_offer', ['offer_url' => 'https://example.com/promo']);
 
-        $response->assertOk();
-        $this->assertTrue((bool) $response->json('result.isError'));
-        $text = $response->json('result.content.0.text');
+        // A plan limit is a state the AI relays, not a failed tool call.
+        $data = $this->toolJson($response);
+        $this->assertSame('limit_reached', $data['status']);
+        $text = $data['message'];
         $this->assertStringContainsString('allows 1 offer', $text);
         $this->assertStringContainsString('Delete an existing offer', $text);
         $this->assertStringNotContainsStringIgnoringCase('upgrade', $text);
     }
 
+    public function test_offer_tools_are_for_the_agency_plan_and_say_so_on_other_plans(): void
+    {
+        // Monetization (offers, tracked links, their stats) is the Agency
+        // tier's feature. On another plan the tools don't run and don't fail:
+        // they say the plan doesn't include it, without an upsell.
+        $user = User::factory()->withPlan('active', $this->planNamed('creator'))->create();
+        $offer = $user->offers()->create(['name' => 'Kept', 'offer_url' => 'https://example.com/kept']);
+        $key = $this->mcpKey($user);
+
+        $calls = [
+            'list_offers' => [],
+            'create_offer' => ['offer_url' => 'https://example.com/new'],
+            'get_offer' => ['id' => $offer->id],
+            'update_offer' => ['id' => $offer->id, 'name' => 'Changed'],
+            'delete_offer' => ['id' => $offer->id],
+            'create_tracking_link' => ['tracking_event_id' => $offer->id],
+            'get_offer_stats' => [],
+            'get_stats_timeseries' => [],
+        ];
+        foreach ($calls as $tool => $arguments) {
+            $data = $this->toolJson($this->callTool($key, $tool, $arguments));
+
+            $this->assertSame(['not_on_plan', 'business', false], [$data['status'], $data['error_category'], $data['is_retryable']], $tool);
+            $this->assertStringContainsString('not included in your current ViewsMax plan', $data['message'], $tool);
+            $this->assertStringNotContainsStringIgnoringCase('upgrad', $data['message'] . $data['next_steps'], $tool);
+            $this->assertStringNotContainsStringIgnoringCase('agency', $data['message'] . $data['next_steps'], $tool);
+        }
+
+        // Nothing ran: the offer is as it was and nothing was added.
+        $this->assertSame('Kept', $offer->fresh()->name);
+        $this->assertSame(1, Offer::count());
+        $this->assertSame(0, TrackingLink::count());
+
+        // Posting and research are on every plan.
+        $this->assertArrayHasKey('accounts', $this->toolJson($this->callTool($key, 'list_connected_accounts')));
+    }
+
+    public function test_offer_tools_work_for_agency_admins_and_promotional_customers(): void
+    {
+        foreach ([$this->agencyUser(), User::factory()->admin()->create(), User::factory()->promotional()->create()] as $user) {
+            $data = $this->toolJson($this->callTool($this->mcpKey($user), 'list_offers'));
+
+            $this->assertArrayHasKey('offers', $data);
+            $this->assertArrayNotHasKey('status', $data);
+        }
+
+        // A plan-less account in its free window is not on Agency either.
+        $trial = $this->toolJson($this->callTool($this->mcpKey(User::factory()->create()), 'list_offers'));
+        $this->assertSame('not_on_plan', $trial['status']);
+    }
+
+    public function test_a_feature_the_plan_does_not_include_is_named_as_such(): void
+    {
+        // A plan with no offers at all is not "a limit reached": there is
+        // nothing to delete. Say the plan doesn't include it, without an upsell.
+        $this->mock(\App\Http\Controllers\TrackingEventController::class, fn ($mock) => $mock
+            ->shouldReceive('store')
+            ->andReturn(response()->json([
+                'success' => false,
+                'message' => "You've reached your plan's limit of 0 offer(s). Delete an existing offer or upgrade your plan to add more.",
+            ], 422)));
+
+        $key = $this->mcpKey($this->agencyUser());
+        $data = $this->toolJson($this->callTool($key, 'create_offer', ['offer_url' => 'https://example.com/promo']));
+
+        $this->assertSame(['not_on_plan', 'business', false], [$data['status'], $data['error_category'], $data['is_retryable']]);
+        $this->assertSame('Offers are not included in your current ViewsMax plan.', $data['message']);
+        $this->assertStringNotContainsStringIgnoringCase('delete', $data['message']);
+        $this->assertStringNotContainsStringIgnoringCase('upgrad', $data['message'] . $data['next_steps']);
+    }
+
+    public function test_a_controller_that_forbids_the_call_is_not_reported_as_bad_arguments(): void
+    {
+        // No tool reaches a plan-gated endpoint today. When one does, its 403
+        // must not read as "fix your arguments".
+        $forbid = fn (array $body) => $this->mock(\App\Http\Controllers\TrackingEventController::class, fn ($mock) => $mock
+            ->shouldReceive('store')->andReturn(response()->json($body, 403)));
+        $key = $this->mcpKey($this->agencyUser());
+
+        $forbid(['success' => false, 'code' => 'plan_required', 'message' => 'Channel analytics is part of the Creator plan.']);
+        $plan = $this->toolJson($this->callTool($key, 'create_offer', ['offer_url' => 'https://example.com/promo']));
+        $this->assertSame(['not_on_plan', 'business', false], [$plan['status'], $plan['error_category'], $plan['is_retryable']]);
+        $this->assertSame('Channel analytics is part of the Creator plan.', $plan['message']);
+
+        $forbid(['success' => false, 'message' => 'This action is unauthorized.']);
+        $other = $this->toolJson($this->callTool($key, 'create_offer', ['offer_url' => 'https://example.com/promo']));
+        $this->assertSame(['not_permitted', 'permission', false], [$other['status'], $other['error_category'], $other['is_retryable']]);
+    }
+
     public function test_offers_are_scoped_to_the_key_owner(): void
     {
-        $user = User::factory()->create();
-        $other = User::factory()->create();
+        $user = $this->agencyUser();
+        $other = $this->agencyUser();
         $foreign = $other->offers()->create(['offer_url' => 'https://example.com/other']);
 
         $key = $this->mcpKey($user);
@@ -169,7 +261,7 @@ class McpOfferConnectionToolsTest extends TestCase
 
     public function test_update_and_delete_offer(): void
     {
-        $user = User::factory()->create();
+        $user = $this->agencyUser();
         $offer = $user->offers()->create(['name' => 'Old', 'offer_url' => 'https://example.com/x']);
 
         $key = $this->mcpKey($user);
@@ -183,36 +275,40 @@ class McpOfferConnectionToolsTest extends TestCase
 
     public function test_create_tracking_link_for_own_offer(): void
     {
-        $this->markTestSkipped('TEMP: create_tracking_link is hidden from the MCP for now (see ViewsMaxServer::$tools).');
-
-        $user = User::factory()->create();
+        $user = $this->agencyUser();
         $offer = $user->offers()->create(['offer_url' => 'https://example.com/x']);
 
         $key = $this->mcpKey($user);
 
-        $this->toolJson($this->callTool($key, 'create_tracking_link', [
+        $link = $this->toolJson($this->callTool($key, 'create_tracking_link', [
             'tracking_event_id' => $offer->id,
-            'placement' => 'website',
+            'placement' => 'Website',
             'name' => 'Homepage link',
         ]));
 
         $this->assertSame(1, TrackingLink::where('tracking_event_id', $offer->id)->count());
+        $this->assertSame(['website', 'Homepage link', $offer->id], [$link['placement'], $link['name'], $link['offer_id']]);
+        $this->assertArrayHasKey('next_steps', $link);
+
+        // A placement outside the list is named, with the valid ones.
+        $bad = $this->callTool($key, 'create_tracking_link', ['tracking_event_id' => $offer->id, 'placement' => 'billboard']);
+        $this->assertToolError($bad);
+        $this->assertStringContainsString('placement must be one of: video, email, x,', $bad->json('result.content.0.text'));
 
         // Foreign offers are rejected by the controller's ownership validation.
-        $other = User::factory()->create();
+        $other = $this->agencyUser();
         $foreign = $other->offers()->create(['offer_url' => 'https://example.com/o']);
-        $this->assertToolError($this->callTool($key, 'create_tracking_link', [
-            'tracking_event_id' => $foreign->id,
-        ]));
+        $refused = $this->callTool($key, 'create_tracking_link', ['tracking_event_id' => $foreign->id]);
+        $this->assertToolError($refused);
+        $this->assertStringContainsString('list_offers', $refused->json('result.content.0.text'));
+        $this->assertSame(0, TrackingLink::where('tracking_event_id', $foreign->id)->count());
     }
 
     public function test_offer_tools_return_the_full_tracked_link_url(): void
     {
-        $this->markTestSkipped('TEMP: create_tracking_link is hidden from the MCP for now (see ViewsMaxServer::$tools).');
-
         // Without the URL the AI can only show a parameter id; the user needs
         // the link they paste into a video description or bio.
-        $user = User::factory()->create();
+        $user = $this->agencyUser();
         $offer = $user->offers()->create(['offer_url' => 'https://example.com/workshop']);
         $withQuery = $user->offers()->create(['offer_url' => 'https://example.com/page?ref=yt']);
         $key = $this->mcpKey($user);
@@ -221,28 +317,78 @@ class McpOfferConnectionToolsTest extends TestCase
             'tracking_event_id' => $offer->id,
             'placement' => 'x',
         ]));
-        $this->assertSame('https://example.com/workshop?trk=' . $link['parameter_id'], $link['url']);
+        $this->assertSame('https://example.com/workshop?trk=' . TrackingLink::find($link['id'])->parameter_id, $link['url']);
 
         $other = $this->toolJson($this->callTool($key, 'create_tracking_link', [
             'tracking_event_id' => $withQuery->id,
             'placement' => 'x',
         ]));
-        $this->assertSame('https://example.com/page?ref=yt&trk=' . $other['parameter_id'], $other['url']);
+        $this->assertSame('https://example.com/page?ref=yt&trk=' . TrackingLink::find($other['id'])->parameter_id, $other['url']);
 
         $fetched = $this->toolJson($this->callTool($key, 'get_offer', ['id' => $offer->id]));
         $this->assertSame($link['url'], $fetched['links'][0]['url']);
 
-        $listed = collect($this->toolJson($this->callTool($key, 'list_offers'))['data'])->keyBy('id');
-        $this->assertSame($link['url'], $listed[$offer->id]['links'][0]['url']);
+        // The list is one summary per offer; the links are in get_offer.
+        $listed = collect($this->toolJson($this->callTool($key, 'list_offers'))['offers'])->keyBy('id');
+        $this->assertSame(1, $listed[$offer->id]['link_count']);
+        $this->assertArrayNotHasKey('links', $listed[$offer->id]);
+    }
+
+    public function test_update_offer_cannot_replace_or_delete_tracking_links(): void
+    {
+        // The REST endpoint behind update_offer treats `links` as the full
+        // list and deletes every link not in it, clicks included. The tool
+        // never declared `links`, but it used to forward it anyway.
+        $user = $this->agencyUser();
+        $offer = $user->offers()->create(['name' => 'Course', 'offer_url' => 'https://example.com/course']);
+        $key = $this->mcpKey($user);
+        foreach (['x', 'email'] as $placement) {
+            $this->toolJson($this->callTool($key, 'create_tracking_link', ['tracking_event_id' => $offer->id, 'placement' => $placement]));
+        }
+
+        foreach ([[], [['placement' => 'tiktok', 'name' => 'New link']]] as $links) {
+            $updated = $this->toolJson($this->callTool($key, 'update_offer', ['id' => $offer->id, 'name' => 'Course v2', 'links' => $links]));
+            $this->assertSame('Course v2', $updated['name']);
+            $this->assertSame(2, $updated['link_count']);
+        }
+
+        $this->assertSame(['email', 'x'], TrackingLink::where('tracking_event_id', $offer->id)->orderBy('placement')->pluck('placement')->all());
+    }
+
+    public function test_get_offer_carries_each_links_numbers_and_pages_them(): void
+    {
+        $user = $this->agencyUser();
+        $offer = $user->offers()->create(['name' => 'Course', 'offer_url' => 'https://example.com/course']);
+        $key = $this->mcpKey($user);
+        $ids = [];
+        foreach (['x', 'email', 'blog'] as $placement) {
+            $ids[$placement] = $this->toolJson($this->callTool($key, 'create_tracking_link', ['tracking_event_id' => $offer->id, 'placement' => $placement]))['id'];
+        }
+        $visitor = \App\Models\TrackingVisitor::create(['visitor_id' => 'v-1']);
+        foreach (range(1, 3) as $i) {
+            \App\Models\TrackingClick::create(['tracking_visitor_id' => $visitor->id, 'tracking_link_id' => $ids['email'], 'referrer' => 'https://mail.example.com/inbox']);
+        }
+
+        $data = $this->toolJson($this->callTool($key, 'get_offer', ['id' => $offer->id, 'limit' => 2]));
+
+        $this->assertSame([3, 3, 1], [$data['link_count'], $data['clicks'], $data['visitors']]);
+        $this->assertCount(2, $data['links']);
+        $this->assertTrue($data['links_has_more']);
+        // Most clicked first.
+        $this->assertSame(['email', 3, 1], [$data['links'][0]['placement'], $data['links'][0]['clicks'], $data['links'][0]['visitors']]);
+        $this->assertSame([['host' => 'mail.example.com', 'count' => 3]], $data['links'][0]['top_referrers']);
+        $this->assertStringStartsWith('https://example.com/course?trk=', $data['links'][0]['url']);
+
+        $second = $this->toolJson($this->callTool($key, 'get_offer', ['id' => $offer->id, 'limit' => 2, 'page' => 2]));
+        $this->assertCount(1, $second['links']);
+        $this->assertFalse($second['links_has_more']);
     }
 
     public function test_create_tracking_link_with_beehiiv_post_id_sets_beehiiv_placement(): void
     {
-        $this->markTestSkipped('TEMP: create_tracking_link is hidden from the MCP for now (see ViewsMaxServer::$tools).');
-
         // Mirrors the Offer Detail page's Beehiiv-post picker: attaching a post
         // auto-sets placement, the same way youtube_video_id sets "video".
-        $user = User::factory()->create();
+        $user = $this->agencyUser();
         $offer = $user->offers()->create(['offer_url' => 'https://example.com/x']);
         $key = $this->mcpKey($user);
 
@@ -260,20 +406,25 @@ class McpOfferConnectionToolsTest extends TestCase
 
     public function test_get_offer_stats_returns_aggregates(): void
     {
-        $user = User::factory()->create();
+        $user = $this->agencyUser();
         $user->offers()->create(['offer_url' => 'https://example.com/x']);
 
         $key = $this->mcpKey($user);
         $data = $this->toolJson($this->callTool($key, 'get_offer_stats', []));
 
-        foreach (['views', 'clicks', 'callsBooked', 'emailSignups', 'sales', 'eventCount'] as $field) {
-            $this->assertArrayHasKey($field, $data['data'] ?? $data, "Missing stats field {$field}");
+        foreach (['views', 'clicks', 'callsBooked', 'emailSignups', 'sales', 'eventCount', 'next_steps'] as $field) {
+            $this->assertArrayHasKey($field, $data, "Missing stats field {$field}");
         }
+
+        // A date nobody can read is an argument problem, not a server crash.
+        $bad = $this->callTool($key, 'get_offer_stats', ['from' => 'last Blursday']);
+        $this->assertToolError($bad);
+        $this->assertStringContainsString('from', $bad->json('result.content.0.text'));
     }
 
     public function test_get_stats_timeseries_returns_daily_buckets(): void
     {
-        $user = User::factory()->create();
+        $user = $this->agencyUser();
         $key = $this->mcpKey($user);
 
         $data = $this->toolJson($this->callTool($key, 'get_stats_timeseries', [
@@ -281,14 +432,32 @@ class McpOfferConnectionToolsTest extends TestCase
             'to' => now()->toDateString(),
         ]));
 
-        $this->assertNotEmpty($data);
+        $this->assertCount(7, $data['days']);
+        $this->assertFalse($data['truncated']);
+        $this->assertSame(['date', 'clicks', 'visitors', 'views', 'revenue', 'conversions'], array_keys($data['days'][0]));
+    }
+
+    public function test_get_stats_timeseries_returns_at_most_a_year_of_days(): void
+    {
+        // One row per day: three years would be over a thousand rows.
+        $key = $this->mcpKey($this->agencyUser());
+
+        $data = $this->toolJson($this->callTool($key, 'get_stats_timeseries', [
+            'from' => now()->subYears(3)->toDateString(),
+            'to' => now()->toDateString(),
+        ]));
+
+        $this->assertCount(366, $data['days']);
+        $this->assertTrue($data['truncated']);
+        $this->assertSame(now()->toDateString(), $data['days'][365]['date']);
+        $this->assertStringContainsString('earlier days', $data['next_steps']);
     }
 
     // ── Connections ─────────────────────────────────────────────────────────
 
     public function test_disconnect_account_removes_social_account(): void
     {
-        $user = User::factory()->create();
+        $user = $this->agencyUser();
         SocialAccount::create([
             'user_id' => $user->id,
             'platform' => 'x',
@@ -306,7 +475,7 @@ class McpOfferConnectionToolsTest extends TestCase
     public function test_disconnect_youtube_revokes_the_google_grant(): void
     {
         \Illuminate\Support\Facades\Http::fake([\App\Services\Social\GoogleGrantRevoker::REVOKE_URL => \Illuminate\Support\Facades\Http::response('', 200)]);
-        $user = User::factory()->create();
+        $user = $this->agencyUser();
         SocialAccount::create([
             'user_id' => $user->id, 'platform' => 'youtube', 'platform_account_id' => 'UC1', 'name' => 'Chan',
             'access_token' => 'access-1', 'refresh_token' => 'refresh-1', 'status' => 'connected',
@@ -319,10 +488,14 @@ class McpOfferConnectionToolsTest extends TestCase
         \Illuminate\Support\Facades\Http::assertSent(fn ($r) => $r->url() === \App\Services\Social\GoogleGrantRevoker::REVOKE_URL && $r['token'] === 'refresh-1');
     }
 
-    public function test_disconnect_account_errors_when_nothing_connected(): void
+    public function test_disconnect_account_says_so_when_nothing_is_connected(): void
     {
-        $key = $this->mcpKey(User::factory()->create());
-        $this->assertToolError($this->callTool($key, 'disconnect_account', ['platform' => 'x']));
+        // Nothing to disconnect is not a failure; "Twitter" is read as x.
+        $key = $this->mcpKey($this->agencyUser());
+        $data = $this->toolJson($this->callTool($key, 'disconnect_account', ['platform' => 'Twitter']));
+
+        $this->assertSame('not_connected', $data['status']);
+        $this->assertSame('No connected x account found.', $data['message']);
     }
 
     public function test_list_connected_accounts_includes_beehiiv(): void
@@ -330,7 +503,7 @@ class McpOfferConnectionToolsTest extends TestCase
         // Beehiiv is a separate connection type (its own model, API-key based
         // instead of OAuth) bolted on after these tools were written — it must
         // show up here the same way the other platforms do.
-        $user = User::factory()->create();
+        $user = $this->agencyUser();
         BeehiivConnection::create([
             'user_id' => $user->id,
             'api_key' => 'test-key',
@@ -357,7 +530,7 @@ class McpOfferConnectionToolsTest extends TestCase
         \Illuminate\Support\Facades\Http::fake(['api.pinterest.com/v5/boards*' => \Illuminate\Support\Facades\Http::response([
             'items' => [['id' => 'b1', 'name' => 'Recipes', 'privacy' => 'PUBLIC']], 'bookmark' => null,
         ])]);
-        $user = User::factory()->create();
+        $user = $this->agencyUser();
         SocialAccount::create([
             'user_id' => $user->id,
             'platform' => 'pinterest',
@@ -384,7 +557,7 @@ class McpOfferConnectionToolsTest extends TestCase
 
     public function test_create_pinterest_board_creates_a_board_once_pinterest_is_set_up(): void
     {
-        $user = User::factory()->create();
+        $user = $this->agencyUser();
         $account = SocialAccount::create([
             'user_id' => $user->id, 'platform' => 'pinterest', 'platform_account_id' => 'pin-1',
             'access_token' => 'tok', 'token_expires_at' => now()->addDays(30), 'status' => SocialAccount::STATUS_CONNECTED,
@@ -405,7 +578,7 @@ class McpOfferConnectionToolsTest extends TestCase
 
     public function test_disconnect_account_removes_beehiiv_connection(): void
     {
-        $user = User::factory()->create();
+        $user = $this->agencyUser();
         BeehiivConnection::create([
             'user_id' => $user->id,
             'api_key' => 'test-key',
@@ -430,12 +603,12 @@ class McpOfferConnectionToolsTest extends TestCase
             'social.platforms.youtube.client_secret' => 'google-secret',
         ]);
 
-        $key = $this->mcpKey(User::factory()->create());
+        $key = $this->mcpKey($this->agencyUser());
         $data = $this->toolJson($this->callTool($key, 'get_connect_url', ['platform' => 'youtube']));
 
         $this->assertSame('https://app.viewsmax.test/dashboard/connections', $data['connect_page_url']);
         $this->assertSame('youtube', $data['platform']);
-        $this->assertNotEmpty($data['instructions']);
+        $this->assertStringContainsString('click Connect next to youtube', $data['next_steps']);
     }
 
     public function test_get_connect_url_refuses_a_platform_the_connections_page_shows_as_coming_soon(): void
@@ -449,7 +622,7 @@ class McpOfferConnectionToolsTest extends TestCase
             'social.platforms.youtube.client_secret' => 'google-secret',
         ]);
 
-        $key = $this->mcpKey(User::factory()->create());
+        $key = $this->mcpKey($this->agencyUser());
         $response = $this->callTool($key, 'get_connect_url', ['platform' => 'tiktok']);
 
         $this->assertToolError($response);
@@ -470,7 +643,7 @@ class McpOfferConnectionToolsTest extends TestCase
             ]);
         }
 
-        $key = $this->mcpKey(User::factory()->create());
+        $key = $this->mcpKey($this->agencyUser());
         $response = $this->callTool($key, 'get_connect_url', ['platform' => 'google_business']);
 
         $this->assertToolError($response);
@@ -494,7 +667,7 @@ class McpOfferConnectionToolsTest extends TestCase
             'social.platforms.facebook.client_secret' => null,
         ]);
 
-        $key = $this->mcpKey(User::factory()->create());
+        $key = $this->mcpKey($this->agencyUser());
         $data = $this->toolJson($this->callTool($key, 'list_connected_accounts'));
 
         $this->assertContains('x', $data['supported_platforms']);
@@ -506,14 +679,14 @@ class McpOfferConnectionToolsTest extends TestCase
     {
         config(['mcp.frontend_url' => 'https://app.viewsmax.test/']);
 
-        $user = User::factory()->create();
+        $user = $this->agencyUser();
         $key = $this->mcpKey($user);
 
         $data = $this->toolJson($this->callTool($key, 'list_connected_accounts'));
         $this->assertSame([], $data['accounts']);
         $this->assertSame('https://app.viewsmax.test/dashboard/connections', $data['connect_page_url']);
-        $this->assertStringContainsString('connect_page_url', $data['next_step']);
-        $this->assertStringContainsString('click Connect', $data['next_step']);
+        $this->assertStringContainsString('connect_page_url', $data['next_steps']);
+        $this->assertStringContainsString('click Connect', $data['next_steps']);
 
         SocialAccount::create([
             'user_id' => $user->id,
@@ -526,12 +699,12 @@ class McpOfferConnectionToolsTest extends TestCase
         $data = $this->toolJson($this->callTool($key, 'list_connected_accounts'));
         $this->assertCount(1, $data['accounts']);
         $this->assertArrayNotHasKey('connect_page_url', $data);
-        $this->assertArrayNotHasKey('next_step', $data);
+        $this->assertStringNotContainsString('click Connect', $data['next_steps']);
     }
 
     public function test_get_connect_url_rejects_unknown_platform(): void
     {
-        $key = $this->mcpKey(User::factory()->create());
+        $key = $this->mcpKey($this->agencyUser());
         $this->assertToolError($this->callTool($key, 'get_connect_url', ['platform' => 'myspace']));
     }
 

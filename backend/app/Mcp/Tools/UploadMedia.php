@@ -2,6 +2,8 @@
 
 namespace App\Mcp\Tools;
 
+use App\Mcp\NextSteps;
+use App\Mcp\Reply;
 use App\Support\PostAllowance;
 use App\Support\SafeHttp;
 use App\Support\UnsafeUrlException;
@@ -13,7 +15,6 @@ use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 use Laravel\Mcp\Server\Tools\Annotations\Title;
 use Laravel\Mcp\Server\Tools\ToolInputSchema;
-use Laravel\Mcp\Server\Tools\ToolResult;
 
 #[Title('Upload media from a URL')]
 #[IsReadOnly(false)]
@@ -50,14 +51,14 @@ class UploadMedia extends ViewsMaxTool
         return $schema->string('url')->description('Publicly reachable https URL of the image or video.')->required();
     }
 
-    public function handle(array $arguments): ToolResult
+    protected function run(array $arguments): array|Reply
     {
         if ($limited = $this->hourlyLimit('upload_media')) {
             return $limited;
         }
 
         if ($refusal = PostAllowance::refusal($this->user(), 'upload')) {
-            return ToolResult::error($this->userFacingError($refusal['message']));
+            return Reply::state('limit_reached', $this->userFacingError($refusal['message']), NextSteps::LIMIT_REACHED);
         }
 
         $validated = Validator::validate($arguments, ['url' => 'required|url']);
@@ -69,7 +70,7 @@ class UploadMedia extends ViewsMaxTool
         try {
             $body = SafeHttp::get($validated['url'], $maxBytes, 120)['body'];
         } catch (UnsafeUrlException $e) {
-            return ToolResult::error($e->getMessage());
+            return Reply::error($e->getMessage());
         }
 
         // Type the file by its bytes: the header can lie, and S3/R2 objects
@@ -77,7 +78,7 @@ class UploadMedia extends ViewsMaxTool
         // header back — it would describe whatever the URL really pointed at.
         $mime = (new \finfo(FILEINFO_MIME_TYPE))->buffer($body) ?: '';
         if (! isset(self::SUPPORTED_MIMES[$mime])) {
-            return ToolResult::error('That file is not a supported image or video (jpeg, png, webp, gif, mp4, mov).');
+            return Reply::error('That file is not a supported image or video (jpeg, png, webp, gif, mp4, mov).');
         }
 
         [$type, $extension] = self::SUPPORTED_MIMES[$mime];
@@ -92,11 +93,12 @@ class UploadMedia extends ViewsMaxTool
             $url = url($url);
         }
 
-        return ToolResult::json([
+        return [
             'type' => $type,
             'url' => $url,
             'path' => $path,
             'disk' => $disk,
-        ]);
+            'next_steps' => 'Pass {type, url, path} as an entry of `media` in create_post or update_post.',
+        ];
     }
 }

@@ -3,7 +3,7 @@
 namespace App\Mcp\Tools;
 
 use App\Http\Controllers\OutlierBreakdownController;
-use App\Mcp\NextSteps;
+use App\Mcp\Reply;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
@@ -11,7 +11,6 @@ use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 use Laravel\Mcp\Server\Tools\Annotations\Title;
 use Laravel\Mcp\Server\Tools\ToolInputSchema;
-use Laravel\Mcp\Server\Tools\ToolResult;
 
 #[Title('Get an outlier breakdown')]
 #[IsReadOnly(true)]
@@ -40,11 +39,11 @@ class GetOutlierBreakdown extends ViewsMaxTool
     public function schema(ToolInputSchema $schema): ToolInputSchema
     {
         return $schema
-            ->string('platform')->description('youtube, tiktok, or instagram.')->required()
+            ->raw('platform', self::outlierPlatform())->required()
             ->string('video_id')->description('The platform\'s video id.')->required();
     }
 
-    public function handle(array $arguments): ToolResult
+    protected function run(array $arguments): array|Reply
     {
         $validated = Validator::validate($arguments, [
             'platform' => 'required|string|in:youtube,tiktok,instagram',
@@ -54,11 +53,7 @@ class GetOutlierBreakdown extends ViewsMaxTool
         return $this->callController(
             fn (Request $request) => app(OutlierBreakdownController::class)->show($request, $validated['platform'], $validated['video_id']),
             [],
-            function (array $data) {
-                $breakdown = $data['data'] ?? $data;
-
-                return $breakdown + ['next_steps' => NextSteps::forBreakdown($breakdown)];
-            }
+            fn (array $data) => self::serializeBreakdown($data['data'] ?? $data)
         );
     }
 }

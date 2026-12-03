@@ -2,11 +2,11 @@
 
 namespace App\Mcp\Tools;
 
+use App\Mcp\Reply;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 use Laravel\Mcp\Server\Tools\Annotations\Title;
-use Laravel\Mcp\Server\Tools\ToolResult;
 
 #[Title('List brands')]
 #[IsReadOnly(true)]
@@ -33,14 +33,14 @@ class ListBrands extends ViewsMaxTool
             . 'other than "connected" are skipped when posting.';
     }
 
-    public function handle(array $arguments): ToolResult
+    protected function run(array $arguments): array|Reply
     {
         $brands = $this->user()->brands()
             ->with(['socialAccounts', 'connections'])
             ->orderBy('name')
             ->get();
 
-        return ToolResult::json([
+        return [
             'brands' => $brands->map(fn ($brand) => [
                 'id' => $brand->id,
                 'name' => $brand->name,
@@ -58,6 +58,8 @@ class ListBrands extends ViewsMaxTool
                     'connection_id' => $c->id,
                 ]))->values()->all(),
             ])->all(),
-        ]);
+            'next_steps' => 'Pass a brand id to create_post as brand_id to post to all of its connected accounts. '
+                . 'Brands are created in the ViewsMax app.',
+        ];
     }
 }

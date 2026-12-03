@@ -4,6 +4,7 @@ namespace App\Mcp\Tools;
 
 use App\Http\Controllers\OutlierController;
 use App\Mcp\NextSteps;
+use App\Mcp\Reply;
 use App\Services\YouTubeSearchService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -12,7 +13,6 @@ use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 use Laravel\Mcp\Server\Tools\Annotations\Title;
 use Laravel\Mcp\Server\Tools\ToolInputSchema;
-use Laravel\Mcp\Server\Tools\ToolResult;
 
 #[Title('Search for outlier videos')]
 #[IsReadOnly(false)]
@@ -42,7 +42,7 @@ class SearchOutliers extends ViewsMaxTool
             ->boolean('exact_match')->description('Match the whole phrase only (default false).')->optional();
     }
 
-    public function handle(array $arguments): ToolResult
+    protected function run(array $arguments): array|Reply
     {
         if ($limited = $this->hourlyLimit('search_outliers')) {
             return $limited;

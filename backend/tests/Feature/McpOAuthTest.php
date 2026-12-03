@@ -500,7 +500,8 @@ class McpOAuthTest extends TestCase
             ->postJson('/api/mcp', ['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/call', 'params' => ['name' => 'list_connected_accounts', 'arguments' => []]])
             ->assertOk()
             ->assertJsonPath('result.isError', false)
-            ->assertJsonPath('result.content.0.text', \App\Support\UserAccess::denial($user->fresh())->message);
+            ->assertJsonPath('result.content.0.text', fn (string $text) => json_decode($text, true)['status'] === 'email_unverified'
+                && json_decode($text, true)['message'] === \App\Support\UserAccess::denial($user->fresh())->message);
     }
 
     public function test_expired_user_is_sent_to_billing_instead_of_the_consent_screen(): void

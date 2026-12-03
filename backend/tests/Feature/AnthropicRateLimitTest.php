@@ -98,7 +98,7 @@ class AnthropicRateLimitTest extends TestCase
         Queue::assertNothingPushed();
     }
 
-    public function test_mcp_breakdown_tool_reports_the_limit_as_a_tool_error(): void
+    public function test_mcp_breakdown_tool_reports_the_limit_as_a_state_not_an_error(): void
     {
         Queue::fake();
         config(['services.anthropic.user_calls_per_hour' => 1]);
@@ -112,8 +112,12 @@ class AnthropicRateLimitTest extends TestCase
             ]]);
 
         $call('m1')->assertOk()->assertJsonPath('result.isError', false);
-        $second = $call('m2')->assertOk()->assertJsonPath('result.isError', true);
-        $this->assertStringContainsString('AI limit', $second->json('result.content.0.text'));
+        $second = $call('m2')->assertOk()->assertJsonPath('result.isError', false);
+        $data = json_decode($second->json('result.content.0.text'), true);
+        // An hourly limit clears by itself: the same call works after the wait.
+        $this->assertSame(['rate_limited', 'transient', true], [$data['status'], $data['error_category'], $data['is_retryable']]);
+        $this->assertGreaterThan(0, $data['retry_after_seconds']);
+        $this->assertStringContainsString('AI limit', $data['message']);
     }
 
     public function test_script_regenerate_is_limited_but_a_plain_edit_is_not(): void

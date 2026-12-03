@@ -85,6 +85,21 @@ class McpOutlierToolsTest extends TestCase
         ]);
     }
 
+    /** A normal result saying the call can't be done right now (App\Mcp\Reply::state), not an error. */
+    private function assertToolState(TestResponse $response, string $status, ?string $contains = null): array
+    {
+        $response->assertOk();
+        $this->assertFalse((bool) $response->json('result.isError'), 'Expected a state, got an error: ' . json_encode($response->json('result')));
+        $data = json_decode($response->json('result.content.0.text'), true);
+        $this->assertSame($status, $data['status'] ?? null);
+        $this->assertNotEmpty($data['next_steps']);
+        if ($contains !== null) {
+            $this->assertStringContainsString($contains, $data['message'] . ' ' . $data['next_steps']);
+        }
+
+        return $data;
+    }
+
     public function test_outlier_tools_are_listed_and_scoped(): void
     {
         $names = fn (string $key) => collect($this->withHeaders(['Authorization' => 'Bearer ' . $key])
@@ -96,14 +111,14 @@ class McpOutlierToolsTest extends TestCase
             'list_outliers', 'search_outliers', 'get_outlier', 'fetch_outlier',
             'get_outlier_breakdown', 'generate_outlier_breakdown',
             'list_saved_outliers', 'save_outlier', 'remove_saved_outlier',
-            'get_outlier_channel_ingest', // TEMP: add_outlier_channel is hidden from the MCP for now
         ] as $tool) {
             $this->assertContains($tool, $full, "Missing tool {$tool}");
         }
 
         // Read-only keys see the read tools and none of the writes.
         $read = $names($this->mcpKey(User::factory()->create(), 'read'));
-        foreach (['list_outliers', 'get_outlier', 'get_outlier_breakdown', 'list_saved_outliers', 'get_outlier_channel_ingest'] as $tool) {
+        // TEMP: add_outlier_channel and get_outlier_channel_ingest are hidden from the MCP for now
+        foreach (['list_outliers', 'get_outlier', 'get_outlier_breakdown', 'list_saved_outliers'] as $tool) {
             $this->assertContains($tool, $read);
         }
         foreach (['search_outliers', 'fetch_outlier', 'generate_outlier_breakdown', 'save_outlier', 'remove_saved_outlier'] as $tool) {
@@ -189,7 +204,10 @@ class McpOutlierToolsTest extends TestCase
         $key = $this->mcpKey(User::factory()->create());
 
         $this->assertToolError($this->callTool($key, 'list_outliers', ['platform' => 'vimeo']));
-        $this->assertToolError($this->callTool($key, 'list_outliers', ['per_page' => 500]));
+        // More than the maximum is not an error: the maximum is served.
+        $this->assertSame(50, $this->toolJson($this->callTool($key, 'list_outliers', ['per_page' => 500]))['per_page']);
+        // Platform names are matched whatever their case.
+        $this->toolJson($this->callTool($key, 'list_outliers', ['platform' => 'YouTube']));
     }
 
     public function test_get_outlier_and_not_found(): void
@@ -202,7 +220,8 @@ class McpOutlierToolsTest extends TestCase
         $this->assertSame('https://www.instagram.com/p/ig1/', $data['url']);
         $this->assertSame('Outlier ig1', $data['title']);
 
-        $this->assertToolError($this->callTool($key, 'get_outlier', ['platform' => 'youtube', 'video_id' => 'missing']), 'not found');
+        // Never fetched is a state with the way forward, not a failed call.
+        $this->assertToolState($this->callTool($key, 'get_outlier', ['platform' => 'youtube', 'video_id' => 'missing']), 'not_fetched', 'fetch_outlier');
     }
 
     public function test_get_outlier_reports_a_queued_ingest_as_a_state_not_an_error(): void
@@ -234,8 +253,9 @@ class McpOutlierToolsTest extends TestCase
             'status' => OutlierBreakdown::STATUS_FAILED, 'error' => 'Download failed: This video is private.',
         ]);
 
-        $this->assertToolError(
+        $this->assertToolState(
             $this->callTool($key, 'get_outlier', ['platform' => 'tiktok', 'video_id' => 'gone1']),
+            'failed',
             'This video is private'
         );
     }
@@ -264,7 +284,8 @@ class McpOutlierToolsTest extends TestCase
     public function test_fetch_outlier_is_write_only_and_validates_url(): void
     {
         $readKey = $this->mcpKey(User::factory()->create(), 'read');
-        $this->assertToolError($this->callTool($readKey, 'fetch_outlier', ['platform' => 'youtube', 'url' => 'https://youtube.com/watch?v=x']));
+        // A read-only key can't fetch (it queues work): told so, not run.
+        $this->assertToolState($this->callTool($readKey, 'fetch_outlier', ['platform' => 'youtube', 'url' => 'https://youtube.com/watch?v=x']), 'read_only_access', 'read-only');
 
         $key = $this->mcpKey(User::factory()->create());
         $this->assertToolError($this->callTool($key, 'fetch_outlier', ['platform' => 'youtube', 'url' => 'not a url']));
@@ -292,7 +313,7 @@ class McpOutlierToolsTest extends TestCase
         $this->assertSame('Opens with a bold claim', $done['payload']['hook']);
 
         // Unknown video cannot be generated.
-        $this->assertToolError($this->callTool($key, 'generate_outlier_breakdown', ['platform' => 'youtube', 'video_id' => 'nope']), 'not found');
+        $this->assertToolState($this->callTool($key, 'generate_outlier_breakdown', ['platform' => 'youtube', 'video_id' => 'nope']), 'not_fetched', 'fetch_outlier');
     }
 
     public function test_saved_outliers_come_back_a_page_at_a_time(): void
@@ -316,7 +337,8 @@ class McpOutlierToolsTest extends TestCase
         $this->assertFalse($second['has_more']);
 
         $this->assertCount(10, $this->toolJson($this->callTool($key, 'list_saved_outliers', ['limit' => 10]))['saved']);
-        $this->assertToolError($this->callTool($key, 'list_saved_outliers', ['limit' => 500]));
+        // More than the maximum is not an error: the maximum is served.
+        $this->assertCount(27, $this->toolJson($this->callTool($key, 'list_saved_outliers', ['limit' => 500]))['saved']);
     }
 
     public function test_search_outliers_description_names_every_way_to_add_tiktok_and_instagram(): void
@@ -343,7 +365,7 @@ class McpOutlierToolsTest extends TestCase
         $key = $this->mcpKey($user);
 
         // Must exist in the outlier database first.
-        $this->assertToolError($this->callTool($key, 'save_outlier', ['platform' => 'youtube', 'video_id' => 'ghost']), 'fetch_outlier');
+        $this->assertToolState($this->callTool($key, 'save_outlier', ['platform' => 'youtube', 'video_id' => 'ghost']), 'not_fetched', 'fetch_outlier');
 
         $saved = $this->toolJson($this->callTool($key, 'save_outlier', [
             'platform' => 'youtube', 'video_id' => 'sv1', 'tags' => ['hooks', 'Q3 ideas'],

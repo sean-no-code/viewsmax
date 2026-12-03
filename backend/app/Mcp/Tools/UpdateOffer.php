@@ -3,13 +3,15 @@
 namespace App\Mcp\Tools;
 
 use App\Http\Controllers\TrackingEventController;
-use App\Http\Controllers\TrackingLinkController;
+use App\Mcp\Reply;
+use App\Mcp\Tools\Concerns\RequiresMonetization;
+use App\Mcp\Tools\Concerns\SerializesOffers;
+use Illuminate\Support\Facades\Validator;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 use Laravel\Mcp\Server\Tools\Annotations\Title;
 use Laravel\Mcp\Server\Tools\ToolInputSchema;
-use Laravel\Mcp\Server\Tools\ToolResult;
 
 #[Title('Update an offer')]
 #[IsReadOnly(false)]
@@ -17,6 +19,9 @@ use Laravel\Mcp\Server\Tools\ToolResult;
 #[IsOpenWorld(false)]
 class UpdateOffer extends ViewsMaxTool
 {
+    use RequiresMonetization;
+    use SerializesOffers;
+
     public function name(): string
     {
         return 'update_offer';
@@ -24,7 +29,10 @@ class UpdateOffer extends ViewsMaxTool
 
     public function description(): string
     {
-        return 'Update an offer\'s name, offer_url, goals, or links.';
+        return 'Update an offer\'s name, offer_url or goals. Passing goals replaces the whole goal '
+            . 'list, so include the goals to keep. Tracking links are not changed here: add one '
+            . 'with create_tracking_link.'
+            . self::PLAN_NOTE;
     }
 
     public function schema(ToolInputSchema $schema): ToolInputSchema
@@ -48,14 +56,22 @@ class UpdateOffer extends ViewsMaxTool
             ]);
     }
 
-    public function handle(array $arguments): ToolResult
+    protected function run(array $arguments): array|Reply
     {
-        $id = (string) ($arguments['id'] ?? '');
+        $validated = Validator::validate($arguments, ['id' => 'required|integer']);
+        $id = (int) $validated['id'];
         unset($arguments['id']);
 
-        return $this->callController(
-            fn ($request) => app(TrackingEventController::class)->update($request, $id),
-            $arguments
+        // Only name, offer_url and goals are declared, so only they get here.
+        // The controller would also take `links` and replace the offer's whole
+        // link list with it — deleting every other link and its clicks.
+        $updated = $this->callController(
+            fn ($request) => app(TrackingEventController::class)->update($request, (string) $id),
+            $arguments,
+            fn () => [],
+            (string) self::offerNotFound($id)->message,
         );
+
+        return $updated instanceof Reply ? $updated : $this->offerDetail($id);
     }
 }
