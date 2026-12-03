@@ -25,6 +25,14 @@ use Carbon\Carbon;
 class PostController extends Controller
 {
     /**
+     * `code` of a 422 that asks for something only the user can supply before
+     * a post may go out (a TikTok privacy level, a Pinterest board, the media
+     * itself). The MCP layer relays these as a question for the user, not as
+     * a failed tool call (ViewsMaxTool::refusal).
+     */
+    public const NEEDS_INPUT = 'needs_input';
+
+    /**
      * List the user's posts (with targets). Optional filters: status, and a
      * scheduled_at date window (from/to) used by the calendar view.
      */
@@ -411,6 +419,7 @@ class PostController extends Controller
             if (! $hasVideo && ! $hasImages) {
                 abort(response()->json([
                     'message' => 'TikTok requires an uploaded video or one or more images before publishing or scheduling.',
+                    'code' => self::NEEDS_INPUT,
                 ], 422));
             }
 
@@ -425,16 +434,19 @@ class PostController extends Controller
             if (empty($privacy) || ! in_array($privacy, $allowedPrivacy, true)) {
                 abort(response()->json([
                     'message' => 'Choose who can view your TikTok post before publishing.',
+                    'code' => self::NEEDS_INPUT,
                 ], 422));
             }
             if (! empty($tt['branded_content']) && $privacy === 'SELF_ONLY') {
                 abort(response()->json([
                     'message' => 'Branded content visibility cannot be set to private on TikTok.',
+                    'code' => self::NEEDS_INPUT,
                 ], 422));
             }
             if (! empty($tt['disclose_commercial']) && empty($tt['your_brand']) && empty($tt['branded_content'])) {
                 abort(response()->json([
                     'message' => 'Indicate whether your content promotes yourself, a third party, or both.',
+                    'code' => self::NEEDS_INPUT,
                 ], 422));
             }
         }
@@ -447,6 +459,7 @@ class PostController extends Controller
             if (! $hasVideoPath) {
                 abort(response()->json([
                     'message' => 'YouTube requires an uploaded video before publishing or scheduling.',
+                    'code' => self::NEEDS_INPUT,
                 ], 422));
             }
         }
@@ -458,6 +471,7 @@ class PostController extends Controller
             if (! $hasMedia) {
                 abort(response()->json([
                     'message' => 'Pinterest needs an image or a video before publishing or scheduling.',
+                    'code' => self::NEEDS_INPUT,
                 ], 422));
             }
 
@@ -480,6 +494,7 @@ class PostController extends Controller
                 if (blank($board)) {
                     abort(response()->json([
                         'message' => 'Choose a Pinterest board for every Pinterest account before publishing or scheduling.',
+                        'code' => self::NEEDS_INPUT,
                     ], 422));
                 }
             }

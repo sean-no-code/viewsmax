@@ -4,6 +4,7 @@ namespace App\Mcp\Tools;
 
 use App\Http\Controllers\OutlierController;
 use App\Mcp\NextSteps;
+use App\Mcp\Reply;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
@@ -11,7 +12,6 @@ use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 use Laravel\Mcp\Server\Tools\Annotations\Title;
 use Laravel\Mcp\Server\Tools\ToolInputSchema;
-use Laravel\Mcp\Server\Tools\ToolResult;
 
 #[Title('Fetch a video by URL')]
 #[IsReadOnly(false)]
@@ -36,11 +36,11 @@ class FetchOutlier extends ViewsMaxTool
     public function schema(ToolInputSchema $schema): ToolInputSchema
     {
         return $schema
-            ->string('platform')->description('youtube, tiktok, or instagram.')->required()
+            ->raw('platform', self::outlierPlatform())->required()
             ->string('url')->description('Public URL of the video on that platform.')->required();
     }
 
-    public function handle(array $arguments): ToolResult
+    protected function run(array $arguments): array|Reply
     {
         if ($limited = $this->hourlyLimit('fetch_outlier')) {
             return $limited;

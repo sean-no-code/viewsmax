@@ -53,16 +53,36 @@ class McpUserAccessTest extends TestCase
      * What every denial gets: HTTP 200 and a normal (not isError) tool result
      * whose text is the denial message. Returns that text.
      */
+    /**
+     * The denial as a normal result the AI can act on without parsing prose:
+     * the reason as `status`, its category, that retrying won't fix it, the
+     * message, and the link that fixes it. Returns the message.
+     *
+     * A subscription that ended, a trial that ran out and a missing card are
+     * `business`: the credentials are fine, a billing rule stands in the way.
+     * `permission` is for an account that isn't allowed in at all yet (email
+     * not verified) — "use other credentials" would be the wrong advice for
+     * someone who only has to pay.
+     */
     private function assertToldInsteadOfRun(TestResponse $response, User $user): string
     {
+        $denial = UserAccess::denial($user);
+
         $response->assertOk()
             ->assertJsonPath('jsonrpc', '2.0')
             ->assertJsonPath('id', 1)
             ->assertJsonMissingPath('error')
-            ->assertJsonPath('result.isError', false)
-            ->assertJsonPath('result.content.0.text', UserAccess::denial($user)->message);
+            ->assertJsonPath('result.isError', false);
 
-        return $response->json('result.content.0.text');
+        $told = json_decode($response->json('result.content.0.text'), true);
+        $this->assertSame($denial->code, $told['status']);
+        $this->assertSame($denial->status() === 402 ? 'business' : 'permission', $told['error_category']);
+        $this->assertFalse($told['is_retryable']);
+        $this->assertSame($denial->message, $told['message']);
+        $this->assertSame($denial->url, $told['action_url'] ?? '');
+        $this->assertStringContainsString('do not retry', $told['next_steps']);
+
+        return $told['message'];
     }
 
     public function test_an_ended_subscription_gets_a_reactivate_message_with_the_billing_link(): void

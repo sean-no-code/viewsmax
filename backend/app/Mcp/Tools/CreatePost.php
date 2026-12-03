@@ -3,6 +3,8 @@
 namespace App\Mcp\Tools;
 
 use App\Http\Controllers\PostController;
+use App\Mcp\NextSteps;
+use App\Mcp\Reply;
 use App\Models\Post;
 use App\Services\Social\PostPublishDispatcher;
 use App\Services\Social\SocialProviderManager;
@@ -14,7 +16,6 @@ use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 use Laravel\Mcp\Server\Tools\Annotations\Title;
 use Laravel\Mcp\Server\Tools\ToolInputSchema;
-use Laravel\Mcp\Server\Tools\ToolResult;
 
 #[Title('Create or publish a post')]
 #[IsReadOnly(false)]
@@ -158,7 +159,7 @@ class CreatePost extends ViewsMaxTool
             ])
             ->integer('brand_id')->description('Post to every connected account in this brand (see list_brands) instead of platforms.')->optional()
             ->string('caption')->description('Post text / caption. For YouTube it is the video title (required to publish).')->optional()
-            ->string('status')->description('draft (default), scheduled, or posted.')->optional()
+            ->raw('status', ['type' => 'string', 'enum' => self::STATUSES, 'description' => 'draft (default), scheduled, or posted.'])
             ->string('scheduled_at')->description('ISO-8601 datetime; required when status is scheduled.')->optional()
             ->raw('media', [
                 'type' => 'array',
@@ -178,6 +179,7 @@ class CreatePost extends ViewsMaxTool
             ])
             ->raw('options', [
                 'type' => 'object',
+                'properties' => self::optionProperties(),
                 'description' => 'Optional per-platform publish options, keyed by platform. '
                     . 'Known keys — tiktok: { privacy_level, disable_comment, disable_duet, '
                     . 'disable_stitch, auto_add_music (boolean, default false — auto-adds '
@@ -205,7 +207,32 @@ class CreatePost extends ViewsMaxTool
             ->boolean('shorten_links')->description('Replace URLs in the caption/overrides/comments with tracked short links (/l/{slug}) that count clicks.')->optional();
     }
 
-    public function handle(array $arguments): ToolResult
+    public const STATUSES = [Post::STATUS_DRAFT, Post::STATUS_SCHEDULED, Post::STATUS_POSTED];
+
+    /**
+     * The option values with a fixed set, declared so a client sees them in
+     * the schema and "public" or "self only" still match. Other option keys
+     * are described in prose and pass through as given.
+     */
+    public static function optionProperties(): array
+    {
+        return [
+            'tiktok' => ['type' => 'object', 'properties' => [
+                'privacy_level' => ['type' => 'string', 'enum' => [
+                    'PUBLIC_TO_EVERYONE', 'MUTUAL_FOLLOW_FRIENDS', 'FOLLOWER_OF_CREATOR', 'SELF_ONLY',
+                ]],
+                'disable_comment' => ['type' => 'boolean'],
+                'disable_duet' => ['type' => 'boolean'],
+                'disable_stitch' => ['type' => 'boolean'],
+                'auto_add_music' => ['type' => 'boolean'],
+            ]],
+            'youtube' => ['type' => 'object', 'properties' => [
+                'privacy_status' => ['type' => 'string', 'enum' => ['public', 'unlisted', 'private']],
+            ]],
+        ];
+    }
+
+    protected function run(array $arguments): array|Reply
     {
         if ($limited = $this->hourlyLimit('create_post')) {
             return $limited;
@@ -225,7 +252,7 @@ class CreatePost extends ViewsMaxTool
         $media = is_array($arguments['media'] ?? null) ? $arguments['media'] : [];
 
         if ($error = self::pastScheduleError($status, $arguments['scheduled_at'] ?? null)) {
-            return ToolResult::error($error);
+            return Reply::error($error);
         }
 
         $params = self::scheduledAtInUtc(array_intersect_key($arguments, array_flip([
@@ -234,15 +261,15 @@ class CreatePost extends ViewsMaxTool
 
         if (! empty($arguments['brand_id'])) {
             if (! empty($arguments['platforms'])) {
-                return ToolResult::error('Provide platforms or brand_id, not both.');
+                return Reply::error('Provide platforms or brand_id, not both.');
             }
 
-            [$targets, $platforms, $error] = $this->expandBrand((int) $arguments['brand_id']);
-            if ($error !== null) {
-                return ToolResult::error($error);
+            [$targets, $platforms, $refusal] = $this->expandBrand((int) $arguments['brand_id']);
+            if ($refusal !== null) {
+                return $refusal;
             }
             if ($error = self::videoRuleError($status, $platforms, $media)) {
-                return ToolResult::error($error);
+                return self::needsMedia($error);
             }
 
             $params['targets'] = $targets;
@@ -250,10 +277,10 @@ class CreatePost extends ViewsMaxTool
         } else {
             $platforms = self::normalizePlatforms($arguments['platforms']);
             if ($error = self::unsupportedPlatformError($platforms)) {
-                return ToolResult::error($error);
+                return Reply::error($error);
             }
             if ($error = self::videoRuleError($status, $platforms, $media)) {
-                return ToolResult::error($error);
+                return self::needsMedia($error);
             }
 
             $params['platforms'] = $platforms;
@@ -273,13 +300,13 @@ class CreatePost extends ViewsMaxTool
      * pinned, legacy connections (YouTube/TikTok) post unpinned, accounts that
      * can't post right now (needs_reauth etc.) are skipped.
      *
-     * @return array{0: array<int, array<string, mixed>>, 1: array<int, string>, 2: ?string} [targets, platforms, error]
+     * @return array{0: array<int, array<string, mixed>>, 1: array<int, string>, 2: ?Reply} [targets, platforms, refusal]
      */
     private function expandBrand(int $brandId): array
     {
         $brand = $this->user()->brands()->with(['socialAccounts', 'connections'])->find($brandId);
         if (! $brand) {
-            return [[], [], 'Brand not found. Use list_brands to see available brands.'];
+            return [[], [], Reply::error('Brand not found. Use list_brands to see available brands.')];
         }
 
         $targets = $brand->socialAccounts
@@ -294,7 +321,13 @@ class CreatePost extends ViewsMaxTool
 
         $targets = $targets->concat($legacy)->values()->all();
         if ($targets === []) {
-            return [[], [], "Brand \"{$brand->name}\" has no connected accounts that can post right now."];
+            // Nothing to post to is a state the user fixes on the Connections
+            // page, not a failed call.
+            return [[], [], Reply::state(
+                'not_connected',
+                "Brand \"{$brand->name}\" has no connected accounts that can post right now.",
+                NextSteps::NOT_CONNECTED,
+            )];
         }
 
         return [$targets, array_values(array_unique(array_column($targets, 'platform'))), null];
@@ -397,6 +430,12 @@ class CreatePost extends ViewsMaxTool
             . ($available
                 ? 'Platforms you can use: ' . implode(', ', $available) . '.'
                 : 'No platforms are available right now.');
+    }
+
+    /** The post needs media first: a question for the user, not a failed call. */
+    public static function needsMedia(string $message): Reply
+    {
+        return Reply::state('needs_input', $message, NextSteps::NEEDS_MEDIA, [], Reply::VALIDATION);
     }
 
     /**

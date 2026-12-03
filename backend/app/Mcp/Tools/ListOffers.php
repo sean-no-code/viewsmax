@@ -2,15 +2,16 @@
 
 namespace App\Mcp\Tools;
 
-use App\Http\Controllers\TrackingEventController;
-use App\Http\Controllers\TrackingLinkController;
+use App\Mcp\NextSteps;
+use App\Mcp\Reply;
+use App\Mcp\Tools\Concerns\RequiresMonetization;
+use App\Mcp\Tools\Concerns\SerializesOffers;
 use Illuminate\Support\Facades\Validator;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 use Laravel\Mcp\Server\Tools\Annotations\Title;
 use Laravel\Mcp\Server\Tools\ToolInputSchema;
-use Laravel\Mcp\Server\Tools\ToolResult;
 
 #[Title('List offers')]
 #[IsReadOnly(true)]
@@ -18,6 +19,9 @@ use Laravel\Mcp\Server\Tools\ToolResult;
 #[IsOpenWorld(false)]
 class ListOffers extends ViewsMaxTool
 {
+    use RequiresMonetization;
+    use SerializesOffers;
+
     protected function requiresWrite(): bool
     {
         return false;
@@ -30,10 +34,12 @@ class ListOffers extends ViewsMaxTool
 
     public function description(): string
     {
-        return 'List the user\'s offers (tracked promotions) with their tracking links, '
-            . 'goals, and per-offer click/conversion stats. Optional from/to date filter. '
+        return 'List the user\'s offers (tracked promotions): one summary per offer with its '
+            . 'link count, clicks, visitors, conversions and revenue. For the tracking links of an '
+            . 'offer and their numbers, call get_offer. Optional from/to date filter. '
             . 'Returns one page at a time (' . self::PAGE_SIZE . ' by default); when has_more is true, '
-            . 'ask for the next page.';
+            . 'ask for the next page.'
+            . self::PLAN_NOTE;
     }
 
     public function schema(ToolInputSchema $schema): ToolInputSchema
@@ -45,7 +51,7 @@ class ListOffers extends ViewsMaxTool
             ->integer('page')->description('Page number, starting at 1. Check has_more in the reply for further pages.')->optional();
     }
 
-    public function handle(array $arguments): ToolResult
+    protected function run(array $arguments): array|Reply
     {
         $validated = Validator::validate($arguments, [
             'from' => 'nullable|date',
@@ -54,18 +60,10 @@ class ListOffers extends ViewsMaxTool
         ]);
 
         // The controller has no limit concept (the web app lists everything),
-        // so page afterwards to keep tool responses small. Offers arrive as
-        // models; decode them the way the response would serialize them
-        // before adding each link's URL.
-        return $this->callController(
-            fn ($request) => app(TrackingEventController::class)->index($request),
-            array_intersect_key($validated, array_flip(['from', 'to'])),
-            fn (array $data) => self::pageOf(
-                $data['data'] ?? [],
-                $validated,
-                'data',
-                fn ($offer) => self::withTrackedUrls(json_decode(json_encode($offer), true))
-            )
-        );
+        // so page afterwards. One summary per offer: the links live in get_offer.
+        $offers = $this->offersWithStats(array_intersect_key($validated, array_flip(['from', 'to'])));
+
+        return self::pageOf($offers, $validated, 'offers', fn ($offer) => self::offerSummary($offer))
+            + ['next_steps' => $offers->isEmpty() ? NextSteps::NO_OFFERS : NextSteps::OFFERS_LISTED];
     }
 }

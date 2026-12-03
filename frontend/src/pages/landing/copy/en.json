@@ -22,7 +22,7 @@
     },
     "mcp": {
       "label": "Install MCP",
-      "desc": "The ViewsMax MCP server: address, auth & 26 tools"
+      "desc": "The ViewsMax MCP server: address, auth & 27 tools"
     },
     "cli": {
       "label": "CLI setup",

@@ -4,6 +4,8 @@ namespace App\Mcp\Tools;
 
 use App\Http\Controllers\OutlierBreakdownController;
 use App\Mcp\NextSteps;
+use App\Mcp\Reply;
+use App\Models\OutlierVideo;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
@@ -11,7 +13,6 @@ use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 use Laravel\Mcp\Server\Tools\Annotations\Title;
 use Laravel\Mcp\Server\Tools\ToolInputSchema;
-use Laravel\Mcp\Server\Tools\ToolResult;
 
 #[Title('Generate an outlier breakdown')]
 #[IsReadOnly(false)]
@@ -37,11 +38,11 @@ class GenerateOutlierBreakdown extends ViewsMaxTool
     public function schema(ToolInputSchema $schema): ToolInputSchema
     {
         return $schema
-            ->string('platform')->description('youtube, tiktok, or instagram.')->required()
+            ->raw('platform', self::outlierPlatform())->required()
             ->string('video_id')->description('The platform\'s video id (must already exist — see fetch_outlier).')->required();
     }
 
-    public function handle(array $arguments): ToolResult
+    protected function run(array $arguments): array|Reply
     {
         if ($limited = $this->hourlyLimit('generate_breakdown')) {
             return $limited;
@@ -52,14 +53,23 @@ class GenerateOutlierBreakdown extends ViewsMaxTool
             'video_id' => 'required|string|max:255',
         ]);
 
+        // A video nobody has fetched yet is the usual reason this can't run:
+        // say what to do first instead of failing.
+        $known = OutlierVideo::where('platform', $validated['platform'])
+            ->where('youtube_video_id', $validated['video_id'])
+            ->exists();
+        if (! $known) {
+            return Reply::state(
+                'not_fetched',
+                "Video {$validated['video_id']} on {$validated['platform']} is not in the outlier database yet.",
+                NextSteps::NOT_FETCHED,
+            );
+        }
+
         return $this->callController(
             fn (Request $request) => app(OutlierBreakdownController::class)->store($request, $validated['platform'], $validated['video_id']),
             [],
-            function (array $data) {
-                $breakdown = $data['data'] ?? $data;
-
-                return $breakdown + ['next_steps' => NextSteps::forBreakdown($breakdown)];
-            }
+            fn (array $data) => self::serializeBreakdown($data['data'] ?? $data)
         );
     }
 }

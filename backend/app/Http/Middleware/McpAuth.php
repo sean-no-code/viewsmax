@@ -7,6 +7,7 @@ use App\Models\User;
 use Closure;
 use Illuminate\Http\Request as LaravelRequest;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Response as ResponseFacade;
 use Laravel\Sanctum\PersonalAccessToken;
 use Lcobucci\JWT\Encoding\JoseEncoder;
@@ -60,6 +61,20 @@ class McpAuth
         $scopes = $accessToken ? self::normalizeScopes($accessToken->abilities ?? []) : [];
 
         if (! $accessToken || $scopes === []) {
+            // Claude's connector directory counts an auth rejection as a
+            // failed request, so each one is on record with its cause.
+            Log::channel('mcp')->info('MCP request refused: unauthenticated', [
+                'reason' => match (true) {
+                    $token === null || $token === '' => 'no bearer token',
+                    $accessToken !== null => 'key has no MCP ability',
+                    default => 'token is not a valid MCP key or OAuth access token (expired, revoked or wrong audience)',
+                },
+                'method' => $request->input('method'),
+                'tool' => $request->input('params.name'),
+                'client' => $request->userAgent(),
+                'ip' => $request->ip(),
+            ]);
+
             // The WWW-Authenticate header is how OAuth-capable clients (e.g.
             // Claude) discover that this endpoint supports OAuth and where to
             // find the discovery documents, instead of just seeing a bare 401.

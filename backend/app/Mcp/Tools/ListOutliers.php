@@ -4,6 +4,7 @@ namespace App\Mcp\Tools;
 
 use App\Http\Controllers\OutlierController;
 use App\Mcp\NextSteps;
+use App\Mcp\Reply;
 use App\Models\OutlierVideo;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -12,7 +13,6 @@ use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 use Laravel\Mcp\Server\Tools\Annotations\Title;
 use Laravel\Mcp\Server\Tools\ToolInputSchema;
-use Laravel\Mcp\Server\Tools\ToolResult;
 
 #[Title('List outlier videos')]
 #[IsReadOnly(true)]
@@ -48,8 +48,8 @@ class ListOutliers extends ViewsMaxTool
     {
         return $schema
             ->string('query')->description('Keyword/topic; matches video titles.')->optional()
-            ->string('platform')->description('youtube, tiktok, or instagram. Omit for all.')->optional()
-            ->string('sort_by')->description('score (default), views, date, or recent.')->optional()
+            ->raw('platform', self::outlierPlatform('youtube, tiktok, or instagram. Omit for all.'))
+            ->raw('sort_by', ['type' => 'string', 'enum' => ['score', 'views', 'date', 'recent'], 'description' => 'score (default), views, date, or recent.'])
             ->number('min_score')->description('Minimum outlier score (multiple of the channel average).')->optional()
             ->integer('min_views')->optional()
             ->integer('max_views')->optional()
@@ -57,7 +57,7 @@ class ListOutliers extends ViewsMaxTool
             ->integer('max_subs')->optional()
             ->string('published_after')->description('ISO-8601 date.')->optional()
             ->string('published_before')->description('ISO-8601 date.')->optional()
-            ->string('duration_type')->description('long or shorts.')->optional()
+            ->raw('duration_type', ['type' => 'string', 'enum' => [OutlierVideo::DURATION_TYPE_LONG, OutlierVideo::DURATION_TYPE_SHORTS], 'description' => 'long or shorts.'])
             ->boolean('featured')->description('Only the curated featured list.')->optional()
             ->raw('channels', ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Channel ids (from a previous result\'s channel.id).'])->optional()
             ->raw('countries', ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Two-letter ISO country codes of the channel.'])->optional()
@@ -65,7 +65,7 @@ class ListOutliers extends ViewsMaxTool
             ->integer('per_page')->description('1-50, default 20.')->optional();
     }
 
-    public function handle(array $arguments): ToolResult
+    protected function run(array $arguments): array|Reply
     {
         $validated = Validator::validate($arguments, [
             'query' => 'nullable|string|max:200',
@@ -85,8 +85,13 @@ class ListOutliers extends ViewsMaxTool
             'countries' => 'nullable|array|max:50',
             'countries.*' => 'string|size:2|alpha',
             'page' => 'nullable|integer|min:1',
-            'per_page' => 'nullable|integer|min:1|max:' . self::MAX_PER_PAGE,
+            'per_page' => 'nullable|integer|min:1',
         ]);
+
+        // More than the maximum is served as the maximum, not refused.
+        if (isset($validated['per_page'])) {
+            $validated['per_page'] = min((int) $validated['per_page'], self::MAX_PER_PAGE);
+        }
 
         return $this->callController(
             fn (Request $request) => app(OutlierController::class)->index($request),

@@ -240,9 +240,15 @@ class MonthlyPostLimitTest extends TestCase
             ]],
         ]);
 
+        // A plan's post limit is a state the AI relays (limit_reached), not a
+        // failed tool call: the connector directory counts every isError result.
         $response->assertOk();
-        $this->assertTrue((bool) $response->json('result.isError'));
+        $this->assertFalse((bool) $response->json('result.isError'));
         $text = $response->json('result.content.0.text');
+        $this->assertSame(
+            ['limit_reached', 'business', false],
+            array_values(array_intersect_key(json_decode($text, true), array_flip(['status', 'error_category', 'is_retryable'])))
+        );
         $this->assertStringContainsString('all 2 posts included in Starter this billing period', $text);
         $this->assertStringNotContainsStringIgnoringCase('upgrade', $text);
         $this->assertSame(2, Post::count());

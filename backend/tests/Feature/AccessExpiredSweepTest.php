@@ -110,7 +110,7 @@ class AccessExpiredSweepTest extends TestCase
             return $response->status() === 200
                 && $response->json('error') === null
                 && $response->json('result.isError') === false
-                && $response->json('result.content.0.text') === $denial->message;
+                && (json_decode((string) $response->json('result.content.0.text'), true)['message'] ?? null) === $denial->message;
         })->values()->all();
 
         $this->assertSame([], $failures, 'Tools that did not answer with the upgrade message');

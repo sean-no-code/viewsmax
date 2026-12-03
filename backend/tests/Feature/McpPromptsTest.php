@@ -61,7 +61,7 @@ class McpPromptsTest extends TestCase
         $this->assertStringNotContainsString('search_outliers', $text);
         $this->assertStringContainsString('generate_outlier_breakdown', $text);
         // The flow ends in a post, not a bookmark.
-        $this->assertStringContainsString('post script', $text);
+        $this->assertStringContainsString('write a script in that style', $text);
         $this->assertStringContainsString('create_post with status "scheduled"', $text);
         $this->assertStringNotContainsString('save_outlier', $text);
     }

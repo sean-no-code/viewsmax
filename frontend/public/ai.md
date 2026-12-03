@@ -11,7 +11,7 @@ authenticated.
 - **MCP endpoint:** `https://api.viewsmax.com/api/mcp` (Streamable HTTP)
 - **Capability discovery (JSON):** `https://api.viewsmax.com/api/ai`
 - **REST API:** `https://api.viewsmax.com/api` — [OpenAPI spec](https://api.viewsmax.com/docs.openapi) · [API reference](https://api.viewsmax.com/docs)
-- **MCP server overview:** <https://viewsmax.com/mcp> (plain text: <https://viewsmax.com/mcp.md>) — what it exposes, auth modes, rate limits, and all 26 tools grouped by job
+- **MCP server overview:** <https://viewsmax.com/mcp> (plain text: <https://viewsmax.com/mcp.md>) — what it exposes, auth modes, rate limits, and all 27 tools grouped by job
 
 Step-by-step guides per agent: [Claude](https://viewsmax.com/claude) ·
 [Claude Code](https://viewsmax.com/claude-code) ·
@@ -132,16 +132,16 @@ curl -H "Authorization: Bearer vmx_YOUR_KEY" https://api.viewsmax.com/api/posts
 Responses use a `{ success, message, data }` envelope. Full reference:
 <https://api.viewsmax.com/docs>.
 
-## What agents can do (26 MCP tools)
+## What agents can do (27 MCP tools)
 
 `list_connected_accounts`, `list_brands`, `upload_media`, `create_post`,
 `list_posts`, `get_post`, `update_post`, `delete_post`, `list_offers`,
-`get_offer`, `update_offer`, `delete_offer`,
+`create_offer`, `get_offer`, `update_offer`, `delete_offer`, `create_tracking_link`,
 `get_offer_stats`, `get_stats_timeseries`,
 `disconnect_account`, `get_connect_url`,
 `list_outliers`, `search_outliers`, `get_outlier`, `fetch_outlier`,
 `get_outlier_breakdown`, `generate_outlier_breakdown`, `list_saved_outliers`,
-`save_outlier`, `remove_saved_outlier`, `get_outlier_channel_ingest`.
+`save_outlier`, `remove_saved_outlier`.
 
 Typical posting flow: `list_connected_accounts` → `upload_media` (TikTok /
 Instagram / YouTube need a video or image) → `create_post` (status `draft`,
@@ -154,8 +154,13 @@ per-platform publish settings — e.g. `options.tiktok.privacy_level` and
 auto-add its recommended music to a **photo slideshow** (ignored for video;
 there is no music option for Instagram).
 
-Typical analytics flow: `list_offers` → `get_offer_stats` /
-`get_stats_timeseries` (clicks + conversions bucketed by hour or day).
+Typical analytics flow: `list_offers` (one summary per offer) → `get_offer`
+(that offer's tracked links, each with its URL and numbers) → `get_offer_stats` /
+`get_stats_timeseries` (clicks and revenue per day, at most 366 days per call).
+To track a new promotion: `create_offer`, then `create_tracking_link` once per
+place it is promoted. Offers, tracked links and their stats are Monetization,
+which is part of the Agency plan: on other plans these tools answer with
+status `not_on_plan` instead of running.
 
 Typical research flow: `list_outliers` (filter by platform, outlier score,
 views, subscribers, date, shorts/long, country) or `search_outliers` to scrape

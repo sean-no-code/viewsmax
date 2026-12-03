@@ -202,6 +202,13 @@ return Application::configure(basePath: dirname(__DIR__))
         // here hides the real one and returns a header-less 500 that the
         // browser reports as CORS. Hence rescue() around auth()->id().
         $exceptions->render(function (Throwable $e, $request) {
+            // A response somebody built on purpose (abort(response()->json(...)),
+            // a rate limiter's own 429 with its Retry-After) is sent as it is.
+            // Rendering it below would turn it into a 500 without its headers.
+            if ($e instanceof \Illuminate\Http\Exceptions\HttpResponseException) {
+                return $e->getResponse();
+            }
+
             if ($request->is('api/*')) {
                 // Handle validation exceptions properly
                 if ($e instanceof \Illuminate\Validation\ValidationException) {

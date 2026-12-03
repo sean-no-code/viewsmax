@@ -257,7 +257,7 @@ class CardFreeSignupTest extends TestCase
             $response->assertOk()->assertJsonMissingPath('error')->assertJsonPath('result.isError', false);
             $this->assertSame(
                 'Your ViewsMax free trial has ended. Please upgrade to a paid subscription to continue using ViewsMax: https://app.example.com/dashboard/billing',
-                $response->json('result.content.0.text'),
+                json_decode($response->json('result.content.0.text'), true)['message'],
                 $tool
             );
         }

@@ -4,6 +4,7 @@ namespace App\Mcp\Tools;
 
 use App\Http\Controllers\SavedOutlierController;
 use App\Mcp\NextSteps;
+use App\Mcp\Reply;
 use App\Models\OutlierVideo;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -12,7 +13,6 @@ use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 use Laravel\Mcp\Server\Tools\Annotations\Title;
 use Laravel\Mcp\Server\Tools\ToolInputSchema;
-use Laravel\Mcp\Server\Tools\ToolResult;
 
 #[Title('Save an outlier video')]
 #[IsReadOnly(false)]
@@ -35,12 +35,12 @@ class SaveOutlier extends ViewsMaxTool
     public function schema(ToolInputSchema $schema): ToolInputSchema
     {
         return $schema
-            ->string('platform')->description('youtube, tiktok, or instagram.')->required()
+            ->raw('platform', self::outlierPlatform())->required()
             ->string('video_id')->description('The platform\'s video id.')->required()
             ->raw('tags', ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Tag names, e.g. ["hooks", "q3-ideas"].'])->optional();
     }
 
-    public function handle(array $arguments): ToolResult
+    protected function run(array $arguments): array|Reply
     {
         $validated = Validator::validate($arguments, [
             'platform' => 'required|string|in:youtube,tiktok,instagram',
@@ -55,8 +55,10 @@ class SaveOutlier extends ViewsMaxTool
             ->first();
 
         if (! $video) {
-            return ToolResult::error(
-                "Video {$validated['video_id']} is not in the outlier database yet — call fetch_outlier with its URL first."
+            return Reply::state(
+                'not_fetched',
+                "Video {$validated['video_id']} is not in the outlier database yet, so it can't be saved.",
+                NextSteps::NOT_FETCHED,
             );
         }
 

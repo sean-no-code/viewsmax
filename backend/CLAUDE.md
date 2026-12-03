@@ -196,6 +196,54 @@ Tests use in-memory SQLite (see `phpunit.xml`) — no external DB needed.
   a 403 page on the web guard, consent screen included. Disabling does not cancel the Stripe subscription or revoke
   tokens (`AccountDisabledTest`).
 
+- **MCP tools (`app/Mcp`).** Claude's connector directory reports two numbers for the server: *Error rate* = `tools/call`
+  requests that return `isError: true` or fail with a 5xx/timeout, and the *health badge* = request errors only (auth
+  rejections, other 4xx/5xx; above 2% "worth a look", above 5% "degraded"). A result over 25,000 tokens (Claude Code) or
+  about 150,000 characters (claude.ai) is refused by the client. So: **a tool extends `ViewsMaxTool` and implements
+  `run(array $arguments): array|Reply`; `handle()` is final** and is the only place a result is built. It normalizes the
+  arguments to the tool's schema (`ArgumentNormalizer`: enum values in any case, `"20"`, `"true"`, one string for a list,
+  a JSON string for an object, `twitter` for `x`; **arguments the schema does not declare never reach the tool**, which is
+  what stops `update_offer` passing an undeclared `links` to a controller that would replace, and so delete, the offer's
+  links), encodes compact JSON (no pretty print, no `\/`, no `\uXXXX`), refuses a model or collection in the result
+  (throws outside production: serialize it), and refuses a result over `MAX_RESULT_CHARS` (60,000; logged at error level).
+  Return plain data for success, `Reply::state($status, $message, $nextSteps)` when the call can't be done right now (a
+  limit or quota, something that must happen first, a choice only the user can make: a normal result, **not** `isError`)
+  and `Reply::error()` only for a real failure (bad arguments, unknown id, provider failure). Every state and error
+  carries `error_category` (`transient` / `validation` / `business` / `permission`) and `is_retryable` (would the same
+  call work later?) beside its message, as JSON in the result text, so the AI branches on fields, not prose: hourly
+  limits are `transient` + retryable with `retry_after_seconds`; quotas, plan limits and missing steps are `business`;
+  `needs_input` and bad arguments are `validation`; our crashes and provider failures are `transient` + retryable. The
+  access gate in `SafeCallTool` answers the same way: `status` is the `UserAccess` code and `action_url` the link that
+  fixes it; what paying fixes (`subscription_inactive`, `access_expired`, `payment_required`) is `business`, an account
+  that isn't let in (`email_unverified`, `account_disabled`) is `permission`, as is `read_only_access` (a write tool
+  called with a read-only credential). **Plan gates:** Monetization (offers, tracked links, their stats) is the Agency
+  plan's feature. `App\Support\MonetizationAccess::allows($user)` is the rule (plan `agency`; admins and
+  `promotional_customer` exempt, like `AnalyticsAccess`), and the eight offer tools (`list/create/get/update/delete_offer`,
+  `create_tracking_link`, `get_offer_stats`, `get_stats_timeseries`) use the `RequiresMonetization` trait, whose `gate()`
+  (asked by `handle()` before anything else) answers `not_on_plan` (`business`) on any other plan. The tools stay
+  listed so the AI can say why; **REST is not gated**, the web app decides what it shows. Everything else is on every
+  plan and the plan shows up only as limits (`max_offers`, post allowance, quotas → `limit_reached`; a limit of 0 →
+  `not_on_plan`). To gate another tool, give it a trait with a `gate()`; a controller may also answer 403 with
+  `code: plan_required` (`callController` maps it; any other 403 becomes `not_permitted` / `permission`, never
+  `validation`). Messages may say a feature is not in the user's plan; they never name a plan, a price or an upgrade.
+  In tests, `$this->agencyUser()` (`tests/TestCase.php`) is a user who has Monetization. (The convention is from structured-error guidance for agent tools; that
+  guidance marks business and permission failures `isError: true`, which we deliberately do not, because the directory
+  counts every `isError` result as a failed call.) `callController()` maps a
+  controller's 4xx the same way: `code` `quota_paused` / `ai_rate_limited` / `post_limit` and plan limits are
+  `limit_reached`, `code: needs_input` (`PostController::NEEDS_INPUT`: TikTok privacy, Pinterest board, missing media) is
+  `needs_input`. Declare fixed value sets as `enum` in the schema (`raw()`), give every result a `next_steps`, and keep
+  lists to summaries with the detail in the `get_*` tool (`list_offers` → `get_offer`, links paged; `SerializesOffers`).
+  A list's `limit` above `MAX_PAGE_SIZE` (50) is clamped, not refused. Every call is logged to `mcp_tool_invocations` with
+  its `outcome` (a `Reply` constant), `duration_ms`, `response_bytes` and `client`; `php artisan mcp:report [--days=7]`
+  breaks them down by tool, outcome and client, and `storage/logs/mcp-YYYY-MM-DD.log` has a line per call that did not
+  simply succeed, per 429 from `throttle:mcp` (which now answers with `Retry-After`) and per 401. Tests:
+  `McpToolContractTest` (every registered tool needs a call there on a heavy account; fails if a tool file mentions
+  `ToolResult` or `json_encode`), `McpArgumentNormalizerTest`, `McpResponseSizeTest`. They run in CI
+  (`.github/workflows/backend-mcp-tests.yml`); `scripts/mcp-smoke.sh <url>` calls every read-only tool on a live server
+  through the MCP Inspector CLI. Tool names and shapes are also described in `frontend/public/ai.md`, `llms*.txt`,
+  `frontend/src/lib/agent-pages.ts` / `mcp-page.ts` (a frontend test holds the list equal to `$tools`) and the plugin's
+  skills (separate repo), so a renamed or reshaped tool means updating those too.
+
 - **Post allowance.** `App\Support\PostAllowance::refusal($user)` caps an account that hasn't paid yet — the
   card-free window or the $0 Stripe trial (`trialing`) — at `config('publishing.trial_posts')` posts
   (`TRIAL_POST_LIMIT`, default 30, blank = unlimited) scheduled or published **in total**; it lifts when the

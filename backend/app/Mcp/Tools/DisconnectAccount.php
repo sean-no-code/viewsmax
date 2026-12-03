@@ -2,6 +2,8 @@
 
 namespace App\Mcp\Tools;
 
+use App\Mcp\NextSteps;
+use App\Mcp\Reply;
 use App\Services\Social\YouTubeDisconnector;
 use Illuminate\Support\Facades\Validator;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
@@ -9,7 +11,6 @@ use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 use Laravel\Mcp\Server\Tools\Annotations\Title;
 use Laravel\Mcp\Server\Tools\ToolInputSchema;
-use Laravel\Mcp\Server\Tools\ToolResult;
 
 #[Title('Disconnect a social account')]
 #[IsReadOnly(false)]
@@ -34,10 +35,10 @@ class DisconnectAccount extends ViewsMaxTool
         return $schema->string('platform')->description('Platform to disconnect.')->required();
     }
 
-    public function handle(array $arguments): ToolResult
+    protected function run(array $arguments): array|Reply
     {
         $validated = Validator::validate($arguments, ['platform' => 'required|string|max:40']);
-        $platform = strtolower(trim($validated['platform']));
+        $platform = CreatePost::normalizePlatforms([$validated['platform']])[0];
 
         $user = $this->user();
 
@@ -62,9 +63,15 @@ class DisconnectAccount extends ViewsMaxTool
         }
 
         if ($removed === 0) {
-            return ToolResult::error("No connected {$platform} account found.");
+            // Nothing to disconnect: the end state the user asked for already holds.
+            return Reply::state('not_connected', "No connected {$platform} account found.", NextSteps::NOT_CONNECTED);
         }
 
-        return ToolResult::json(['disconnected' => true, 'platform' => $platform]);
+        return [
+            'disconnected' => true,
+            'platform' => $platform,
+            'next_steps' => 'Tell the user it is disconnected. Posts already scheduled for it will fail; '
+                . 'get_connect_url gives the page to connect it again.',
+        ];
     }
 }

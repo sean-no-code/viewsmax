@@ -105,7 +105,11 @@ class OutlierBreakdownQuotaTest extends TestCase
         $call('v2');
         $response = $call('v3')->assertOk();
 
-        $this->assertTrue((bool) $response->json('result.isError'));
-        $this->assertSame("You've used today's 2 outlier breakdowns on the Free plan. They reset at midnight Pacific time.", $response->json('result.content.0.text'));
+        // A normal result, not isError: the tool worked, the allowance is spent.
+        $this->assertFalse((bool) $response->json('result.isError'));
+        $data = json_decode($response->json('result.content.0.text'), true);
+        $this->assertSame('limit_reached', $data['status']);
+        $this->assertSame("You've used today's 2 outlier breakdowns on the Free plan. They reset at midnight Pacific time.", $data['message']);
+        $this->assertStringNotContainsStringIgnoringCase('upgrade', $response->json('result.content.0.text'));
     }
 }

@@ -3,6 +3,8 @@
 namespace App\Mcp\Tools;
 
 use App\Http\Controllers\PostController;
+use App\Mcp\NextSteps;
+use App\Mcp\Reply;
 use App\Models\Post;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -11,7 +13,6 @@ use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 use Laravel\Mcp\Server\Tools\Annotations\Title;
 use Laravel\Mcp\Server\Tools\ToolInputSchema;
-use Laravel\Mcp\Server\Tools\ToolResult;
 
 #[Title('Update a post')]
 #[IsReadOnly(false)]
@@ -38,7 +39,7 @@ class UpdatePost extends ViewsMaxTool
         return $schema
             ->integer('id')->description('The post id.')->required()
             ->string('caption')->description('New caption.')->optional()
-            ->string('status')->description('draft, scheduled, or posted.')->optional()
+            ->raw('status', ['type' => 'string', 'enum' => CreatePost::STATUSES, 'description' => 'draft, scheduled, or posted.'])
             ->string('scheduled_at')->description('ISO-8601 datetime for scheduled posts.')->optional()
             ->raw('platforms', [
                 'type' => 'array',
@@ -63,6 +64,7 @@ class UpdatePost extends ViewsMaxTool
             ])
             ->raw('options', [
                 'type' => 'object',
+                'properties' => CreatePost::optionProperties(),
                 'description' => 'Optional per-platform publish options, keyed by platform. '
                     . 'Known keys — tiktok: { privacy_level, disable_comment, disable_duet, '
                     . 'disable_stitch, auto_add_music (boolean, default false — auto-adds '
@@ -87,25 +89,30 @@ class UpdatePost extends ViewsMaxTool
             ->boolean('shorten_links')->description('Replace URLs in the caption/overrides/comments with tracked short links that count clicks.')->optional();
     }
 
-    public function handle(array $arguments): ToolResult
+    protected function run(array $arguments): array|Reply
     {
         $validated = Validator::validate($arguments, ['id' => 'required|integer']);
 
         $post = $this->user()->posts()->with('targets')->find($validated['id']);
 
         if (! $post) {
-            return ToolResult::error("Post {$validated['id']} not found.");
+            return Reply::error("Post {$validated['id']} not found.");
         }
 
         if ($post->status === Post::STATUS_POSTED) {
-            return ToolResult::error('This post has already been published and cannot be edited.');
+            return Reply::state(
+                'already_published',
+                'This post has already been published and cannot be edited.',
+                NextSteps::ALREADY_PUBLISHED,
+                ['id' => $post->id],
+            );
         }
 
         $platforms = null;
         if (is_array($arguments['platforms'] ?? null)) {
             $platforms = CreatePost::normalizePlatforms($arguments['platforms']);
             if ($error = CreatePost::unsupportedPlatformError($platforms)) {
-                return ToolResult::error($error);
+                return Reply::error($error);
             }
         }
 
@@ -116,11 +123,11 @@ class UpdatePost extends ViewsMaxTool
 
         $scheduledAt = $arguments['scheduled_at'] ?? $post->scheduled_at?->toIso8601String();
         if ($error = CreatePost::pastScheduleError($status, $scheduledAt)) {
-            return ToolResult::error($error);
+            return Reply::error($error);
         }
         $checkPlatforms = $platforms ?? $post->targets->pluck('platform')->all();
         if ($error = CreatePost::videoRuleError($status, $checkPlatforms, $media)) {
-            return ToolResult::error($error);
+            return CreatePost::needsMedia($error);
         }
 
         // PostController::update owns the payload rules and partial-update
