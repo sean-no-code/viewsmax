@@ -3,13 +3,21 @@
 namespace Tests\Feature;
 
 use App\Jobs\SyncChannelQuantityJob;
+use App\Models\Connection;
 use App\Models\Plan;
+use App\Models\Post;
+use App\Models\PostTarget;
 use App\Models\SocialAccount;
+use App\Models\SocialPost;
+use App\Models\SocialPostTarget;
 use App\Models\User;
 use App\Services\Billing\ChannelBilling;
 use App\Services\Billing\ChannelBillingException;
+use App\Services\Billing\ChannelUsage;
 use App\Services\StripeService;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
@@ -301,5 +309,213 @@ class ChannelBillingTest extends TestCase
         $this->assertFalse($billing['per_channel']);
         $this->assertSame(5900, $billing['amount_cents']);
         $this->assertSame(59.0, $billing['legacy_amount']);
+    }
+
+    // --- Swap rule: a channel posted to this period stays billed until renewal --
+
+    /** Publish a post to the account through the real publish hook (PostTarget::booted). */
+    private function publishTo(SocialAccount $account, ?\DateTimeInterface $at = null): void
+    {
+        $post = $account->user->posts()->create(['caption' => 'hi', 'media' => [], 'status' => Post::STATUS_SCHEDULED, 'scheduled_at' => now()]);
+        $target = $post->targets()->create(['platform' => $account->platform, 'social_account_id' => $account->id, 'status' => PostTarget::STATUS_PENDING]);
+
+        $this->travelTo($at ?? now(), fn () => $target->update(['status' => PostTarget::STATUS_PUBLISHED, 'published_at' => now()]));
+    }
+
+    public function test_publishing_records_which_channel_was_posted_to(): void
+    {
+        $user = User::factory()->create();
+        $account = $this->account($user, 'p1');
+
+        $this->publishTo($account);
+
+        $this->assertDatabaseHas('channel_publications', ['user_id' => $user->id, 'platform' => 'facebook', 'platform_account_id' => 'p1']);
+    }
+
+    public function test_publishing_through_the_legacy_store_is_recorded_too(): void
+    {
+        $user = User::factory()->create();
+        $account = $this->account($user, 'p1');
+        $post = SocialPost::create(['user_id' => $user->id, 'content' => 'hi', 'media' => [], 'status' => SocialPost::STATUS_QUEUED]);
+        $target = $post->targets()->create(['social_account_id' => $account->id, 'platform' => 'facebook', 'status' => SocialPostTarget::STATUS_PENDING]);
+
+        $target->update(['status' => SocialPostTarget::STATUS_PUBLISHED, 'published_at' => now()]);
+
+        $this->assertDatabaseHas('channel_publications', ['user_id' => $user->id, 'platform_account_id' => 'p1']);
+    }
+
+    public function test_a_channel_posted_to_this_period_stays_billed_after_it_is_disconnected(): void
+    {
+        $user = User::factory()->create();
+        $this->account($user, 'p1');
+        $posted = $this->account($user, 'p2');
+        $this->subscribe($user, $this->perChannelPlan(), quantity: 2);
+        $this->publishTo($posted);
+
+        $this->expectQuantity(null);
+        $posted->delete();
+
+        $this->assertSame(2, $this->pivotQuantity($user));
+        $this->assertSame(2, ChannelBilling::billableChannels($user->fresh()));
+    }
+
+    public function test_swapping_a_posted_channel_for_another_bills_the_new_one(): void
+    {
+        $user = User::factory()->create();
+        $this->account($user, 'p1');
+        $posted = $this->account($user, 'p2');
+        $this->subscribe($user, $this->perChannelPlan(), quantity: 2);
+        $this->publishTo($posted);
+        $this->expectQuantity(null);
+        $posted->delete();
+
+        $this->expectQuantity(3);
+        $this->account($user, 'p3');
+
+        $this->assertSame(3, $this->pivotQuantity($user));
+    }
+
+    public function test_a_swap_inside_the_settle_window_still_bills_the_new_channel(): void
+    {
+        // Disconnect and connect land in one sync: the count of connected rows
+        // alone would not move, so the held channel must be counted.
+        $user = User::factory()->create();
+        $this->account($user, 'p1');
+        $posted = $this->account($user, 'p2');
+        $this->subscribe($user, $this->perChannelPlan(), quantity: 2);
+        $this->publishTo($posted);
+
+        Queue::fake();
+        $posted->delete();
+        $this->account($user, 'p3');
+
+        $this->expectQuantity(3);
+        app(ChannelBilling::class)->sync($user->fresh(), 'test');
+
+        $this->assertSame(3, $this->pivotQuantity($user));
+    }
+
+    public function test_reconnecting_the_posted_channel_reuses_its_place(): void
+    {
+        $user = User::factory()->create();
+        $this->account($user, 'p1');
+        $posted = $this->account($user, 'p2');
+        $this->subscribe($user, $this->perChannelPlan(), quantity: 2);
+        $this->publishTo($posted);
+        $this->expectQuantity(null);
+        $posted->delete();
+
+        $this->account($user, 'p2');
+
+        $this->assertSame(2, $this->pivotQuantity($user));
+    }
+
+    public function test_a_channel_never_posted_to_comes_off_at_once(): void
+    {
+        $user = User::factory()->create();
+        $this->publishTo($this->account($user, 'p1'));
+        $unposted = $this->account($user, 'p2');
+        $this->subscribe($user, $this->perChannelPlan(), quantity: 2);
+
+        $this->expectQuantity(1);
+        $unposted->delete();
+
+        $this->assertSame(1, $this->pivotQuantity($user));
+    }
+
+    public function test_a_post_from_the_previous_period_holds_nothing(): void
+    {
+        $user = User::factory()->create();
+        $this->account($user, 'p1');
+        $posted = $this->account($user, 'p2');
+        $this->subscribe($user, $this->perChannelPlan(), quantity: 2); // period: now .. +1 month
+        $this->publishTo($posted, now()->subDays(40));
+
+        $this->expectQuantity(1);
+        $posted->delete();
+
+        $this->assertSame(1, $this->pivotQuantity($user));
+    }
+
+    public function test_holds_end_just_before_renewal_so_the_renewal_invoice_bills_what_is_connected(): void
+    {
+        $user = User::factory()->create();
+        $this->account($user, 'p1');
+        $posted = $this->account($user, 'p2');
+        $this->subscribe($user, $this->perChannelPlan(), quantity: 2);
+        DB::table('user_plans')->update(['expires_at' => now()->addHours(2)]);
+        $this->publishTo($posted, now()->subDays(3));
+
+        $this->expectQuantity(1);
+        $posted->delete();
+
+        $this->assertSame(1, $this->pivotQuantity($user));
+    }
+
+    public function test_the_release_command_lowers_the_quantity_before_renewal(): void
+    {
+        $user = User::factory()->create();
+        $this->account($user, 'p1');
+        $posted = $this->account($user, 'p2');
+        $this->subscribe($user, $this->perChannelPlan(), quantity: 2);
+        $this->publishTo($posted);
+        $this->expectQuantity(null);
+        $posted->delete();
+        $renewal = $user->plans()->first()->pivot->expires_at;
+
+        $this->travelTo(Carbon::parse($renewal)->subHours(2));
+        $this->expectQuantity(1);
+        $this->artisan('channels:release-held')->assertExitCode(0);
+
+        $this->assertSame(1, $this->pivotQuantity($user));
+    }
+
+    public function test_the_release_command_leaves_subscriptions_far_from_renewal_alone(): void
+    {
+        $user = User::factory()->create();
+        $this->account($user, 'p1');
+        $posted = $this->account($user, 'p2');
+        $this->subscribe($user, $this->perChannelPlan(), quantity: 2);
+        $this->publishTo($posted);
+        $this->expectQuantity(null);
+        $posted->delete();
+
+        $this->artisan('channels:release-held')->assertExitCode(0);
+
+        $this->assertSame(2, $this->pivotQuantity($user));
+    }
+
+    public function test_held_lists_the_disconnected_channels_with_their_release_date(): void
+    {
+        $user = User::factory()->create();
+        $this->account($user, 'p1');
+        $posted = $this->account($user, 'p2');
+        $this->subscribe($user, $this->perChannelPlan(), quantity: 2);
+        $this->publishTo($posted);
+        $this->expectQuantity(null);
+        $posted->delete();
+
+        $held = ChannelUsage::held($user->fresh());
+
+        $this->assertCount(1, $held);
+        $this->assertSame('facebook', $held[0]['platform']);
+        $this->assertSame('Page p2', $held[0]['name']);
+        $this->assertNotNull($held[0]['released_at']);
+    }
+
+    public function test_deleting_a_tiktok_connection_takes_its_mirrored_channel_off_the_bill(): void
+    {
+        $user = User::factory()->create();
+        $this->account($user, 'p1');
+        $connection = Connection::create(['user_id' => $user->id, 'provider' => 'tiktok', 'account_id' => 'tt-1', 'account_name' => 'tt', 'access_token' => 'tok']);
+        SocialAccount::create(['user_id' => $user->id, 'platform' => 'tiktok', 'platform_account_id' => 'tt-1', 'name' => 'tt', 'access_token' => 'tok', 'status' => 'connected']);
+        $this->subscribe($user, $this->perChannelPlan(), quantity: 2);
+
+        $this->expectQuantity(1);
+        $token = $this->postJson('/api/login', ['email' => $user->email, 'password' => 'password'])->json('data.token');
+        $this->withHeader('Authorization', 'Bearer '.$token)->deleteJson("/api/connections/{$connection->id}")->assertOk();
+
+        $this->assertSame(0, SocialAccount::where('platform', 'tiktok')->count());
+        $this->assertSame(1, $this->pivotQuantity($user));
     }
 }

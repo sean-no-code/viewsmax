@@ -62,8 +62,8 @@ const scrollToId = (id: string) => document.getElementById(id)?.scrollIntoView({
 
 /* ---------- Button (shared with the landing sections) ---------- */
 export type Variant = "primary" | "aqua" | "dark" | "outline" | "ghost";
-export function Btn({ children, variant = "primary", size = "md", onClick, style }: {
-  children: ReactNode; variant?: Variant; size?: "sm" | "md" | "lg"; onClick?: () => void; style?: CSSProperties;
+export function Btn({ children, variant = "primary", size = "md", onClick, style, disabled = false }: {
+  children: ReactNode; variant?: Variant; size?: "sm" | "md" | "lg"; onClick?: () => void; style?: CSSProperties; disabled?: boolean;
 }) {
   const base: CSSProperties = { fontFamily: "var(--font-body)", fontWeight: 700, border: "none", borderRadius: 999, cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, transition: "transform var(--dur-fast), background var(--dur), box-shadow var(--dur)", whiteSpace: "nowrap" };
   const sizes: Record<string, CSSProperties> = { sm: { padding: "9px 16px", fontSize: 13.5 }, md: { padding: "13px 22px", fontSize: 15 }, lg: { padding: "16px 30px", fontSize: 17 } };
@@ -77,8 +77,8 @@ export function Btn({ children, variant = "primary", size = "md", onClick, style
   const hover: Record<Variant, string> = { primary: "var(--vm-red-hot)", aqua: "var(--vm-volt)", dark: "var(--ink-850)", outline: "transparent", ghost: "transparent" };
   const solid = variant !== "outline" && variant !== "ghost";
   return (
-    <button onClick={onClick} style={{ ...base, ...sizes[size], ...variants[variant], ...style }}
-      onMouseEnter={(e) => { if (solid) e.currentTarget.style.background = hover[variant]; }}
+    <button type="button" onClick={onClick} disabled={disabled} style={{ ...base, ...sizes[size], ...variants[variant], ...(disabled ? { opacity: .5, cursor: "not-allowed" } : null), ...style }}
+      onMouseEnter={(e) => { if (solid && !disabled) e.currentTarget.style.background = hover[variant]; }}
       onMouseLeave={(e) => { e.currentTarget.style.transform = "none"; e.currentTarget.style.background = String(variants[variant].background); }}
       onMouseDown={(e) => { e.currentTarget.style.transform = "translateY(1px)"; }}
       onMouseUp={(e) => { e.currentTarget.style.transform = "none"; }}>{children}</button>

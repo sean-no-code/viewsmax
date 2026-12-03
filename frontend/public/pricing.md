@@ -25,8 +25,8 @@ Rates are graduated: each band is charged at its own rate, so the price per chan
 | 100 | $70/mo · $700/yr | $119.50/mo · $1,195/yr | $174.50/mo · $1,745/yr |
 
 - **Starter** — "Launch your first offer." 400 posts a month.
-- **Creator** — "For brands that sell." Unlimited posts, channel & post analytics.
-- **Agency** — "For teams & agencies." Unlimited posts, analytics, and monetization: offers, tracked links, click/conversion/revenue attribution, Beehiiv reach.
+- **Creator** — "For brands that sell." Unlimited posts, advanced analytics.
+- **Agency** — "For teams & agencies." Unlimited posts, analytics, and monetization: offers, tracked links, click/conversion/revenue attribution.
 
 ## What counts as a channel
 
@@ -48,9 +48,10 @@ A customer on an earlier flat-price plan keeps that plan and price until they ch
 - Outlier research on YouTube, TikTok and Instagram, with AI breakdowns and a saved library
 - Boosts: auto-repost and auto-promo when a post takes off
 - MCP server and API keys for Claude, ChatGPT, Cursor and other agents (see https://viewsmax.com/ai.md)
+- Beehiiv reach tracking
 - Human support
 - Cancel anytime; invoices by email
 
-Creator and Agency add channel & post analytics. Agency adds monetization (offers, tracked links, revenue attribution, Beehiiv reach tracking).
+Creator and Agency add advanced analytics. Agency adds monetization (offers, tracked links, revenue attribution).
 
 Current plan rows are always available from the authenticated API (`GET /api/plans`, with each plan's `channel_tiers`).

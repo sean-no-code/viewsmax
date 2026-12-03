@@ -104,7 +104,7 @@ export const PLAN_INCLUDES: readonly string[] = [
  * tier; a test in src/i18n/__tests__ holds the two together.
  */
 export const PLAN_TIER_INCLUDES = [
-  { line: "Channel & post analytics", plans: ANALYTICS_PLANS },
+  { line: "Advanced Analytics", plans: ANALYTICS_PLANS },
   { line: "Tracked links & revenue attribution", plans: MONETIZATION_PLANS },
 ] as const;
 
@@ -134,7 +134,7 @@ export const planIncludes = (t: TFunction, planName?: string | null): string[] =
   t("billing.includes.beehiiv", "Beehiiv reach tracking"),
   t("billing.includes.humanSupport", "Human support"),
   ...(showsTierLine(ANALYTICS_PLANS, planName)
-    ? [t("billing.includes.analytics", "Channel & post analytics")]
+    ? [t("billing.includes.analytics", "Advanced Analytics")]
     : []),
   ...(showsTierLine(MONETIZATION_PLANS, planName)
     ? [t("billing.includes.trackedLinks", "Tracked links & revenue attribution")]

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Plan;
 use App\Services\StripeService;
+use Database\Seeders\PlanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -94,7 +95,7 @@ class SyncStripePricesCommandTest extends TestCase
         config(['services.stripe.prices.starter' => ['month' => 'price_starter', 'year' => null]]);
         $pro = $this->plan('pro', 59.00, 'price_pro');
 
-        $this->seed(\Database\Seeders\PlanSeeder::class);
+        $this->seed(PlanSeeder::class);
 
         $starter = Plan::where('name', 'starter')->first();
         $this->assertSame('4.00', (string) $starter->price, 'a per-channel plan is priced from the tier table');
@@ -185,6 +186,44 @@ class SyncStripePricesCommandTest extends TestCase
 
         $this->artisan('plans:sync-stripe-prices')
             ->expectsOutputToContain('TIERS MISMATCH')
+            ->assertExitCode(1);
+
+        $this->assertNull($creator->fresh()->stripe_price_id);
+    }
+
+    public function test_a_mismatch_says_which_rates_differ(): void
+    {
+        $this->plan('creator', 7.00, null);
+        config(['services.stripe.prices.creator' => ['month' => 'price_creator_m', 'year' => null]]);
+
+        $this->mock(StripeService::class, function ($mock) {
+            $wrong = $this->tiered('creator', 'month');
+            $wrong['tiers'][1]['unit_amount'] = 300;
+            $mock->shouldReceive('retrievePrice')->with('price_creator_m')->once()->andReturn($wrong);
+        });
+
+        $this->artisan('plans:sync-stripe-prices')
+            // One expectation per output line: the test harness matches a line to a single substring.
+            ->expectsOutputToContain('Stripe has 1: $7.00, 2-10: $3.00, 11-50: $1.75, 51+: $0.40 but config/pricing.php has 1: $7.00, 2-10: $2.50, 11-50: $1.75, 51+: $0.40')
+            ->assertExitCode(1);
+    }
+
+    public function test_a_volume_priced_tier_table_is_refused_and_named_as_such(): void
+    {
+        // Volume pricing charges every channel at the rate of the band the total
+        // falls in (4 channels on Creator: 4 x $2.50 = $10, not $7 + 3 x $2.50 =
+        // $14.50), so the right numbers in the wrong mode still bill wrongly.
+        $creator = $this->plan('creator', 7.00, null);
+        config(['services.stripe.prices.creator' => ['month' => 'price_creator_m', 'year' => null]]);
+
+        $this->mock(StripeService::class, function ($mock) {
+            $mock->shouldReceive('retrievePrice')->with('price_creator_m')->once()
+                ->andReturn($this->tiered('creator', 'month', ['tiers_mode' => 'volume']));
+        });
+
+        $this->artisan('plans:sync-stripe-prices')
+            ->expectsOutputToContain('TIERS MISMATCH — the Stripe price uses volume pricing; it must be graduated')
+            ->doesntExpectOutputToContain('Stripe has')
             ->assertExitCode(1);
 
         $this->assertNull($creator->fresh()->stripe_price_id);

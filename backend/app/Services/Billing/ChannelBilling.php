@@ -11,7 +11,8 @@ use Throwable;
 
 /**
  * Per-channel pricing: a subscription on a tiered price bills as many
- * channels as the user has connected (never fewer than one). This is the one
+ * channels as the user has in use this period (never fewer than one): the
+ * connected ones, plus any posted to this period and since disconnected. This is the one
  * place that counts them and moves the Stripe item quantity. The
  * SocialAccount observer calls sync() after every connect and disconnect, so
  * a new connect path needs nothing but its social_accounts row.
@@ -22,13 +23,14 @@ class ChannelBilling
 
     /**
      * The channels a user is billed for: every connected social account,
-     * whatever its status. A token that needs re-auth is still a connected
-     * channel; only a disconnect removes one, so billing does not churn with
-     * token expiry.
+     * whatever its status, plus any channel posted to this billing period and
+     * since disconnected, which stays billed until renewal (ChannelUsage). A
+     * token that needs re-auth is still a connected channel; only a disconnect
+     * removes one, so billing does not churn with token expiry.
      */
     public static function billableChannels(User $user): int
     {
-        return $user->socialAccounts()->count();
+        return count(ChannelUsage::inUse($user));
     }
 
     /** The Stripe item quantity for the user right now. */
@@ -100,9 +102,11 @@ class ChannelBilling
      * grandfathered (or retired-plan) subscriber keeps paying.
      *
      * @param  object  $pivot  the user_plans row (an Eloquent pivot or UserPlan)
+     * @param  int|null  $inUse  channels in use now (ChannelUsage): what one more adds is worked out from
+     *                           these, so the first connect into the one channel every plan bills adds nothing
      * @return array{per_channel: bool, interval: string, quantity: int, amount_cents: int, currency: string, next_channel_delta_cents: int, legacy_amount: ?float}
      */
-    public static function describe(Plan $plan, object $pivot): array
+    public static function describe(Plan $plan, object $pivot, ?int $inUse = null): array
     {
         $interval = $plan->intervalOf($pivot->stripe_price_id);
         $currency = (string) ($plan->currency ?: 'USD');
@@ -117,7 +121,9 @@ class ChannelBilling
                 'quantity' => $quantity,
                 'amount_cents' => ChannelPricing::amount($tiers, $quantity),
                 'currency' => $currency,
-                'next_channel_delta_cents' => ChannelPricing::nextChannelDelta($tiers, $quantity),
+                'next_channel_delta_cents' => $inUse === null
+                    ? ChannelPricing::nextChannelDelta($tiers, $quantity)
+                    : ChannelPricing::amount($tiers, ChannelPricing::quantity($inUse + 1)) - ChannelPricing::amount($tiers, ChannelPricing::quantity($inUse)),
                 'legacy_amount' => null,
             ];
         }

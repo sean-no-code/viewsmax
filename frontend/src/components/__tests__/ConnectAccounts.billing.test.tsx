@@ -52,6 +52,17 @@ describe("ConnectAccounts — per-channel price notice", () => {
     expect(notes.length).toBe(screen.getAllByRole("button", { name: "Connect" }).length);
   });
 
+  // Switched to per-channel with nothing connected: the plan already bills one
+  // channel, so the first connect costs nothing; "Adds $2.50/mo" was wrong there.
+  it("says the next channel is included when the plan's one billed channel is unused", async () => {
+    api.getCurrentPlan.mockResolvedValue(currentPlan({ per_channel: true, interval: "month", quantity: 1, amount_cents: 700, next_channel_delta_cents: 0, legacy_amount: null }));
+
+    render(<ConnectAccounts mode="settings" />);
+
+    expect((await screen.findAllByText("Included in your plan")).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Adds \$/)).toBeNull();
+  });
+
   it("quotes a yearly subscription per year", async () => {
     api.getCurrentPlan.mockResolvedValue(currentPlan({ per_channel: true, interval: "year", quantity: 1, amount_cents: 7000, next_channel_delta_cents: 2500, legacy_amount: null }));
 

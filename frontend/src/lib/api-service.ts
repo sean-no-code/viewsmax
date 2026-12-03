@@ -106,6 +106,18 @@ export interface PlanTier {
   is_active: boolean;
 }
 
+/** The channels behind the live subscription (GET /api/user-plans/current `channels`). */
+export interface PlanChannels {
+  /** Social accounts connected now. */
+  connected: number;
+  /** What a plan change bills: connected + posted to this period and since disconnected (min 1). */
+  billable: number;
+  /** A legacy (flat-price) plan's channel cap; null when channels are billed instead. */
+  limit: number | null;
+  /** Posted to this billing period, then disconnected: billed until `released_at` (the renewal). */
+  held: { platform: string; name: string | null; released_at: string }[];
+}
+
 /** What the live subscription bills (backend: ChannelBilling::describe). */
 export interface PlanBilling {
   per_channel: boolean;
@@ -1180,12 +1192,13 @@ class ViewsMaxApiService {
     }
   }
 
-  // Surface the backend's own sentence (e.g. the trial post limit, a caption
-  // over a platform's limit) rather than dumping the raw JSON body into a toast.
-  private async postErrorMessage(response: Response, action: 'create' | 'update'): Promise<string> {
+  // Surface the backend's own sentence (e.g. the post limit, a caption over a
+  // platform's limit) rather than dumping the raw JSON body into a toast, and
+  // its machine-readable code (`post_limit`) so the composer can offer Upgrade.
+  private async postError(response: Response, action: 'create' | 'update'): Promise<{ success: false; error: string; code?: string }> {
     const body = await response.json().catch(() => null);
     const fieldErrors = body?.errors ? Object.values(body.errors).flat().join(' ') : '';
-    return fieldErrors || body?.message || `Failed to ${action} post (${response.status})`;
+    return { success: false, error: fieldErrors || body?.message || `Failed to ${action} post (${response.status})`, code: body?.code };
   }
 
   async createPost(data: PostPayload): Promise<ApiResponse<Post>> {
@@ -1196,7 +1209,7 @@ class ViewsMaxApiService {
         body: JSON.stringify(data),
       });
       if (!response.ok) {
-        return { success: false, error: await this.postErrorMessage(response, 'create') };
+        return this.postError(response, 'create');
       }
       return { success: true, data: await response.json() };
     } catch (error) {
@@ -1212,7 +1225,7 @@ class ViewsMaxApiService {
         body: JSON.stringify(data),
       });
       if (!response.ok) {
-        return { success: false, error: await this.postErrorMessage(response, 'update') };
+        return this.postError(response, 'update');
       }
       return { success: true, data: await response.json() };
     } catch (error) {
@@ -1280,7 +1293,8 @@ class ViewsMaxApiService {
         // identically, so surface the validation message instead of retrying.
         const body = await response.json().catch(() => null);
         const errors = body?.errors ? Object.values(body.errors).flat().join(' ') : '';
-        return { success: false, error: errors || body?.message || 'File is not a supported image/video.' };
+        // Also the post limit (code post_limit): nothing left to post media to.
+        return { success: false, error: errors || body?.message || 'File is not a supported image/video.', code: body?.code };
       }
       if (!response.ok) throw new Error(`Session request failed: ${response.status}`);
       session = (await response.json()).data;
@@ -1391,10 +1405,10 @@ class ViewsMaxApiService {
           } else {
             // Validation and the trial post limit (422 code post_limit) carry
             // a readable message; anything else falls back to the status.
-            let body: { message?: string; errors?: Record<string, string[]> } | null = null;
+            let body: { message?: string; code?: string; errors?: Record<string, string[]> } | null = null;
             try { body = JSON.parse(xhr.responseText); } catch { /* not JSON */ }
             const fieldErrors = body?.errors ? Object.values(body.errors).flat().join(' ') : '';
-            resolve({ success: false, error: fieldErrors || body?.message || `Failed to upload media (${xhr.status})` });
+            resolve({ success: false, error: fieldErrors || body?.message || `Failed to upload media (${xhr.status})`, code: body?.code });
           }
         };
         xhr.onerror = () => resolve({ success: false, error: 'Network error during upload. Check your connection and try again.' });
@@ -4770,7 +4784,7 @@ class ViewsMaxApiService {
   /**
    * Get current user's plan
    */
-  async getCurrentPlan(): Promise<ApiResponse<{ plan: any; pivot: any; billing?: PlanBilling }>> {
+  async getCurrentPlan(): Promise<ApiResponse<{ plan: any; pivot: any; billing?: PlanBilling; channels?: PlanChannels }>> {
     if (isMockApi()) return mockApi.getCurrentPlan();
     try {
       const response = await fetch(`${this.baseUrl}/api/user-plans/current`, {

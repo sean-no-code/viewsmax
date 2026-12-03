@@ -48,6 +48,18 @@ return [
     // A subscription always bills at least one channel.
     'min_quantity' => 1,
 
+    // What a grandfathered subscriber (a plan's old flat price, plans.legacy_prices)
+    // keeps: the limits that plan was sold with before per-channel pricing. Past
+    // them they switch to per-channel pricing. null = unlimited. Read by
+    // App\Support\ChannelAllowance (channels) and App\Support\PostAllowance (posts
+    // per billing period). Retired plans (pro, creator_*) use their own row's
+    // max_channels / max_posts_per_month instead.
+    'legacy_limits' => [
+        'starter' => ['channels' => 5, 'posts' => 400],
+        'creator' => ['channels' => 30, 'posts' => null],
+        'agency' => ['channels' => null, 'posts' => null],
+    ],
+
     'tiers' => $tiers,
 
 ];

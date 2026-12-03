@@ -126,6 +126,10 @@ const ConnectAccounts = ({ mode, onAnyConnected }: ConnectAccountsProps) => {
         amount: `${money(billing.next_channel_delta_cents / 100, billing.currency || "USD")}${intervalSuffix(billing.interval ?? "month")}`,
       });
     }
+    // Every plan bills at least one channel: with none in use, the first connect fills it.
+    if (billing?.per_channel && billing.next_channel_delta_cents === 0) {
+      return t("connections.billing.includedInPlan", "Included in your plan");
+    }
     return null;
   };
   const ConnectNote = () => {

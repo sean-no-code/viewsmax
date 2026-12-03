@@ -76,14 +76,12 @@ class SyncStripePrices extends Command
                 $tiered = ($price['billing_scheme'] ?? null) === 'tiered' || ! empty($price['tiers']);
                 if ($tiered) {
                     $expected = ChannelPricing::tiers($plan->name, $interval);
-                    $matches = $expected !== null
-                        && ($price['tiers'] ?? null) === $expected
-                        && ($price['tiers_mode'] ?? 'graduated') === 'graduated';
+                    $problems = $this->tierProblems($price, $expected);
 
-                    if (! $matches) {
+                    if ($problems) {
                         $failed++;
-                        $this->error("{$label} ({$priceId}): TIERS MISMATCH — the Stripe price's tiers differ from config/pricing.php");
-                        Log::error('Stripe price sync: tiers mismatch', ['plan' => $plan->name, 'interval' => $interval, 'price_id' => $priceId, 'stripe' => $price['tiers'] ?? null, 'expected' => $expected]);
+                        $this->error("{$label} ({$priceId}): TIERS MISMATCH — ".implode('; ', $problems));
+                        Log::error('Stripe price sync: tiers mismatch', ['plan' => $plan->name, 'interval' => $interval, 'price_id' => $priceId, 'problems' => $problems, 'stripe' => $price['tiers'] ?? null, 'tiers_mode' => $price['tiers_mode'] ?? null, 'expected' => $expected]);
                         $rows[] = [$label, $priceId, number_format((float) $plan->price, 2).' '.$plan->currency, 'tiered', 'TIERS MISMATCH'];
 
                         continue;
@@ -126,5 +124,50 @@ class SyncStripePrices extends Command
         $this->table(['plan', 'stripe price', 'was', 'stripe', 'result'], $rows);
 
         return $failed ? self::FAILURE : self::SUCCESS;
+    }
+
+    /**
+     * Why a tiered Stripe price can't be used for a plan: an empty list when
+     * it bills exactly what config/pricing.php says. A Stripe price is
+     * immutable, so every problem here means creating a new price.
+     *
+     * @param  array<int, array{up_to: int|null, unit_amount: int}>|null  $expected
+     * @return list<string>
+     */
+    private function tierProblems(array $price, ?array $expected): array
+    {
+        if ($expected === null) {
+            return ['config/pricing.php has no tiers for this plan'];
+        }
+
+        $problems = [];
+
+        // Volume pricing charges every channel at the rate of the band the total
+        // falls in; the app adds the bands up (graduated).
+        $mode = $price['tiers_mode'] ?? 'graduated';
+        if ($mode !== 'graduated') {
+            $problems[] = "the Stripe price uses {$mode} pricing; it must be graduated";
+        }
+
+        if (($price['tiers'] ?? null) !== $expected) {
+            $problems[] = 'Stripe has '.$this->describeTiers($price['tiers'] ?? []).' but config/pricing.php has '.$this->describeTiers($expected);
+        }
+
+        return $problems;
+    }
+
+    /** "1: $7.00, 2-10: $2.50, 11-50: $1.75, 51+: $0.40" */
+    private function describeTiers(array $tiers): string
+    {
+        $from = 1;
+        $parts = [];
+        foreach ($tiers as $tier) {
+            $to = $tier['up_to'] ?? null;
+            $range = $to === null ? "{$from}+" : ($to === $from ? (string) $from : "{$from}-{$to}");
+            $parts[] = $range.': $'.number_format(($tier['unit_amount'] ?? 0) / 100, 2);
+            $from = ($to ?? $from) + 1;
+        }
+
+        return $parts ? implode(', ', $parts) : 'no tiers';
     }
 }

@@ -670,6 +670,10 @@ class PlanLimitsTest extends TestCase
     {
         $user = User::factory()->create();
         $creator = $this->perChannelPlan('creator');
+        // The four channels it bills, connected before the plan (no sync at setup).
+        foreach (range(1, 4) as $i) {
+            \App\Models\SocialAccount::create(['user_id' => $user->id, 'platform' => 'facebook', 'platform_account_id' => "p$i", 'name' => "Page $i", 'access_token' => 'tok', 'status' => 'connected']);
+        }
         $user->plans()->attach($creator->id, ['stripe_subscription_id' => 'sub_1', 'stripe_price_id' => 'price_creator_m', 'quantity' => 4, 'status' => 'active', 'starts_at' => now(), 'expires_at' => now()->addMonth()]);
 
         $this->withHeaders($this->authHeaders($user))->getJson('/api/user-plans/current')
@@ -686,6 +690,50 @@ class PlanLimitsTest extends TestCase
             ->assertJsonPath('data.quantity', 4)
             ->assertJsonPath('data.interval', 'month')
             ->assertJsonPath('data.per_channel', true);
+    }
+
+    public function test_the_current_plan_reports_the_channels_a_change_would_bill(): void
+    {
+        // Two connected, one posted to this period and disconnected: a plan
+        // change bills three, and Billing lists the held one with its release date.
+        $user = User::factory()->create();
+        $creator = $this->perChannelPlan('creator');
+        foreach (['p1', 'p2', 'p3'] as $id) {
+            \App\Models\SocialAccount::create(['user_id' => $user->id, 'platform' => 'facebook', 'platform_account_id' => $id, 'name' => "Page $id", 'access_token' => 'tok', 'status' => 'connected']);
+        }
+        $user->plans()->attach($creator->id, ['stripe_subscription_id' => 'sub_1', 'stripe_price_id' => 'price_creator_m', 'quantity' => 3, 'status' => 'active', 'starts_at' => now(), 'expires_at' => now()->addMonth()]);
+        \App\Services\Billing\ChannelUsage::recordPublication(\App\Models\SocialAccount::where('platform_account_id', 'p3')->value('id'));
+        \Illuminate\Support\Facades\Queue::fake();
+        \App\Models\SocialAccount::where('platform_account_id', 'p3')->first()->delete();
+
+        $this->withHeaders($this->authHeaders($user))->getJson('/api/user-plans/current')
+            ->assertOk()
+            ->assertJsonPath('data.channels.connected', 2)
+            ->assertJsonPath('data.channels.billable', 3)
+            ->assertJsonPath('data.channels.limit', null)
+            ->assertJsonPath('data.channels.held.0.name', 'Page p3')
+            ->assertJsonPath('data.channels.held.0.platform', 'facebook');
+    }
+
+    public function test_the_first_channel_is_included_so_connecting_it_adds_nothing(): void
+    {
+        // Every plan bills at least one channel: with none connected, the first
+        // connect fills that place. The Connections notice must not say "Adds $2.50".
+        $user = User::factory()->create();
+        $creator = $this->perChannelPlan('creator');
+        $user->plans()->attach($creator->id, ['stripe_subscription_id' => 'sub_1', 'stripe_price_id' => 'price_creator_m', 'quantity' => 1, 'status' => 'active', 'starts_at' => now(), 'expires_at' => now()->addMonth()]);
+
+        $this->withHeaders($this->authHeaders($user))->getJson('/api/user-plans/current')
+            ->assertOk()
+            ->assertJsonPath('data.billing.amount_cents', 700)
+            ->assertJsonPath('data.billing.next_channel_delta_cents', 0);
+
+        \Illuminate\Support\Facades\Queue::fake();
+        \App\Models\SocialAccount::create(['user_id' => $user->id, 'platform' => 'instagram', 'platform_account_id' => 'ig-1', 'name' => 'IG', 'access_token' => 'tok', 'status' => 'connected']);
+
+        $this->withHeaders($this->authHeaders($user))->getJson('/api/user-plans/current')
+            ->assertOk()
+            ->assertJsonPath('data.billing.next_channel_delta_cents', 250);
     }
 
     public function test_a_grandfathered_subscriber_sees_their_flat_price_and_can_move_to_per_channel(): void

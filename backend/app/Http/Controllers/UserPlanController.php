@@ -54,7 +54,19 @@ class UserPlanController extends Controller
                     'pivot' => $pivotData,
                     // What this subscription costs: per channel at the billed
                     // quantity, or the flat amount a grandfathered subscriber keeps.
-                    'billing' => ChannelBilling::describe($planRow, $pivot),
+                    'billing' => ChannelBilling::describe($planRow, $pivot, count(\App\Services\Billing\ChannelUsage::inUse($user))),
+                    // The channels behind it: what a plan change would bill
+                    // (connected + posted to this period and since disconnected),
+                    // the ones held until renewal, and a legacy plan's cap.
+                    'channels' => [
+                        'connected' => $user->socialAccounts()->count(),
+                        'billable' => ChannelBilling::quantityFor($user),
+                        'limit' => \App\Support\ChannelAllowance::limit($user),
+                        'held' => array_map(
+                            fn (array $held) => \Illuminate\Support\Arr::only($held, ['platform', 'name', 'released_at']),
+                            \App\Services\Billing\ChannelUsage::held($user),
+                        ),
+                    ],
                 ],
             ]);
         } catch (\Exception $e) {

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 
@@ -31,7 +31,9 @@ vi.mock("@/lib/api-service", async (original) => ({
   viewsMaxApi: api,
 }));
 
+import { toast } from "sonner";
 import Plans from "@/pages/Plans";
+import { cardFeatures } from "@/lib/plan-cards";
 
 const renderPlans = () => render(<MemoryRouter><Plans /></MemoryRouter>);
 
@@ -213,7 +215,7 @@ const starterPC = perChannel({ id: 1, name: "starter", display_name: "Starter", 
 const creatorPC = perChannel({ id: 2, name: "creator", display_name: "Creator", price: "7.00", stripe_price_id: "price_creator_m", stripe_price_id_yearly: "price_creator_y", legacy_prices: { price_creator_flat: 39 } });
 const agencyPC = perChannel({ id: 3, name: "agency", display_name: "Agency", price: "10.00", stripe_price_id: "price_agency_m", stripe_price_id_yearly: "price_agency_y" });
 
-const subscribed = (plan: Record<string, unknown>, priceId: string, billing: Record<string, unknown>, quantity = 1) => {
+const subscribed = (plan: Record<string, unknown>, priceId: string, billing: Record<string, unknown>, quantity = 1, channels?: Record<string, unknown>) => {
   api.getPlans.mockResolvedValue({ success: true, data: [starterPC, creatorPC, agencyPC] });
   api.getCurrentPlan.mockResolvedValue({
     success: true,
@@ -221,6 +223,7 @@ const subscribed = (plan: Record<string, unknown>, priceId: string, billing: Rec
       plan,
       pivot: { stripe_subscription_id: "sub_pc", status: "active", stripe_price_id: priceId, quantity, expires_at: "2030-01-15T12:00:00Z", cancelled_at: null },
       billing: { currency: "USD", ...billing },
+      ...(channels ? { channels } : {}),
     },
   });
   api.getBillingStatus.mockResolvedValue({ success: true, data: { has_subscription: true, status: "active", has_billing_account: true } });
@@ -256,7 +259,7 @@ describe("Plans per-channel pricing", () => {
     renderPlans();
 
     expect(await screen.findByTestId("plan-price-creator")).toHaveTextContent("$14.50/mo for 4 channels");
-    expect(screen.getByText("Current Plan", { selector: "div" })).toBeInTheDocument();
+    expect(screen.getByTestId("plan-badge-creator")).toHaveTextContent("Current Plan");
     expect(screen.queryByText(/legacy pricing/)).toBeNull();
   });
 
@@ -325,5 +328,289 @@ describe("Plans per-channel pricing", () => {
     expect(url.searchParams.get("period")).toBe("year");
     expect(url.searchParams.get("channels")).toBe("2");
     expect(url.searchParams.get("price")).toBe("95"); // 70 + 25
+  });
+
+  // --- The same cards as the public pricing page --------------------------------
+
+  const card = (plan: string) => within(document.querySelector<HTMLElement>(`[data-plan="${plan}"]`)!);
+  const featuresOf = (plan: string) =>
+    [...document.querySelectorAll(`[data-plan="${plan}"] li`)].map((li) => ({ label: li.textContent, added: li.hasAttribute("data-added") }));
+
+  it("lists each plan's features exactly as the public pricing page does, extras marked with a plus", async () => {
+    api.getPlans.mockResolvedValue({ success: true, data: [starterPC, creatorPC, agencyPC] });
+    api.getCurrentPlan.mockResolvedValue({ success: false, error: "No active plan found" });
+    api.getBillingStatus.mockResolvedValue({ success: true, data: { has_subscription: false, has_billing_account: false } });
+    renderPlans();
+
+    await screen.findByTestId("plan-price-creator");
+    for (const plan of ["starter", "creator", "agency"]) expect(featuresOf(plan), plan).toEqual(cardFeatures(plan));
+    expect(featuresOf("creator").filter((f) => f.added).map((f) => f.label)).toEqual(["Unlimited posts", "Advanced Analytics"]);
+    expect(featuresOf("starter").some((f) => f.added)).toBe(false);
+    // Nobody subscribed: the popular plan is the one that stands out.
+    expect(screen.getByTestId("plan-badge-creator")).toHaveTextContent("POPULAR");
+  });
+
+  // --- Upgrade, downgrade, cancel ------------------------------------------------
+
+  const creatorSubscriber = () =>
+    subscribed(creatorPC, "price_creator_m", { per_channel: true, interval: "month", quantity: 4, amount_cents: 1450, next_channel_delta_cents: 250, legacy_amount: null }, 4);
+
+  it("upgrades after a confirmation that quotes the new price for the billed channels", async () => {
+    creatorSubscriber();
+    api.changePlan.mockResolvedValue({ success: true, data: { subscription_id: "sub_pc", new_price_id: "price_agency_m", status: "active" } });
+    const user = userEvent.setup();
+    renderPlans();
+
+    await screen.findByTestId("plan-price-agency");
+    await user.click(card("agency").getByRole("button", { name: "Upgrade" }));
+    expect(api.changePlan).not.toHaveBeenCalled(); // billed action: nothing happens on the first click
+    expect(screen.getByText("Upgrade to Agency?")).toBeInTheDocument();
+    // Agency, 4 channels: 10 + 3 × 5.50 = $26.50/mo
+    expect(screen.getByText(/\$26\.50\/mo for your 4 channels/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Yes, upgrade" }));
+
+    await waitFor(() => expect(api.changePlan).toHaveBeenCalledWith("price_agency_m"));
+  });
+
+  it("downgrades after a confirmation, and keeping the current plan changes nothing", async () => {
+    creatorSubscriber();
+    api.changePlan.mockResolvedValue({ success: true, data: { subscription_id: "sub_pc", new_price_id: "price_starter_m", status: "active" } });
+    const user = userEvent.setup();
+    renderPlans();
+
+    await screen.findByTestId("plan-price-starter");
+    await user.click(card("starter").getByRole("button", { name: "Downgrade" }));
+    expect(screen.getByText("Downgrade to Starter?")).toBeInTheDocument();
+    // Starter, 4 channels: 4 + 3 × 1.50 = $8.50/mo
+    expect(screen.getByText(/\$8\.50\/mo for your 4 channels/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Keep current plan" }));
+    expect(api.changePlan).not.toHaveBeenCalled();
+
+    await user.click(card("starter").getByRole("button", { name: "Downgrade" }));
+    await user.click(screen.getByRole("button", { name: "Yes, downgrade" }));
+    await waitFor(() => expect(api.changePlan).toHaveBeenCalledWith("price_starter_m"));
+  });
+
+  it("shows the reason a downgrade was refused", async () => {
+    creatorSubscriber();
+    api.changePlan.mockResolvedValue({ success: false, error: "The Starter plan allows 1 offer(s), but you have 3. Please delete offers down to 1 before downgrading." });
+    const user = userEvent.setup();
+    renderPlans();
+
+    await screen.findByTestId("plan-price-starter");
+    await user.click(card("starter").getByRole("button", { name: "Downgrade" }));
+    const toastError = vi.spyOn(toast, "error");
+    await user.click(screen.getByRole("button", { name: "Yes, downgrade" }));
+
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith(expect.stringMatching(/allows 1 offer\(s\), but you have 3/)));
+    expect(screen.getByTestId("plan-badge-creator")).toHaveTextContent("Current Plan");
+  });
+
+  it("moves a monthly subscriber to yearly on the same plan", async () => {
+    creatorSubscriber();
+    api.changePlan.mockResolvedValue({ success: true, data: { subscription_id: "sub_pc", new_price_id: "price_creator_y", status: "active" } });
+    const user = userEvent.setup();
+    renderPlans();
+
+    await screen.findByTestId("plan-price-creator");
+    await user.click(screen.getByRole("radio", { name: /Yearly/ }));
+    await user.click(card("creator").getByRole("button", { name: "Switch to yearly billing" }));
+    await user.click(screen.getByRole("button", { name: "Yes, switch" }));
+
+    await waitFor(() => expect(api.changePlan).toHaveBeenCalledWith("price_creator_y"));
+  });
+
+  it("cancels a paid per-channel subscription from its own card and keeps access to the period end", async () => {
+    creatorSubscriber();
+    api.getRetentionOffer.mockResolvedValue({ success: true, data: { offer: null, reason: "already_used" } });
+    api.cancelSubscription.mockResolvedValue({ success: true, data: { message: "ok" } });
+    const user = userEvent.setup();
+    renderPlans();
+
+    await screen.findByTestId("plan-price-creator");
+    await user.click(card("creator").getByRole("button", { name: "Cancel Subscription" }));
+    expect(screen.getByText(/keep access to Creator until your billing period ends/)).toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: "I'm not using it enough" }));
+    await user.click(screen.getByRole("button", { name: "Yes, Cancel" }));
+
+    await waitFor(() => expect(api.cancelSubscription).toHaveBeenCalledWith("sub_pc", "unused", ""));
+    // Still their plan until the paid period runs out; the cancel button is gone.
+    expect(await card("creator").findByText(/Cancelled — access until/)).toBeInTheDocument();
+    expect(card("creator").queryByRole("button", { name: "Cancel Subscription" })).toBeNull();
+  });
+
+  it("lets a grandfathered subscriber cancel from their legacy plan card", async () => {
+    subscribed(creatorPC, "price_creator_flat", { per_channel: false, interval: null, quantity: 1, amount_cents: 3900, next_channel_delta_cents: 0, legacy_amount: 39 });
+    api.getRetentionOffer.mockResolvedValue({ success: true, data: { offer: null, reason: "already_used" } });
+    api.cancelSubscription.mockResolvedValue({ success: true, data: { message: "ok" } });
+    const user = userEvent.setup();
+    renderPlans();
+
+    await screen.findByText("Creator · $39/mo (legacy pricing)");
+    await user.click(screen.getByRole("button", { name: "Cancel Subscription" }));
+    await user.click(screen.getByRole("radio", { name: "It's too expensive" }));
+    await user.click(screen.getByRole("button", { name: "Yes, Cancel" }));
+
+    await waitFor(() => expect(api.cancelSubscription).toHaveBeenCalledWith("sub_pc", "too_expensive", ""));
+  });
+
+  it("moves a grandfathered subscriber to monthly per-channel pricing on their own plan", async () => {
+    subscribed(creatorPC, "price_creator_flat", { per_channel: false, interval: null, quantity: 1, amount_cents: 3900, next_channel_delta_cents: 0, legacy_amount: 39 });
+    api.getSocialAccounts.mockResolvedValue({ success: true, data: [{ id: 1 }, { id: 2 }] });
+    api.changePlan.mockResolvedValue({ success: true, data: { subscription_id: "sub_pc", new_price_id: "price_creator_m", status: "active" } });
+    const user = userEvent.setup();
+    renderPlans();
+
+    await screen.findByText("Creator · $39/mo (legacy pricing)");
+    // Creator, 2 channels: 7 + 2.50 = $9.50/mo, against the $39 they pay today.
+    await waitFor(() => expect(screen.getByTestId("plan-price-creator")).toHaveTextContent("$9.50/mo for 2 channels"));
+    await user.click(card("creator").getByRole("button", { name: "Switch to per-channel pricing" }));
+    expect(screen.getByText(/You.ll pay \$9\.50\/mo for your 2 connected channels/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Yes, switch" }));
+
+    await waitFor(() => expect(api.changePlan).toHaveBeenCalledWith("price_creator_m"));
+  });
+
+  // --- The −/+ channel stepper -----------------------------------------------------
+
+  it("re-prices the cards for another channel count, while a plan change still bills the channels connected", async () => {
+    creatorSubscriber();
+    api.changePlan.mockResolvedValue({ success: true, data: { subscription_id: "sub_pc", new_price_id: "price_agency_m", status: "active" } });
+    const user = userEvent.setup();
+    renderPlans();
+
+    await waitFor(() => expect(screen.getByTestId("plan-price-creator")).toHaveTextContent("$14.50/mo for 4 channels"));
+    expect(screen.getByText(/Priced for your 4 connected channels/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "More channels" }));
+    // Creator, 5 channels: 7 + 4 × 2.50 = $17/mo
+    expect(screen.getByTestId("plan-price-creator")).toHaveTextContent("$17/mo for 5 channels");
+    expect(screen.getByText(/Showing the price for 5 channels\. You have 4 connected/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Add or remove channels" })).toHaveAttribute("href", "/dashboard/connections");
+
+    // The upgrade is quoted, and billed, for the 4 channels connected.
+    await user.click(card("agency").getByRole("button", { name: "Upgrade" }));
+    expect(screen.getByText(/\$26\.50\/mo for your 4 channels/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Keep current plan" }));
+
+    await user.click(screen.getByRole("button", { name: "Fewer channels" }));
+    expect(screen.getByTestId("plan-price-creator")).toHaveTextContent("$14.50/mo for 4 channels");
+    expect(screen.getByText(/Priced for your 4 connected channels/)).toBeInTheDocument();
+  });
+
+  it("sends a new subscriber to checkout with the channels connected, whatever the stepper shows", async () => {
+    api.getPlans.mockResolvedValue({ success: true, data: [starterPC, creatorPC, agencyPC] });
+    api.getCurrentPlan.mockResolvedValue({ success: false, error: "No active plan found" });
+    api.getBillingStatus.mockResolvedValue({ success: true, data: { has_subscription: false, has_billing_account: false } });
+    api.getSocialAccounts.mockResolvedValue({ success: true, data: [{ id: 1 }, { id: 2 }] });
+    const user = userEvent.setup();
+    renderPlans();
+
+    await waitFor(() => expect(screen.getByTestId("plan-price-creator")).toHaveTextContent("$9.50/mo for 2 channels"));
+    await user.click(screen.getByRole("button", { name: "More channels" }));
+    await user.click(card("creator").getByRole("button", { name: "Subscribe" }));
+
+    const url = new URL(`http://x${navigateMock.mock.calls[0][0]}`);
+    expect(url.searchParams.get("channels")).toBe("2");
+    expect(url.searchParams.get("price")).toBe("9.5");
+  });
+
+  // --- Channels as the backend counts them -------------------------------------------
+
+  it("quotes the channels a change would bill, a channel posted to and disconnected included", async () => {
+    subscribed(creatorPC, "price_creator_m", { per_channel: true, interval: "month", quantity: 3, amount_cents: 1200, next_channel_delta_cents: 250, legacy_amount: null }, 3,
+      { connected: 2, billable: 3, limit: null, held: [{ platform: "facebook", name: "Old Page", released_at: "2030-01-15T12:00:00Z" }] });
+    const user = userEvent.setup();
+    renderPlans();
+
+    expect(await screen.findByTestId("held-channels")).toHaveTextContent("Also billed until January 15, 2030: Old Page, posted to this billing period and then disconnected.");
+    await user.click(card("agency").getByRole("button", { name: "Upgrade" }));
+    // Agency, 3 channels: 10 + 2 × 5.50 = $21/mo
+    expect(screen.getByText(/\$21\/mo for your 3 channels/)).toBeInTheDocument();
+    expect(screen.getByText(/That includes 1 channel you posted to this billing period and then disconnected; it comes off at renewal on January 15, 2030/)).toBeInTheDocument();
+  });
+
+  // The case that read as a bug: −/+ at 3, then "Switch to per-channel pricing"
+  // quoted the 1 connected channel with no word about the 3.
+  it("explains a switch when the −/+ shows a different number from the channels billed", async () => {
+    subscribed(creatorPC, "price_creator_flat", { per_channel: false, interval: null, quantity: 1, amount_cents: 3900, next_channel_delta_cents: 0, legacy_amount: 39 }, 1,
+      { connected: 1, billable: 1, limit: 30, held: [] });
+    const user = userEvent.setup();
+    renderPlans();
+
+    expect(await screen.findByTestId("legacy-channel-limit")).toHaveTextContent("Includes 30 channels · 1 in use. Switch to per-channel pricing to add more.");
+    await user.click(screen.getByRole("button", { name: "More channels" }));
+    await user.click(screen.getByRole("button", { name: "More channels" }));
+    await user.click(card("creator").getByRole("button", { name: "Switch to per-channel pricing" }));
+
+    expect(screen.getByText(/You.ll pay \$7\/mo for your 1 connected channel/)).toBeInTheDocument();
+    // Creator, 3 channels: 7 + 2 × 2.50 = $12/mo
+    expect(screen.getByTestId("comparing-note")).toHaveTextContent("You were comparing prices for 3 channels: that's $12/mo once 3 are connected. Your plan bills the channels you connect, and each one you connect adds its rate.");
+    expect(within(screen.getByTestId("comparing-note")).getByRole("link", { name: "Connect channels" })).toHaveAttribute("href", "/dashboard/connections");
+  });
+
+  it("says the first channel is included when switching with nothing connected", async () => {
+    subscribed(creatorPC, "price_creator_flat", { per_channel: false, interval: null, quantity: 1, amount_cents: 3900, next_channel_delta_cents: 0, legacy_amount: 39 }, 1,
+      { connected: 0, billable: 1, limit: 30, held: [] });
+    const user = userEvent.setup();
+    renderPlans();
+
+    expect(await screen.findByText(/Priced for 1 channel, the minimum on every plan/)).toBeInTheDocument();
+    await user.click(card("creator").getByRole("button", { name: "Switch to per-channel pricing" }));
+    expect(screen.getByText(/You.ll pay \$7\/mo from now on, prorated from today: every plan includes 1 channel/)).toBeInTheDocument();
+    expect(screen.queryByText(/your 1 connected channel/)).toBeNull();
+  });
+
+  // --- Regressions ---------------------------------------------------------------
+
+  // Login (Auth.tsx) and the role badge cache a thin copy of the subscription
+  // with no billing or channels; opening Billing within 30 seconds used it and
+  // dropped the legacy price details and the channel limit.
+  it("reads the plan fresh when the cached copy came from login rather than this page", async () => {
+    subscribed(creatorPC, "price_creator_flat", { per_channel: false, interval: null, quantity: 1, amount_cents: 3900, next_channel_delta_cents: 0, legacy_amount: 39 }, 1,
+      { connected: 3, billable: 3, limit: 30, held: [] });
+    localStorage.setItem("active_subscription", JSON.stringify({ subscriptionId: "sub_pc", details: { status: "active", plan_id: "price_creator_flat" }, createdAt: Date.now() }));
+    renderPlans();
+
+    expect(await screen.findByTestId("legacy-channel-limit")).toHaveTextContent("Includes 30 channels · 3 in use.");
+    expect(api.getCurrentPlan).toHaveBeenCalled();
+  });
+
+  // Loading the plan used to re-announce "subscriptionUpdated", which this page
+  // also listens to: it re-read the plan every half second for as long as it was open.
+  it("reads the current plan once, not in a loop", async () => {
+    creatorSubscriber();
+    renderPlans();
+
+    await screen.findByTestId("plan-badge-creator");
+    await new Promise((resolve) => setTimeout(resolve, 1300)); // two debounce periods
+    expect(api.getCurrentPlan).toHaveBeenCalledTimes(1);
+    expect(api.getBillingStatus.mock.calls.length).toBeLessThanOrEqual(2);
+  });
+
+  it("re-reads the plan once when another part of the app announces a change", async () => {
+    creatorSubscriber();
+    renderPlans();
+
+    await screen.findByTestId("plan-badge-creator");
+    window.dispatchEvent(new CustomEvent("subscriptionUpdated"));
+    await waitFor(() => expect(api.getCurrentPlan).toHaveBeenCalledTimes(2));
+    await new Promise((resolve) => setTimeout(resolve, 1300));
+    expect(api.getCurrentPlan).toHaveBeenCalledTimes(2);
+  });
+
+  // A plan with no Stripe price configured can't be bought. Every button used
+  // to read "Processing…" in that state (null === null); now it says why.
+  it("disables a plan that has no Stripe price and says so, without a stuck Processing label", async () => {
+    const noPrice = (p: Record<string, unknown>) => ({ ...p, stripe_price_id: null, stripe_price_id_yearly: null });
+    api.getPlans.mockResolvedValue({ success: true, data: [starterPC, creatorPC, agencyPC].map(noPrice) });
+    api.getCurrentPlan.mockResolvedValue({ success: false, error: "No active plan found" });
+    api.getBillingStatus.mockResolvedValue({ success: true, data: { has_subscription: false, has_billing_account: false } });
+    renderPlans();
+
+    await screen.findByTestId("plan-price-creator");
+    expect(screen.queryByText("Processing…")).toBeNull();
+    for (const button of screen.getAllByRole("button", { name: "Subscribe" })) expect(button).toBeDisabled();
+    expect(screen.getAllByText(/can't be selected right now/)).toHaveLength(3);
   });
 });

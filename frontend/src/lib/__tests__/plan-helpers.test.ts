@@ -162,7 +162,7 @@ describe("PLAN_INCLUDES", () => {
 });
 
 describe("planIncludesFor", () => {
-  const analytics = "Channel & post analytics";
+  const analytics = "Advanced Analytics";
   const monetization = "Tracked links & revenue attribution";
 
   it("promises neither analytics nor monetization below Creator", () => {

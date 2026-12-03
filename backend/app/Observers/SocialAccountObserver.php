@@ -4,6 +4,7 @@ namespace App\Observers;
 
 use App\Jobs\SyncChannelQuantityJob;
 use App\Models\SocialAccount;
+use App\Support\ChannelAllowance;
 
 /**
  * Every connect path ends in a social_accounts row and every disconnect
@@ -14,6 +15,18 @@ use App\Models\SocialAccount;
  */
 class SocialAccountObserver
 {
+    /**
+     * Backstop for the channel limit: every connect path asks
+     * ChannelAllowance before it stores anything, so this only refuses a path
+     * that forgot to. Throws ChannelLimitException.
+     */
+    public function creating(SocialAccount $account): void
+    {
+        if ($account->user) {
+            ChannelAllowance::ensure($account->user, $account->platform, [$account->platform_account_id]);
+        }
+    }
+
     public function created(SocialAccount $account): void
     {
         $this->queueSync($account);

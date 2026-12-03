@@ -14,9 +14,7 @@ export const PRICING_SEO = {
 };
 
 export const PRICING_HERO = {
-  eyebrow: "Pricing",
   title: "Simple per-channel pricing",
-  sub: "Every plan is priced per connected channel, monthly or yearly. Start with one, add more as you grow — the price per channel drops as you do.",
   trial: "7-day free trial · nothing charged today",
   channelsLabel: "How many channels will you connect?",
   monthly: "Monthly",
@@ -24,12 +22,7 @@ export const PRICING_HERO = {
   popular: "POPULAR",
   cta: "Start free trial",
   forChannels: (n: number) => `for ${n} ${n === 1 ? "channel" : "channels"}`,
-};
-
-export const CHANNEL_NOTE = {
-  title: "What counts as a channel?",
-  body:
-    "A channel is one connected social account: a YouTube channel, a TikTok account, an Instagram account, an X profile, a LinkedIn page, a Facebook Page, a Threads account, a Bluesky account, a Pinterest account or a Telegram channel. Connect three Facebook Pages and that is three channels. Your bill follows the channels you have connected — connect one and it is added, prorated; disconnect one and it comes off.",
+  billedYearly: (perMonth: string) => `${perMonth}/mo billed yearly · 2 months free`,
 };
 
 export const AT_A_GLANCE = {
@@ -48,7 +41,10 @@ export const COMPARE = {
 /** A comparison cell: included, not included, or a specific value. */
 export type FeatureCell = boolean | string;
 export interface FeatureRow {
+  /** The feature's name: the row's title. */
   label: string;
+  /** One line under the title saying what the feature does. */
+  desc: string;
   cells: Record<PricingPlanName, FeatureCell>;
 }
 export interface FeatureSection {
@@ -57,55 +53,73 @@ export interface FeatureSection {
 }
 
 const all = (value: FeatureCell = true): Record<PricingPlanName, FeatureCell> => ({ starter: value, creator: value, agency: value });
+const fromCreator: Record<PricingPlanName, FeatureCell> = { starter: false, creator: true, agency: true };
+const agencyOnly: Record<PricingPlanName, FeatureCell> = { starter: false, creator: false, agency: true };
 
 export const FEATURE_SECTIONS: FeatureSection[] = [
   {
     title: "Publishing",
     rows: [
-      { label: "Channels", cells: all("Pay per channel") },
-      { label: "Posts per month", cells: { starter: "400", creator: "Unlimited", agency: "Unlimited" } },
-      { label: "Platforms: YouTube, TikTok, Instagram, X, LinkedIn, Facebook, Threads, Bluesky, Pinterest, Telegram", cells: all() },
-      { label: "Multiple accounts per platform · scheduling & calendar · drafts", cells: all() },
-      { label: "Comment chains & X threads · custom thumbnails", cells: all() },
-      { label: "Boosts: auto-repost & auto-promo", cells: all() },
+      { label: "Channels", desc: "Each social account you connect is one channel. The price per channel falls as you add more.", cells: all("Pay per channel") },
+      { label: "Posts per month", desc: "A post counts once, however many channels it goes to. Drafts never count.", cells: { starter: "400", creator: "Unlimited", agency: "Unlimited" } },
+      { label: "Every platform", desc: "Publish to YouTube, TikTok, Instagram, X, LinkedIn, Facebook, Threads, Bluesky, Pinterest and Telegram.", cells: all() },
+      { label: "Multiple accounts per platform", desc: "Connect several accounts on the same platform and post to any of them.", cells: all() },
+      { label: "Scheduling & calendar", desc: "Pick a time for each post and see everything that is going out on a calendar.", cells: all() },
+      { label: "Drafts", desc: "Save a post and come back to finish it later.", cells: all() },
+      { label: "Comment chains & X threads", desc: "Add follow-up comments under a post, or publish a thread on X.", cells: all() },
+      { label: "Custom thumbnails", desc: "Upload your own thumbnail for a video post.", cells: all() },
+      { label: "Auto Repost", desc: "When a post reaches the likes you set, it is reposted for a second wave of reach.", cells: all() },
+      { label: "Auto Promo", desc: "When a post reaches the likes you set, your promo is posted as a reply so everyone in the thread sees it.", cells: all() },
     ],
   },
   {
     title: "Research",
-    rows: [{ label: "Outlier search (YouTube, TikTok, Instagram) · AI breakdowns · saved library", cells: all() }],
+    rows: [
+      { label: "Outlier search", desc: "Find videos on YouTube, TikTok and Instagram that far outperformed their channel's average.", cells: all() },
+      { label: "AI breakdowns", desc: "The hook, the structure and why a video took off, written out for you.", cells: all() },
+      { label: "Saved library", desc: "Keep the outliers worth copying in one place.", cells: all() },
+    ],
   },
   {
     title: "Analytics",
-    rows: [{ label: "Channel & post analytics", cells: { starter: false, creator: true, agency: true } }],
+    rows: [
+      { label: "Advanced Analytics", desc: "Followers, engagement and per-post performance for every connected channel.", cells: fromCreator },
+      { label: "Beehiiv reach tracking", desc: "Connect Beehiiv and your newsletter views are pulled in as reach.", cells: all() },
+    ],
   },
   {
     title: "Monetization",
-    rows: [{ label: "Offers, tracked links, click/conversion/revenue attribution · Beehiiv reach", cells: { starter: false, creator: false, agency: true } }],
+    rows: [
+      { label: "Offers", desc: "Set up each product or campaign you promote, with its own conversion goal.", cells: agencyOnly },
+      { label: "Tracked links", desc: "A short link for every place you promote an offer, recording each click.", cells: agencyOnly },
+      { label: "Revenue attribution", desc: "See which posts and channels drive clicks, email sign-ups, call bookings and sales.", cells: agencyOnly },
+    ],
   },
   {
     title: "AI agents",
-    rows: [{ label: "MCP server & API keys (Claude, ChatGPT, Cursor…)", cells: all() }],
+    rows: [
+      { label: "MCP server", desc: "Let Claude, ChatGPT, Cursor and other AI agents post and research on your behalf.", cells: all() },
+      { label: "API keys", desc: "Create keys for the REST API and for agents that connect without a browser sign-in.", cells: all() },
+    ],
   },
   {
     title: "Brands",
-    rows: [{ label: "Account groups, one-click posting to a brand", cells: all() }],
+    rows: [{ label: "Account groups", desc: "Group accounts into a brand and post to all of them in one click.", cells: all() }],
   },
   {
     title: "Support",
-    rows: [{ label: "Human support", cells: all() }],
+    rows: [{ label: "Human support", desc: "A real person answers when you need help.", cells: all() }],
   },
   {
     title: "Billing",
-    rows: [{ label: "Monthly or yearly (2 months free) · prorated changes · cancel anytime · 7-day trial", cells: all() }],
+    rows: [
+      { label: "Monthly or yearly", desc: "Yearly costs ten months, so two months are free. Switch at any time.", cells: all() },
+      { label: "Prorated changes", desc: "Add or remove a channel, or change plan, and pay only for the rest of the period.", cells: all() },
+      { label: "7-day free trial", desc: "Add a card at signup; nothing is charged until the trial ends.", cells: all() },
+      { label: "Cancel anytime", desc: "One click from Settings → Billing.", cells: all() },
+    ],
   },
 ];
-
-/** The short bullets under each plan card: what sets the tier apart, then what every tier has. */
-export const CARD_FEATURES: Record<PricingPlanName, string[]> = {
-  starter: ["400 posts/mo", "Every platform, multiple accounts", "Outlier research with AI breakdowns", "MCP server & API for AI agents"],
-  creator: ["Unlimited posts", "Channel & post analytics", "Everything in Starter", "Human support"],
-  agency: ["Unlimited posts", "Channel & post analytics", "Offers, tracked links & revenue attribution", "Everything in Creator"],
-};
 
 export interface FaqItem {
   q: string;

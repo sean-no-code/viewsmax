@@ -1,12 +1,14 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Check, ArrowRight, CheckCircle2, AlertTriangle, ExternalLink, BadgePercent } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Check, CheckCircle2, AlertTriangle, ExternalLink, BadgePercent } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
-import { useNavigate } from "react-router-dom";
-import { viewsMaxApi, type PlanTier, type PlanBilling, type CancellationFeedback, type RetentionOffer } from "@/lib/api-service";
-import IntervalToggle from "@/components/billing/IntervalToggle";
+import { Link, useNavigate } from "react-router-dom";
+import { viewsMaxApi, type PlanTier, type PlanBilling, type PlanChannels, type CancellationFeedback, type RetentionOffer } from "@/lib/api-service";
+import { PricingPlans, type PricingLabels, type PricingPlanCard } from "@/components/pricing/PricingPlans";
+import type { Variant } from "@/pages/landing/LandingChrome";
+import { cardFeatures } from "@/lib/plan-cards";
 import {
 	channelPrice,
 	intervalOfPrice,
@@ -15,8 +17,9 @@ import {
 	legacyAmountFor,
 	money,
 	priceIdFor,
-	rateLine,
 	MIN_CHANNELS,
+	PRICING_PLANS,
+	YEARLY_MONTHS_FREE,
 	type Interval,
 } from "@/lib/pricing-tiers";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -41,7 +44,6 @@ import {
 	findCurrentPlan,
 	decidePlanCta,
 	sortPlansByPrice,
-	iconForPlan,
 	planIncludes,
 	planLimitLines,
 	type PlanCta,
@@ -105,6 +107,7 @@ type ActiveSubscription = {
 	createdAt?: number;
 	plan?: PlanTier | null;
 	billing?: PlanBilling | null;
+	channels?: PlanChannels | null;
 };
 
 // Helper to get initial subscription from localStorage
@@ -120,6 +123,13 @@ const getInitialSubscription = (): ActiveSubscription | null => {
 	} catch (_e) { /* ignore */ }
 	return null;
 };
+
+/** What identifies a cached subscription: a change in any of these is news to the rest of the app. */
+const subscriptionSignature = (sub: ActiveSubscription | null): string =>
+	sub ? [sub.subscriptionId, sub.details?.status, sub.details?.plan_id, sub.cancelled_at, sub.expires_at, sub.billing?.quantity, sub.billing?.interval].join("|") : "";
+
+/** The button each plan's card carries when subscribing, as on the public pricing page. */
+const SUBSCRIBE_BUTTONS: Record<string, Variant> = { starter: "outline", creator: "primary", agency: "dark" };
 
 const ctaLabels = (t: TFunction): Record<PlanCta, string> => ({
 	subscribe: t("billing.plans.ctaStartTrial", "Start Free Trial"),
@@ -149,6 +159,11 @@ const Plans = () => {
 	// accounts connected so far for someone not subscribed yet; never below 1).
 	const [billingInterval, setBillingInterval] = useState<Interval>("month");
 	const [channels, setChannels] = useState<number>(MIN_CHANNELS);
+	// The −/+ stepper: what the cards would cost at another channel count. Null
+	// follows `channels`. Only the cards use it: checkout and the confirmation
+	// dialogs quote what is billed, which is the channels actually connected.
+	const [previewChannels, setPreviewChannels] = useState<number | null>(null);
+	const shownChannels = previewChannels ?? channels;
 	const [plansLoading, setPlansLoading] = useState(true);
 	const [changingPriceId, setChangingPriceId] = useState<string | null>(null);
 	const [isCancelling, setIsCancelling] = useState(false);
@@ -177,18 +192,24 @@ const Plans = () => {
 	// The live subscription's Stripe price id identifies which tier the user is on.
 	const currentPriceId = isActive ? (active?.details?.plan_id ?? null) : null;
 	const billing = isActive ? active?.billing ?? null : null;
+	// What a plan change would bill, as the backend counts it (connected + held), and a legacy plan's cap.
+	const planChannels = isActive ? active?.channels ?? null : null;
+	const heldChannels = planChannels?.held ?? [];
+	// Nothing connected yet: the plan still bills its one minimum channel, which the first connect fills.
+	const noneConnected = planChannels?.connected === 0 && heldChannels.length === 0;
 
-	// Quote in the user's own interval, and price for the channels they are billed for.
+	// Quote in the user's own interval, and price for the channels a change would bill.
 	useEffect(() => {
 		if (!isActive) return;
 		if (billing?.interval) setBillingInterval(billing.interval);
-		// A flat (legacy) subscription has no meaningful quantity: its channels are the accounts connected.
-		if (billing?.per_channel && billing.quantity) setChannels(Math.max(MIN_CHANNELS, billing.quantity));
-	}, [isActive, billing?.interval, billing?.quantity]);
+		if (planChannels?.billable) setChannels(Math.max(MIN_CHANNELS, planChannels.billable));
+		// Older responses: a per-channel subscription's billed quantity (a flat one has none worth quoting).
+		else if (billing?.per_channel && billing.quantity) setChannels(Math.max(MIN_CHANNELS, billing.quantity));
+	}, [isActive, billing?.interval, billing?.quantity, billing?.per_channel, planChannels?.billable]);
 
-	// Not subscribed (or no quantity known): the channels connected so far are what a plan would bill.
+	// Not subscribed (or nothing known yet): the channels connected so far are what a plan would bill.
 	useEffect(() => {
-		if (!user || (billing?.per_channel && billing.quantity)) return;
+		if (!user || planChannels?.billable || (billing?.per_channel && billing.quantity)) return;
 		let cancelled = false;
 		(async () => {
 			try {
@@ -197,7 +218,7 @@ const Plans = () => {
 			} catch (_e) { /* keep the minimum */ }
 		})();
 		return () => { cancelled = true; };
-	}, [user, billing?.per_channel, billing?.quantity]);
+	}, [user, billing?.per_channel, billing?.quantity, planChannels?.billable]);
 
 	const formatExpiry = (dateString?: string | null) => {
 		if (!dateString) return null;
@@ -236,6 +257,19 @@ const Plans = () => {
 		let isLoading = false;
 		let debounceTimer: NodeJS.Timeout;
 
+		// Tell the rest of the app (the role badge, the past-due check) when what
+		// was just read differs from what was cached, and only then. This page
+		// listens to the same event, so it ignores its own announcement:
+		// answering every load with the event re-fetched the plan twice a second
+		// for as long as the page was open.
+		let announcing = false;
+		const announceIfChanged = (next: ActiveSubscription | null, before: ActiveSubscription | null) => {
+			if (subscriptionSignature(next) === subscriptionSignature(before)) return;
+			announcing = true;
+			window.dispatchEvent(new CustomEvent("subscriptionUpdated"));
+			announcing = false;
+		};
+
 		const loadSubscription = async (forceRefresh = false) => {
 			if (isLoading) return;
 
@@ -245,7 +279,9 @@ const Plans = () => {
 					if (cached) {
 						const parsed = JSON.parse(cached);
 						const age = Date.now() - (parsed.createdAt || 0);
-						if (age < 30000) { setActive(parsed); return; }
+						// Only this page's own entry carries billing + channels; the copy
+						// login and the role badge cache has neither, so read it fresh.
+						if (age < 30000 && "billing" in parsed) { setActive(parsed); return; }
 					} else {
 						const lastCheck = localStorage.getItem("subscription_last_check");
 						if (lastCheck && Date.now() - parseInt(lastCheck) < 30000) { setActive(null); return; }
@@ -273,18 +309,21 @@ const Plans = () => {
 							// The plan row the subscription is on (even one no longer sold) and what it bills.
 							plan: (result.data?.plan as PlanTier | null | undefined) ?? null,
 							billing: result.data?.billing ?? null,
+							channels: result.data?.channels ?? null,
 						};
+						const before = getInitialSubscription();
 						setActive(subscriptionData);
 						localStorage.setItem("active_subscription", JSON.stringify(subscriptionData));
 						localStorage.setItem("subscription_last_check", Date.now().toString());
-						window.dispatchEvent(new CustomEvent("subscriptionUpdated"));
+						announceIfChanged(subscriptionData, before);
 						return;
 					}
 				}
+				const before = getInitialSubscription();
 				setActive(null);
 				localStorage.removeItem("active_subscription");
 				localStorage.setItem("subscription_last_check", Date.now().toString());
-				window.dispatchEvent(new CustomEvent("subscriptionUpdated"));
+				announceIfChanged(null, before);
 			} catch (_e) {
 				console.error('[Plans] Failed to load subscription:', _e);
 			} finally {
@@ -295,6 +334,7 @@ const Plans = () => {
 		loadSubscription();
 
 		const handleSubscriptionUpdate = () => {
+			if (announcing) return;
 			clearTimeout(debounceTimer);
 			debounceTimer = setTimeout(() => loadSubscription(true), 500);
 		};
@@ -341,6 +381,10 @@ const Plans = () => {
 		}
 	};
 
+	// The delayed re-read after a plan change; dropped if the page is left first.
+	const refreshTimer = useRef<ReturnType<typeof setTimeout>>();
+	useEffect(() => () => clearTimeout(refreshTimer.current), []);
+
 	// Upgrade / downgrade an existing subscription. Stripe prorates. A blocked
 	// downgrade (over the offer cap) returns 422 — surface that message so the
 	// user knows to delete offers first.
@@ -352,7 +396,8 @@ const Plans = () => {
 			if (result.success) {
 				toast.success(t("billing.plans.changeRequested", "Plan change requested — it'll update once Stripe confirms."));
 				// Give the webhook a moment, then refresh the current plan.
-				setTimeout(() => window.dispatchEvent(new CustomEvent("subscriptionUpdated")), 1500);
+				clearTimeout(refreshTimer.current);
+				refreshTimer.current = setTimeout(() => window.dispatchEvent(new CustomEvent("subscriptionUpdated")), 1500);
 			} else {
 				// e.g. "The Starter plan allows 1 offer(s), but you have 3. Please delete…"
 				toast.error(result.error || t("billing.plans.changeFailed", "Failed to change plan"));
@@ -641,6 +686,79 @@ const Plans = () => {
 		)
 	);
 
+	// Under the −/+: what the cards are priced for, how billing counts channels, and any held until renewal.
+	const heldUntil = heldChannels.length ? formatExpiry(heldChannels[0].released_at) : null;
+	const channelNote = !plans.some(isPerChannelPlan) ? undefined : (
+		<>
+			{shownChannels === channels && noneConnected
+				? t("billing.cards.pricedForMinimum", "Priced for 1 channel, the minimum on every plan. Your first channel is included; each one after it is added, prorated.")
+				: shownChannels === channels && heldChannels.length > 0
+				? t("billing.cards.pricedForWithHeld", { count: channels, defaultValue_one: "Priced for the {{count}} channel on your plan. Each channel you connect is added, prorated.", defaultValue_other: "Priced for the {{count}} channels on your plan. Each channel you connect is added, prorated." })
+				: shownChannels === channels
+				? t("billing.plans.pricedFor", { count: channels, defaultValue_one: "Priced for your {{count}} connected channel. Each channel you connect is added to your plan, prorated.", defaultValue_other: "Priced for your {{count}} connected channels. Each channel you connect is added to your plan, prorated." })
+				: (
+					<>
+						{t("billing.cards.previewNote", { count: shownChannels, connected: channels, defaultValue_one: "Showing the price for {{count}} channel. You have {{connected}} connected, and your plan bills the channels you connect.", defaultValue_other: "Showing the price for {{count}} channels. You have {{connected}} connected, and your plan bills the channels you connect." })}{" "}
+						<Link to="/dashboard/connections" className="font-semibold underline underline-offset-2">{t("billing.cards.manageChannels", "Add or remove channels")}</Link>
+					</>
+				)}
+			{heldChannels.length > 0 && (
+				<span className="block mt-1" data-testid="held-channels">
+					{t("billing.cards.heldNote", { count: heldChannels.length, names: heldChannels.map((h) => h.name ?? h.platform).join(", "), date: heldUntil ?? "", defaultValue_one: "Also billed until {{date}}: {{names}}, posted to this billing period and then disconnected.", defaultValue_other: "Also billed until {{date}}: {{count}} channels posted to this billing period and then disconnected ({{names}})." })}
+				</span>
+			)}
+		</>
+	);
+
+	// The words of the shared pricing section, in the UI language.
+	const pricingLabels: PricingLabels = {
+		channels: t("billing.cards.channelsLabel", "How many channels will you connect?"),
+		monthly: t("billing.interval.monthly", "Monthly"),
+		yearly: t("billing.interval.yearly", "Yearly · {{months}} months free", { months: YEARLY_MONTHS_FREE }),
+		priceSuffix: (interval, count) => t("billing.plans.priceForChannels", { count, price: suffixLabel(t, interval), defaultValue_one: "{{price}} for {{count}} channel", defaultValue_other: "{{price}} for {{count}} channels" }),
+		flatSuffix: suffixLabel(t, "month"),
+		billedYearly: (perMonth) => t("billing.cards.billedYearly", "{{price}}/mo billed yearly · {{months}} months free", { price: perMonth, months: YEARLY_MONTHS_FREE }),
+	};
+
+	// One card per plan on sale, the same cards as the public pricing page: only
+	// the button (subscribe, switch, upgrade, downgrade) and the current plan's
+	// renew / cancel block are this page's own.
+	const holdsACard = plans.some((p) => ctaFor(p) === "current");
+	const cards: PricingPlanCard[] = plans.map((plan) => {
+		const cta = ctaFor(plan);
+		const isCurrent = cta === "current";
+		const priceId = cardPriceId(plan);
+		const busy = !!priceId && changingPriceId === priceId;
+		const marketing = PRICING_PLANS.find((p) => p.name === plan.name?.toLowerCase());
+		// The user's own plan stands out; with none in the grid, the popular one does.
+		const highlighted = holdsACard ? isCurrent : !!marketing?.popular;
+		const label = busy
+			? t("billing.plans.processing", "Processing…")
+			: cta === "subscribe" && trialUsed ? t("billing.plans.ctaSubscribe", "Subscribe") : cta === "switch" ? switchLabel(plan) : ctaLabel[cta];
+		return {
+			name: plan.name,
+			display: plan.display_name,
+			blurb: marketing?.blurb ?? plan.description,
+			source: plan,
+			flatPrice: isPerChannelPlan(plan) ? undefined : Number(plan.price),
+			features: cardFeatures(plan.name, t) ?? [...planLimitLines(t, plan), ...planIncludes(t, plan.name)].map((line) => ({ label: line, added: false })),
+			badge: isCurrent ? t("billing.plans.currentBadge", "Current Plan") : highlighted ? t("billing.cards.popular", "POPULAR") : null,
+			highlighted,
+			action: isCurrent ? null : {
+				label,
+				variant: cta === "subscribe" ? SUBSCRIBE_BUTTONS[plan.name?.toLowerCase()] ?? "primary" : cta === "downgrade" ? "outline" : "primary",
+				onClick: () => handlePlanCta(plan, cta),
+				disabled: busy || !priceId,
+			},
+			note: isCurrent
+				? undefined
+				: !priceId
+					? t("billing.cards.unavailable", "This plan can't be selected right now. Please contact support.")
+					: cta === "subscribe" && !trialUsed ? t("billing.cards.trialNote", "7-day free trial · nothing charged today") : undefined,
+			footer: isCurrent && isActive && !isLegacy ? currentPlanControls(plan) : undefined,
+		};
+	});
+
 	return (
 		<div className="min-h-screen bg-background">
 			<div className="container mx-auto px-4 py-12">
@@ -717,9 +835,9 @@ const Plans = () => {
 					<>
 						{/* A grandfathered subscriber: the plan they hold at the price they pay, then the per-channel plans. */}
 						{isLegacy && current && (
-							<Card className="relative max-w-3xl mx-auto mb-10 border-primary/50 ring-2 ring-primary/30">
+							<Card className="relative max-w-3xl mx-auto mb-10 rounded-[22px] border-[var(--vm-red)] bg-white shadow-[0_0_0_1px_var(--vm-red)]">
 								<div className="absolute -top-3 left-1/2 -translate-x-1/2 z-10">
-									<Badge className="bg-green-500 text-white px-4 py-1 rounded-full text-sm font-semibold">
+									<Badge className="bg-[var(--vm-red)] hover:bg-[var(--vm-red)] text-white px-4 py-1 rounded-full text-sm font-semibold">
 										<CheckCircle2 className="w-3 h-3 mr-1" />
 										{t("billing.plans.yourCurrentPlan", "Your current plan")}
 									</Badge>
@@ -731,6 +849,11 @@ const Plans = () => {
 									<CardDescription>
 										{t("billing.plans.legacyPlanBody", "You keep this price for as long as you stay on it. The plans below bill per connected channel instead; switch whenever you like.")}
 									</CardDescription>
+									{planChannels?.limit != null && (
+										<p className="text-sm font-medium text-foreground mt-2" data-testid="legacy-channel-limit">
+											{t("billing.plans.legacyChannelLimit", { limit: planChannels.limit, used: planChannels.connected + heldChannels.length, defaultValue: "Includes {{limit}} channels · {{used}} in use. Switch to per-channel pricing to add more." })}
+										</p>
+									)}
 								</CardHeader>
 								<CardContent className="max-w-sm mx-auto">
 									{currentPlanControls(current)}
@@ -738,100 +861,15 @@ const Plans = () => {
 							</Card>
 						)}
 
-						{plans.some(isPerChannelPlan) && (
-							<div className="flex flex-col items-center gap-2 mb-8">
-								<IntervalToggle value={billingInterval} onChange={setBillingInterval} />
-								<p className="text-sm text-muted-foreground">
-									{t("billing.plans.pricedFor", { count: channels, defaultValue_one: "Priced for your {{count}} connected channel. Each channel you connect is added to your plan, prorated.", defaultValue_other: "Priced for your {{count}} connected channels. Each channel you connect is added to your plan, prorated." })}
-								</p>
-							</div>
-						)}
-
-						<div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 max-w-6xl mx-auto items-stretch">
-							{plans.map((plan) => {
-								const cta = ctaFor(plan);
-								const isCurrent = cta === "current";
-								const busy = changingPriceId === cardPriceId(plan);
-								const PlanIcon = iconForPlan(plan.name);
-								const perChannel = isPerChannelPlan(plan);
-								const breakdown = perChannel ? rateLine(plan, billingInterval) : null;
-								return (
-									<Card
-										key={plan.id}
-										className={`relative flex flex-col transition-all duration-300 hover:shadow-card ${
-											isCurrent ? 'border-primary/50 ring-2 ring-primary/30' : 'border-border/50 hover:border-primary/20'
-										}`}
-									>
-										{isCurrent && (
-											<div className="absolute -top-3 left-1/2 -translate-x-1/2 z-10">
-												<Badge className="bg-green-500 text-white px-4 py-1 rounded-full text-sm font-semibold">
-													<CheckCircle2 className="w-3 h-3 mr-1" />
-													{t("billing.plans.currentBadge", "Current Plan")}
-												</Badge>
-											</div>
-										)}
-
-										<CardHeader className="text-center pb-4">
-											<div className="w-14 h-14 mx-auto rounded-full flex items-center justify-center mb-4 bg-secondary">
-												<PlanIcon className="w-7 h-7 text-primary" />
-											</div>
-											<CardTitle className="text-2xl font-bold text-foreground">
-												{plan.display_name}
-											</CardTitle>
-											<CardDescription className="text-muted-foreground mb-2 min-h-[40px]">
-												{plan.description}
-											</CardDescription>
-											<div className="flex items-baseline justify-center gap-1">
-												<span className="text-4xl font-bold text-foreground">
-													{money(cardTotal(plan))}
-												</span>
-												<span className="text-muted-foreground">{suffixLabel(t, perChannel ? billingInterval : plan.billing_cycle === "yearly" ? "year" : "month")}</span>
-											</div>
-											{perChannel && (
-												<p className="text-sm text-muted-foreground" data-testid={`plan-price-${plan.name}`}>
-													{t("billing.plans.priceForChannels", { count: channels, price: cardPriceLabel(plan), defaultValue_one: "{{price}} for {{count}} channel", defaultValue_other: "{{price}} for {{count}} channels" })}
-												</p>
-											)}
-											{breakdown && <p className="text-xs text-muted-foreground mt-1">{breakdown}</p>}
-										</CardHeader>
-
-										<CardContent className="flex flex-col flex-1 space-y-6">
-											<ul className="space-y-3">
-												{planLimitLines(t, plan).map((line, i) => (
-													<li key={`limit-${i}`} className="flex items-center gap-3">
-														<Check className="w-5 h-5 text-green-500 flex-shrink-0" />
-														<span className="text-muted-foreground">{line}</span>
-													</li>
-												))}
-												{planIncludes(t, plan.name).map((f) => (
-													<li key={f} className="flex items-start gap-3">
-														<Check className="w-5 h-5 text-green-500 flex-shrink-0" />
-														<span className="text-muted-foreground">{f}</span>
-													</li>
-												))}
-											</ul>
-
-											<div className="mt-auto space-y-3">
-												{!isCurrent && (
-													<Button
-														variant={cta === "downgrade" ? "outline" : "cta"}
-														size="lg"
-														className="w-full group font-semibold"
-														disabled={busy || !cardPriceId(plan)}
-														onClick={() => handlePlanCta(plan, cta)}
-													>
-														{busy ? t("billing.plans.processing", "Processing…") : cta === "subscribe" && trialUsed ? t("billing.plans.ctaSubscribe", "Subscribe") : cta === "switch" ? switchLabel(plan) : ctaLabel[cta]}
-														{!busy && <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />}
-													</Button>
-												)}
-
-												{isCurrent && isActive && !isLegacy && currentPlanControls(plan)}
-											</div>
-										</CardContent>
-									</Card>
-								);
-							})}
-						</div>
+						<PricingPlans
+							plans={cards}
+							channels={shownChannels}
+							onChannelsChange={plans.some(isPerChannelPlan) ? (n) => setPreviewChannels(n === channels ? null : n) : undefined}
+							interval={billingInterval}
+							onIntervalChange={setBillingInterval}
+							labels={pricingLabels}
+							note={channelNote}
+						/>
 					</>
 				)}
 
@@ -863,11 +901,26 @@ const Plans = () => {
 								</p>
 							) : pendingChange?.cta === "switch" ? (
 								<p>
-									{t("billing.plans.switchBodyChannels", { count: channels, defaultValue_one: "You'll pay {{price}} for your {{count}} connected channel from now on, prorated from today. Each channel you connect is added to your plan; each one you disconnect is taken off.", defaultValue_other: "You'll pay {{price}} for your {{count}} connected channels from now on, prorated from today. Each channel you connect is added to your plan; each one you disconnect is taken off.", price: pendingChange ? cardPriceLabel(pendingChange.plan) : "" })}
+									{noneConnected
+										? t("billing.cards.switchBodyMinimum", { price: pendingChange ? cardPriceLabel(pendingChange.plan) : "", defaultValue: "You'll pay {{price}} from now on, prorated from today: every plan includes 1 channel. Your first channel is included; each one you connect after it is added to your plan." })
+										: heldChannels.length > 0
+										? t("billing.cards.switchBodyWithHeld", { count: channels, price: pendingChange ? cardPriceLabel(pendingChange.plan) : "", defaultValue_one: "You'll pay {{price}} for the {{count}} channel on your plan from now on, prorated from today. Each channel you connect is added to your plan.", defaultValue_other: "You'll pay {{price}} for the {{count}} channels on your plan from now on, prorated from today. Each channel you connect is added to your plan." })
+										: t("billing.plans.switchBodyChannels", { count: channels, defaultValue_one: "You'll pay {{price}} for your {{count}} connected channel from now on, prorated from today. Each channel you connect is added to your plan; each one you disconnect is taken off.", defaultValue_other: "You'll pay {{price}} for your {{count}} connected channels from now on, prorated from today. Each channel you connect is added to your plan; each one you disconnect is taken off.", price: pendingChange ? cardPriceLabel(pendingChange.plan) : "" })}
 								</p>
 							) : (
 								<p>
 									{t("billing.plans.upgradeBodyChannels", { count: channels, defaultValue_one: "You'll move to {{plan}} right away: {{price}} for your {{count}} channel. The prorated difference for the rest of this billing period is added to your next invoice.", defaultValue_other: "You'll move to {{plan}} right away: {{price}} for your {{count}} channels. The prorated difference for the rest of this billing period is added to your next invoice.", plan: pendingChange?.plan.display_name, price: pendingChange ? cardPriceLabel(pendingChange.plan) : "" })}
+								</p>
+							)}
+							{heldChannels.length > 0 && (
+								<p>
+									{t("billing.cards.heldInDialog", { count: heldChannels.length, date: heldUntil ?? "", defaultValue_one: "That includes {{count}} channel you posted to this billing period and then disconnected; it comes off at renewal on {{date}}.", defaultValue_other: "That includes {{count}} channels you posted to this billing period and then disconnected; they come off at renewal on {{date}}." })}
+								</p>
+							)}
+							{pendingChange && shownChannels !== channels && isPerChannelPlan(pendingChange.plan) && (
+								<p data-testid="comparing-note">
+									{t("billing.cards.comparingInDialog", { count: shownChannels, price: `${money(channelPrice(pendingChange.plan, billingInterval, shownChannels) ?? 0)}${suffixLabel(t, billingInterval)}`, defaultValue_one: "You were comparing prices for {{count}} channel: that's {{price}} once {{count}} is connected. Your plan bills the channels you connect, and each one you connect adds its rate.", defaultValue_other: "You were comparing prices for {{count}} channels: that's {{price}} once {{count}} are connected. Your plan bills the channels you connect, and each one you connect adds its rate." })}{" "}
+									<Link to="/dashboard/connections" className="font-semibold underline underline-offset-2">{t("billing.cards.connectChannels", "Connect channels")}</Link>
 								</p>
 							)}
 							{active?.cancelled_at && (

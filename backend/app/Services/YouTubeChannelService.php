@@ -1184,6 +1184,8 @@ class YouTubeChannelService
         }
 
         // Refused (HandleClaimedException) when the channel belongs to another ViewsMax user.
+        // Refused (ChannelLimitException) past a legacy plan's channel limit; a channel already connected is never refused.
+        \App\Support\ChannelAllowance::ensure($user, 'youtube', [$channelData['id']]);
         \App\Services\Social\HandleClaims::claim($user, 'youtube', $channelData['id'], $channelAttributes['custom_url'] ?? $channelAttributes['channel_name'] ?? null);
 
         // Check for an existing public channel (orphan) and claim it
