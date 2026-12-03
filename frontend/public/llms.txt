@@ -44,6 +44,11 @@
 - [About](https://viewsmax.com/about.md): how posts, offers, tracked links, and attribution fit together
 - [Pricing](https://viewsmax.com/pricing.md): per connected channel, graduated — Starter from $4, Creator from $7, Agency from $10 per channel per month; yearly = 10 months; 7-day free trial
 
+## Comparisons
+
+- [All comparisons](https://viewsmax.com/compare.md): ViewsMax vs other schedulers, fact by fact; JSON index at https://viewsmax.com/compare.json; any page + .md or .json
+<!-- comparison pages: written by scripts/prerender-agents.ts -->
+
 ## Free Tools
 
 - [YouTube monetization calculator](https://viewsmax.com/youtube-monetization-calculator)

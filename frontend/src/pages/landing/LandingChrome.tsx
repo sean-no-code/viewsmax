@@ -3,12 +3,13 @@
 // Styled with the design-system tokens in index.css (--vm-*, --ink-*, --paper-*).
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { ArrowRight, BookOpen, Braces, Calculator, ChevronDown, Image as ImageIcon, LifeBuoy, Plug, Terminal, type LucideIcon } from "lucide-react";
+import { ArrowRight, BookOpen, Braces, Calculator, ChevronDown, Image as ImageIcon, LifeBuoy, Plug, Scale, Terminal, type LucideIcon } from "lucide-react";
 import logoLight from "@/assets/logo-lockup-light.svg";
 import logoDark from "@/assets/logo-lockup-dark.svg";
 import { API_BASE_URL } from "@/lib/api-service";
 import { AGENT_GROUPS, AGENT_LIST } from "@/lib/agent-pages";
 import { CHANNEL_LIST, CHANNELS_PATH } from "@/lib/channel-pages";
+import { COMPARE_PATH } from "@/lib/compare-pages";
 import LocaleFlag from "@/components/LocaleFlag";
 import { AgentIcon, LogoTile } from "@/components/agents/agent-icons";
 import { BrandIcon } from "@/components/post/brand-icons";
@@ -35,6 +36,7 @@ const resources = ({ resources: r }: LandingCopy): NavItem[] => [
   { ...r.api, href: API_DOCS, external: true, icon: plainTile(Braces) },
   { ...r.mcp, href: "/mcp", icon: plainTile(Plug) },
   { ...r.cli, href: "/ai#cli", icon: plainTile(Terminal) },
+  { ...r.compare, href: COMPARE_PATH, icon: plainTile(Scale) },
   { ...r.blog, href: BLOG, external: true, icon: plainTile(BookOpen) },
   { ...r.support, href: "https://discord.gg/Wwe57w3Dv5", external: true, icon: plainTile(LifeBuoy) },
   { ...r.github, href: "https://github.com/sean-no-code/viewsmax", external: true, icon: <LogoTile logo="github" /> },
@@ -236,7 +238,7 @@ export function LandingFooter() {
   const f = c.footer;
   const links = (items: NavItem[]) => items.map(({ label, href }) => ({ label, href }));
   const cols: [string, { label: string; href: string }[]][] = [
-    [f.product, [{ label: f.scheduler, href: "#" }, { label: f.salesTracking, href: "#" }, { label: f.analytics, href: "#" }, { label: c.nav.channels, href: CHANNELS_PATH }, { label: c.nav.pricing, href: PRICING }]],
+    [f.product, [{ label: f.scheduler, href: "#" }, { label: f.salesTracking, href: "#" }, { label: f.analytics, href: "#" }, { label: c.nav.channels, href: CHANNELS_PATH }, { label: c.resources.compare.label, href: COMPARE_PATH }, { label: c.nav.pricing, href: PRICING }]],
     [f.company, [{ label: f.about, href: "#" }, { label: f.careers, href: "#" }, { label: c.resources.blog.label, href: BLOG }, { label: f.contact, href: "#" }, { label: f.affiliates, href: "https://viewsmax.getrewardful.com/signup" }]],
     [c.nav.resources, links(resources(c).slice(0, 3))],
     [c.nav.aiAgents, links(aiAgents(c))],

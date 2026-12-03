@@ -24,6 +24,10 @@
       "label": "Install MCP",
       "desc": "The ViewsMax MCP server: address, auth & 27 tools"
     },
+    "compare": {
+      "label": "Compare",
+      "desc": "ViewsMax vs other schedulers, fact by fact"
+    },
     "cli": {
       "label": "CLI setup",
       "desc": "Use ViewsMax from Claude Code"

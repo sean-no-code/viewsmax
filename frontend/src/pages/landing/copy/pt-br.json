@@ -24,6 +24,10 @@
       "label": "Instalar MCP",
       "desc": "O servidor MCP do ViewsMax: endereço, autenticação e 26 ferramentas"
     },
+    "compare": {
+      "label": "Comparar",
+      "desc": "ViewsMax vs outros agendadores, fato por fato"
+    },
     "cli": {
       "label": "Configurar CLI",
       "desc": "Use o ViewsMax no Claude Code"
