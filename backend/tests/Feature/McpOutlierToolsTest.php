@@ -185,6 +185,49 @@ class McpOutlierToolsTest extends TestCase
         $this->assertSame(['tt1'], array_column($only['outliers'], 'video_id'));
     }
 
+    public function test_list_outliers_rows_carry_what_is_needed_to_pick_one_and_nothing_to_display(): void
+    {
+        // A row was 800-900 characters on production: a page of 20 came to
+        // 17,000 and the largest page to 43,000. A third of each row was two
+        // image URLs an AI client can't show, plus empty and duplicated fields.
+        $caption = str_repeat('Tu parles à Claude comme tout le monde ou tu l\'as équipé ? ', 5);
+        $this->seedOutlier('tiktok', 'long1', [
+            'title' => $caption, 'outlier_score' => 52.0504576403022, 'like_count' => null,
+            'published_at' => '2026-11-28 12:01:03',
+        ]);
+        foreach (range(1, 14) as $i) {
+            $this->seedOutlier('youtube', "many{$i}", ['title' => $caption]);
+        }
+        $key = $this->mcpKey(User::factory()->create());
+
+        $text = $this->callTool($key, 'list_outliers')->json('result.content.0.text');
+        $data = json_decode($text, true);
+
+        // Ten by default: enough to show a top five from.
+        $this->assertSame([10, 15], [count($data['outliers']), $data['total']]);
+        $this->assertLessThan(6500, mb_strlen($text));
+
+        $row = collect($this->toolJson($this->callTool($key, 'list_outliers', ['platform' => 'tiktok']))['outliers'])->first();
+        $this->assertSame(
+            // No thumbnail, no like_count (it has none), no duration (unknown here).
+            ['platform', 'video_id', 'url', 'title', 'views', 'comment_count', 'outlier_score', 'engagement_rate',
+                'published_at', 'channel'],
+            array_keys($row)
+        );
+        $this->assertSame(['id', 'name', 'subscriber_count', 'average_views', 'country'], array_keys($row['channel']));
+        $this->assertSame(121, mb_strlen($row['title']));
+        $this->assertStringEndsWith('…', $row['title']);
+        $this->assertSame(52.1, $row['outlier_score']);
+        $this->assertSame('2026-11-28', $row['published_at']);
+
+        // The whole record, images included, is one call away.
+        $whole = $this->toolJson($this->callTool($key, 'get_outlier', ['platform' => 'tiktok', 'video_id' => 'long1']));
+        $this->assertSame(trim($caption), trim($whole['title']));
+        $this->assertArrayHasKey('thumbnail_url', $whole);
+        $this->assertArrayHasKey('avatar', $whole['channel']);
+        $this->assertArrayHasKey('like_count', $whole);
+    }
+
     public function test_outlier_tools_that_read_the_database_work_without_a_youtube_api_key(): void
     {
         // Browsing stored outliers never calls the YouTube API, so a missing
@@ -379,6 +422,10 @@ class McpOutlierToolsTest extends TestCase
         $list = $this->toolJson($this->callTool($key, 'list_saved_outliers', ['tags' => ['hooks']]));
         $this->assertCount(1, $list['saved']);
         $this->assertSame($saved['id'], $list['saved'][0]['id']);
+        // The list keeps the numbers and names; the image URLs stay in the saved record.
+        $this->assertSame('Outlier sv1', $list['saved'][0]['snapshot']['title']);
+        $this->assertArrayHasKey('thumbnail_url', $saved['snapshot']);
+        $this->assertSame([], array_intersect(['thumbnail_url', 'thumbnail_medium_url', 'channel_avatar'], array_keys($list['saved'][0]['snapshot'])));
 
         $this->assertEmpty($this->toolJson($this->callTool($key, 'list_saved_outliers', ['q' => 'unrelated']))['saved']);
 

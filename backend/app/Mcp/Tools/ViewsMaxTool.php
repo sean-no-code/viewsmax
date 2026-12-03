@@ -611,6 +611,40 @@ abstract class ViewsMaxTool extends Tool
         return $breakdown + ['next_steps' => NextSteps::forBreakdown($breakdown)];
     }
 
+    /** Title characters shown per video in a list; get_outlier has the whole title. */
+    private const LIST_TITLE_CHARS = 120;
+
+    /**
+     * An outlier for a list: what the AI needs to rank the videos and pick
+     * one. Left to get_outlier: the thumbnail and avatar URLs (a third of a
+     * row, and nothing an AI client can show), the rest of a long title, and
+     * fields that repeat another (seconds beside the duration, the channel's
+     * platform beside the video's). Fields without a value are left out.
+     */
+    protected function summarizeOutlier(array $video): array
+    {
+        $row = $this->serializeOutlier($video);
+        unset($row['thumbnail_url'], $row['duration_seconds'], $row['channel']['avatar'], $row['channel']['platform']);
+
+        if (mb_strlen((string) $row['title']) > self::LIST_TITLE_CHARS) {
+            $row['title'] = mb_substr($row['title'], 0, self::LIST_TITLE_CHARS) . '…';
+        }
+        if (is_numeric($row['outlier_score'])) {
+            $row['outlier_score'] = round((float) $row['outlier_score'], 1);
+        }
+        if (is_string($row['published_at'])) {
+            $row['published_at'] = substr($row['published_at'], 0, 10);
+        }
+        if (! $row['featured']) {
+            unset($row['featured']);
+        }
+        if (is_array($row['channel'])) {
+            $row['channel'] = array_filter($row['channel'], fn ($value) => $value !== null);
+        }
+
+        return array_filter($row, fn ($value) => $value !== null);
+    }
+
     /**
      * Shape an outlier video (as serialized by the REST controllers, with its
      * channel) for tool output. Works on the JSON array form so tools can

@@ -21,6 +21,9 @@ class ListOutliers extends ViewsMaxTool
 {
     private const MAX_PER_PAGE = 50;
 
+    /** Enough to show a top five from, at about 500 characters a video. */
+    private const PER_PAGE = 10;
+
     protected function requiresWrite(): bool
     {
         return false;
@@ -40,7 +43,9 @@ class ListOutliers extends ViewsMaxTool
             . '"queued" or "in_progress" no scrape has finished for that query yet — call '
             . 'search_outliers to start one, then re-run this tool. Filter by platform, '
             . 'score, views, subscribers, publish date, duration (long/shorts), channel ids '
-            . 'or ISO country codes. Paginated (per_page ≤ 50).';
+            . 'or ISO country codes. Each video is a summary (title cut at 120 characters, no image URLs, '
+            . 'fields without a value left out); get_outlier returns the whole record. '
+            . 'Paginated (' . self::PER_PAGE . ' per page by default, at most ' . self::MAX_PER_PAGE . ').';
     }
 
     public function schema(ToolInputSchema $schema): ToolInputSchema
@@ -61,7 +66,7 @@ class ListOutliers extends ViewsMaxTool
             ->raw('channels', ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Channel ids (from a previous result\'s channel.id).'])->optional()
             ->raw('countries', ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'Two-letter ISO country codes of the channel.'])->optional()
             ->integer('page')->optional()
-            ->integer('per_page')->description('1-50, default 20.')->optional();
+            ->integer('per_page')->description('1-' . self::MAX_PER_PAGE . ', default ' . self::PER_PAGE . '.')->optional();
     }
 
     protected function run(array $arguments): array|Reply
@@ -88,16 +93,14 @@ class ListOutliers extends ViewsMaxTool
         ]);
 
         // More than the maximum is served as the maximum, not refused.
-        if (isset($validated['per_page'])) {
-            $validated['per_page'] = min((int) $validated['per_page'], self::MAX_PER_PAGE);
-        }
+        $validated['per_page'] = min((int) ($validated['per_page'] ?? self::PER_PAGE), self::MAX_PER_PAGE);
 
         return $this->callController(
             fn (Request $request) => app(OutlierController::class)->index($request),
             array_filter($validated, fn ($v) => $v !== null),
             function (array $data) {
                 $status = $data['status'] ?? 'done';
-                $outliers = array_map(fn ($v) => $this->serializeOutlier((array) $v), $data['data'] ?? []);
+                $outliers = array_map(fn ($v) => $this->summarizeOutlier((array) $v), $data['data'] ?? []);
 
                 return [
                     'status' => $status,

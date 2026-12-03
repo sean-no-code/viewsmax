@@ -30,7 +30,8 @@ class ListSavedOutliers extends ViewsMaxTool
     public function description(): string
     {
         return 'The user\'s saved-outliers library (videos they bookmarked with save_outlier), '
-            . 'newest first, with tags and the video snapshot taken when saved. Filter by a '
+            . 'newest first, with tags and a summary of the video snapshot taken when saved '
+            . '(numbers and names, no image URLs; get_outlier has the whole record). Filter by a '
             . 'title/channel query, tag names, platforms, or creator name. Returns one page at '
             . 'a time (' . self::PAGE_SIZE . ' by default); when has_more is true, ask for the next page.';
     }
@@ -61,10 +62,30 @@ class ListSavedOutliers extends ViewsMaxTool
         return $this->callController(
             fn (Request $request) => app(SavedOutlierController::class)->index($request),
             array_filter(array_diff_key($validated, self::pageRules()), fn ($v) => $v !== null),
-            fn (array $data) => self::pageOf($data['data'] ?? [], $validated, 'saved', fn ($row) => $this->serializeSaved((array) $row))
+            fn (array $data) => self::pageOf($data['data'] ?? [], $validated, 'saved', fn ($row) => self::summarizeSaved((array) $row))
                 + ['next_steps' => 'Offer to break one down (generate_outlier_breakdown with its platform and video_id) '
                     . 'and write the user a post in that style.']
         );
+    }
+
+    /**
+     * A saved video for the list: its snapshot without the three image URLs
+     * (nothing an AI client can show, and about 300 characters a row), with a
+     * long title cut and empty fields left out, like list_outliers rows.
+     */
+    private static function summarizeSaved(array $row): array
+    {
+        $saved = self::serializeSaved($row);
+
+        if (is_array($saved['snapshot'])) {
+            $snapshot = array_diff_key($saved['snapshot'], array_flip(['thumbnail_url', 'thumbnail_medium_url', 'channel_avatar']));
+            if (mb_strlen((string) ($snapshot['title'] ?? '')) > 120) {
+                $snapshot['title'] = mb_substr($snapshot['title'], 0, 120) . '…';
+            }
+            $saved['snapshot'] = array_filter($snapshot, fn ($value) => $value !== null);
+        }
+
+        return $saved;
     }
 
     public static function serializeSaved(array $row): array

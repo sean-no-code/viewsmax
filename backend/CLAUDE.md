@@ -236,7 +236,9 @@ Tests use in-memory SQLite (see `phpunit.xml`) — no external DB needed.
   none is given). Tools validate with `$this->validate($arguments, $rules)`, never `Validator::validate()`: it is where
   messages are worded for an AI (a bad date names the format). `ArgumentNormalizer::ALIASES` holds other names clients
   send (`twitter` → `x`, `published` → `posted`: a post is `posted`, its platform targets are `published`).
-  `get_outlier_breakdown` returns the transcript only with `include_transcript`. Offer numbers: `site_visitors`
+  `get_outlier_breakdown` returns the transcript only with `include_transcript`. `list_outliers` and
+  `list_saved_outliers` rows are summaries (`summarizeOutlier`: no image URLs, title cut at 120, empty fields left out,
+  10 per page by default); `get_outlier` has the whole record. Offer numbers: `site_visitors`
   (`get_offer_stats`, `get_stats_timeseries`) is everyone the tracker saw on the user's pages, from any source, and
   all-time in `get_offer_stats` (`from`/`to` there only choose which offers count); `link_visitors` (`list_offers`,
   `get_offer`) is people who clicked a tracked link. The tools rename the web API's fields to snake_case numbers. (The convention is from structured-error guidance for agent tools; that
