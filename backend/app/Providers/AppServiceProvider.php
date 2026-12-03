@@ -56,6 +56,13 @@ class AppServiceProvider extends ServiceProvider
             \App\Http\Controllers\Oauth\McpApproveAuthorizationController::class,
         );
 
+        // A client_id that isn't a UUID is an unknown client, not a Postgres
+        // "invalid input syntax for type uuid" 500 (Sentry PHP-LARAVEL-P).
+        $this->app->singleton(
+            \Laravel\Passport\ClientRepository::class,
+            \App\Support\UuidSafeClientRepository::class,
+        );
+
         // YouTube quota gate (App\Support\Quota): the only thing the search and
         // publish paths ask before spending YouTube API quota.
         $this->app->bind(\App\Contracts\Quota\QuotaGate::class, \App\Support\Quota\CacheQuotaGate::class);

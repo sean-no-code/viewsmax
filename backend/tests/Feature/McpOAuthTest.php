@@ -314,6 +314,31 @@ class McpOAuthTest extends TestCase
         $response->assertSee('Only approve this if you started the connection yourself.');
     }
 
+    public function test_a_client_id_that_is_not_a_uuid_is_an_unknown_client_not_a_database_error(): void
+    {
+        // oauth_clients.id is a Postgres uuid column: querying it with
+        // "plugin-doctor-probe" raised SQLSTATE 22P02 and a 500 (Sentry
+        // PHP-LARAVEL-P). SQLite accepts the query, so assert none is run.
+        $clientQueries = 0;
+        \Illuminate\Support\Facades\DB::listen(function ($query) use (&$clientQueries) {
+            if (str_contains($query->sql, 'oauth_clients')) {
+                $clientQueries++;
+            }
+        });
+
+        $response = $this->get('/oauth/authorize?' . http_build_query([
+            'client_id' => 'plugin-doctor-probe',
+            'redirect_uri' => self::REDIRECT_URI,
+            'response_type' => 'code',
+            'scope' => 'mcp:read',
+            'state' => 'xyz',
+        ]));
+
+        $response->assertStatus(401);
+        $response->assertJsonPath('error', 'invalid_client');
+        $this->assertSame(0, $clientQueries);
+    }
+
     public function test_access_tokens_name_this_mcp_server_as_their_audience(): void
     {
         // OpenAI: "Configure your authorization server to copy that value into
