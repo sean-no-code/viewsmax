@@ -184,7 +184,7 @@
     "generate": { "q": "Can it generate videos or images?", "a": "No. The MCP server publishes media you already have: give the agent a public URL and upload_media hosts the file (JPEG, PNG, WebP, GIF, MP4 or MOV, up to 100 MB) for the post." },
     "multi": { "q": "Can it post to several accounts at once?", "a": "Yes. One create_post call can target any mix of platforms, or a brand — a named group of accounts — with per-platform caption and option overrides. Each platform is published separately and keeps its own status, so one failure never blocks the rest." },
     "limits": { "q": "What are the rate limits?", "a": "120 MCP requests a minute per credential. Per hour: 180 create_post, 40 upload_media, 60 fetch_outlier, 30 search_outliers, and 30 generate_outlier_breakdown. A limited call returns a retry-after hint rather than failing silently." },
-    "cost": { "q": "Does the MCP server cost extra?", "a": "No. Connecting an agent is included on every plan, including the free one. What the agent can do follows your ViewsMax plan limits, such as monthly posts and active offers." },
+    "cost": { "q": "Does the MCP server cost extra?", "a": "No. Connecting an agent is included on every plan. What the agent can do follows your ViewsMax plan limits, such as monthly posts." },
     "resources": { "q": "Does it expose MCP resources or prompts?", "a": "No — tools only. All {{toolCount}} capabilities are tools, and the server's own instructions tell the agent the typical posting and research flows. A JSON description of everything lives at {{discovery}}." }
   },
   "howTo": {

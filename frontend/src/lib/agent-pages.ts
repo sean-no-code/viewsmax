@@ -9,6 +9,7 @@
 // No import.meta.env access at module scope: scripts/prerender-seo.ts and
 // vite.config.ts import this file under plain Node.
 
+import { PRICING_PLANS, money, perChannelFrom } from "./pricing-tiers";
 export const MCP_ENDPOINT = "https://api.viewsmax.com/api/mcp";
 /** ViewsMax in the Claude connector directory (claude.ai, Desktop, Cowork and Claude Code). */
 export const CLAUDE_DIRECTORY_URL = "https://claude.ai/directory/viewsmax";
@@ -316,7 +317,7 @@ const sharedFaq = (name: string): FaqItem[] => [
   },
   {
     q: "How much does it cost?",
-    a: "Connecting an AI agent costs nothing extra. What it can do follows your ViewsMax plan, such as monthly posts and active offers. The free plan is $0, and paid plans start at $29 a month — compare them on viewsmax.com.",
+    a: `Connecting an AI agent costs nothing extra. What it can do follows your ViewsMax plan, such as monthly posts. Plans are priced per connected channel: ${PRICING_PLANS.map((p) => `${p.display} from ${money(perChannelFrom(p.name)!)}`).join(", ")} a month for the first channel, less for each one after, with a 7-day free trial. See viewsmax.com/pricing.`,
   },
   {
     q: "What is MCP, and why does ViewsMax use it?",
