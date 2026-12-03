@@ -124,8 +124,8 @@ php artisan stripe:check-webhooks || warn "stripe:check-webhooks failed — Stri
 # future listener/route change can't leave a stale cache pointing at a deleted
 # class — the exact failure this script exists to prevent. Uncomment the extras
 # for a little more boot speed (optimize:clear above already re-clears them).
-say "caching"
-php artisan optimize
+say "config:cache"
+php artisan config:cache
 # php artisan route:cache
 # php artisan event:cache
 
