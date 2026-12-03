@@ -4,8 +4,9 @@ import { MemoryRouter } from "react-router-dom";
 import ComparePage from "@/pages/compare/ComparePage";
 import CompareHub from "@/pages/compare/CompareHub";
 import { CHANNEL_LIST } from "@/lib/channel-pages";
+import { channelPrice } from "@/lib/pricing-tiers";
 import {
-  COMPARE_PATH, COMPETITOR_LIST, FEATURE_ROWS, TRI_TEXT, VIEWSMAX,
+  CHANNEL_COUNTS, COMPARE_PATH, COMPETITOR_LIST, FEATURE_ROWS, TRI_TEXT, VIEWSMAX, priceRows, tally,
   buildCompareJson, buildCompareJsonLd, buildCompareMarkdown, buildCompareHubMarkdown, compareMdPath, faq, llmsTxtComparePages, sitemapComparePages, verdict,
 } from "@/lib/compare-pages";
 
@@ -41,6 +42,36 @@ describe("comparison data", () => {
     }
   });
 
+  it("prices ViewsMax from the shared per-channel calculator", () => {
+    expect(VIEWSMAX.pricing.billing_unit).toBe("per channel");
+    expect(VIEWSMAX.pricing.free_plan).toBe(false);
+    expect(VIEWSMAX.pricing.starting_price).toMatch(/^\$4 per month for one channel/);
+    for (const r of priceRows(COMPETITOR_LIST[0])) {
+      expect(r.viewsmax.map((v) => v.price)).toEqual(["starter", "creator", "agency"].map((p) => channelPrice(p, "month", r.channels)));
+    }
+    // The figures the public /pricing page states.
+    expect(channelPrice("creator", "month", 10)).toBe(29.5);
+    expect(channelPrice("creator", "month", 100)).toBe(119.5);
+  });
+
+  it("has a researched price (or a stated reason for none) at every channel count", () => {
+    for (const c of COMPETITOR_LIST) {
+      for (const n of CHANNEL_COUNTS) {
+        const at = c.pricing.price_at?.[`${n}`];
+        expect(at, `${c.key} @ ${n}`).toBeDefined();
+        if (at!.price == null) expect(at!.note, `${c.key} @ ${n} needs a reason`).toBeTruthy();
+        else expect(at!.price).toBeGreaterThanOrEqual(0);
+      }
+    }
+  });
+
+  it("tallies every feature exactly once", () => {
+    for (const p of [VIEWSMAX, ...COMPETITOR_LIST]) {
+      const t = tally(p);
+      expect(t.yes + t.partial + t.no + t.unknown).toBe(FEATURE_ROWS.length);
+    }
+  });
+
   it("states every ViewsMax fact with a definite value", () => {
     for (const r of FEATURE_ROWS) expect(["yes", "no", "partial"]).toContain(VIEWSMAX.features[r.key].v);
     for (const ch of CHANNEL_LIST) expect(VIEWSMAX.channels[ch.key]).toBe("yes");
@@ -64,6 +95,9 @@ describe("comparison data", () => {
       const md = buildCompareMarkdown(c);
       expect(md.startsWith(`# ViewsMax vs ${c.name}`)).toBe(true);
       for (const r of FEATURE_ROWS) expect(md).toContain(`| ${r.label} — ${r.definition} |`);
+      expect(md).toContain("## Price by number of channels");
+      for (const n of CHANNEL_COUNTS) expect(md).toMatch(new RegExp(`^\\| ${n} \\| \\$`, "m"));
+      expect(md).toContain("## Feature comparison");
       for (const ch of CHANNEL_LIST) expect(md).toContain(`| ${ch.name} |`);
       for (const s of c.sources) expect(md).toContain(s);
       expect(md).toContain(`checked ${c.checked}`);
@@ -106,15 +140,35 @@ describe("ComparePage", () => {
   it("renders every channel and feature row as a table with text values", () => {
     renderPage();
     const tables = screen.getAllByRole("table");
-    expect(tables.length).toBe(5); // channels + 4 feature groups
-    const channels = tables[0];
+    expect(tables.length).toBe(6); // price by channels + channels + 4 feature groups
+    const channels = tables[1];
     for (const ch of CHANNEL_LIST) expect(within(channels).getByRole("rowheader", { name: new RegExp(`^${ch.name}$`) })).toBeInTheDocument();
     const allText = tables.map((t) => t.textContent).join(" ");
     for (const r of FEATURE_ROWS) expect(allText).toContain(r.label);
     // The value words are in the DOM, not only icons.
     const words = Object.values(TRI_TEXT);
-    const cells = screen.getAllByRole("cell").map((c) => c.textContent ?? "");
+    const cells = tables.slice(1).flatMap((t) => within(t).getAllByRole("cell")).map((c) => c.textContent ?? "");
     for (const c of cells) expect(words.some((w) => c.startsWith(w))).toBe(true);
+  });
+
+  it("prices 1, 10, 50 and 100 channels for all three ViewsMax plans and the competitor", () => {
+    renderPage();
+    const table = screen.getByRole("table", { name: /price by number of channels/i });
+    const rows = within(table).getAllByRole("row").slice(1);
+    expect(rows).toHaveLength(CHANNEL_COUNTS.length);
+    expect(within(rows[1]).getByRole("rowheader")).toHaveTextContent("10 channels");
+    expect(rows[1]).toHaveTextContent("$29.50"); // Creator at 10 channels
+    for (const h of ["Starter", "Creator", "Agency", first.name]) expect(within(table).getAllByRole("columnheader").some((c) => c.textContent?.includes(h))).toBe(true);
+  });
+
+  it("lists every feature for both products with a count", () => {
+    renderPage();
+    for (const name of ["ViewsMax", first.name]) {
+      const list = screen.getByRole("list", { name: `${name} features` });
+      expect(within(list).getAllByRole("listitem")).toHaveLength(FEATURE_ROWS.length);
+    }
+    const vmCard = screen.getByRole("list", { name: "ViewsMax features" }).closest("article")!;
+    expect(vmCard).toHaveTextContent(`${tally(VIEWSMAX).yes} of ${FEATURE_ROWS.length} features`);
   });
 
   it("shows the verdict, the FAQ and the sources with the checked date", () => {

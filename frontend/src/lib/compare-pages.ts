@@ -17,6 +17,7 @@
 // imports this file under plain Node.
 import { CHANNEL_LIST, type ChannelKey } from "./channel-pages";
 import { MCP_TOOLS } from "./agent-pages";
+import { PRICING_PLANS, PRICING_TIERS, channelPrice, money as usd } from "./pricing-tiers";
 import { COMPETITORS } from "./compare-competitors";
 
 export const COMPARE_PATH = "/compare";
@@ -49,6 +50,17 @@ export interface Plan {
   note?: string;
 }
 
+/** The channel counts the "price by number of channels" table compares at. */
+export const CHANNEL_COUNTS = [1, 10, 50, 100] as const;
+export type ChannelCount = (typeof CHANNEL_COUNTS)[number];
+
+/** The cheapest listed plan that lets one user publish to N channels; price null = no listed plan covers N. */
+export interface PriceAt {
+  price: number | null;
+  plan: string | null;
+  note?: string;
+}
+
 export interface Pricing {
   free_plan: boolean | null;
   trial: string | null;
@@ -57,6 +69,9 @@ export interface Pricing {
   /** The cheapest paid plan as a fragment: "$6 per channel per month", "Custom". */
   starting_price: string;
   source?: string;
+  /** Monthly cost at each of CHANNEL_COUNTS, for one user, in `price_currency`. */
+  price_at?: Record<`${ChannelCount}`, PriceAt>;
+  price_currency?: "USD" | "EUR" | "GBP";
 }
 
 export type FeatureGroupKey = "publishing" | "analytics" | "agents" | "platform";
@@ -151,6 +166,42 @@ export interface Competitor extends ProductProfile {
   slug: string;
 }
 
+// ViewsMax plans are billed per connected channel on graduated bands
+// (src/lib/pricing-tiers.ts, a copy of backend config/pricing.php). Everything
+// below is computed from that table, so a price change there updates every page.
+const POSTS: Record<string, string> = { starter: "400 posts a month", creator: "unlimited posts, analytics", agency: "unlimited posts, analytics, offers and revenue attribution" };
+
+function bandLine(name: (typeof PRICING_PLANS)[number]["name"]): string {
+  const [, b2, b3, b4] = PRICING_TIERS[name].month.map((b) => usd(b.unit_amount / 100));
+  return `then ${b2} each for channels 2-10, ${b3} for 11-50, ${b4} beyond`;
+}
+
+/** What ViewsMax costs per month at N channels on each plan. */
+export const viewsmaxPriceAt = (n: number) =>
+  PRICING_PLANS.map((p) => ({ plan: p.display, name: p.name, price: channelPrice(p.name, "month", n)! }));
+
+const VIEWSMAX_PRICING: Pricing = {
+  free_plan: false,
+  trial: "7-day free trial of any plan, nothing charged today",
+  billing_unit: "per channel",
+  plans: PRICING_PLANS.map((p) => ({
+    name: p.display,
+    price: PRICING_TIERS[p.name].month[0].unit_amount / 100,
+    period: "month" as const,
+    unit: "for the first channel",
+    note: `${bandLine(p.name)}; ${POSTS[p.name]}`,
+  })),
+  starting_price: `${usd(PRICING_TIERS.starter.month[0].unit_amount / 100)} per month for one channel (Starter)`,
+  source: `${ORIGIN}/pricing`,
+  price_at: Object.fromEntries(
+    CHANNEL_COUNTS.map((n) => {
+      const [cheapest] = viewsmaxPriceAt(n);
+      return [String(n), { price: cheapest.price, plan: cheapest.plan, note: "Per-channel graduated pricing" }];
+    }),
+  ) as Record<`${ChannelCount}`, PriceAt>,
+  price_currency: "USD",
+};
+
 const ALL_YES = Object.fromEntries(CHANNEL_LIST.map((c) => [c.key, "yes"])) as Record<ChannelKey, Tri>;
 
 // ViewsMax, from the code that enforces each fact. Keep in step with the
@@ -162,19 +213,7 @@ export const VIEWSMAX: ProductProfile = {
   website: ORIGIN,
   summary:
     "ViewsMax is a social media scheduler with revenue attribution: compose once, publish to ten channels, and see which post produced each click, sign-up, booked call and sale. It ships an MCP server and REST API so AI agents can research outliers, draft, schedule and read results on a user's behalf.",
-  pricing: {
-    free_plan: true,
-    trial: "7-day free trial of any paid plan, nothing charged today",
-    billing_unit: "flat",
-    plans: [
-      { name: "Free", price: 0, period: "month", note: "Content review and topic tools; posting needs a paid plan" },
-      { name: "Starter", price: 29, period: "month", note: "5 channels, 1 offer, 400 posts a month" },
-      { name: "Creator", price: 39, period: "month", note: "30 channels, 5 offers, unlimited posts, analytics" },
-      { name: "Agency", price: 109, period: "month", note: "Unlimited channels, offers and posts" },
-    ],
-    starting_price: "$29 per month, flat",
-    source: `${ORIGIN}/pricing.md`,
-  },
+  pricing: VIEWSMAX_PRICING,
   channels: { ...ALL_YES, other: [] },
   features: {
     scheduling: { v: "yes" },
@@ -193,10 +232,10 @@ export const VIEWSMAX: ProductProfile = {
     social_inbox: { v: "no" },
     evergreen_recycling: { v: "no" },
     auto_repost: { v: "yes", note: "Boosts: auto-repost and auto-promo on X at a like threshold" },
-    post_analytics: { v: "yes", note: "Creator plan and up" },
-    tracked_links: { v: "yes", note: "Every link in a post is swapped for a tracked one" },
-    revenue_attribution: { v: "yes", note: "Revenue per post, channel and offer" },
-    conversion_tracking: { v: "yes", note: "Clicks, email sign-ups, booked calls, purchases" },
+    post_analytics: { v: "yes", note: "Creator and Agency plans" },
+    tracked_links: { v: "yes", note: "Agency plan: every link in a post is swapped for a tracked one" },
+    revenue_attribution: { v: "yes", note: "Agency plan: revenue per post, channel and offer" },
+    conversion_tracking: { v: "yes", note: "Agency plan: clicks, email sign-ups, booked calls, purchases" },
     outlier_research: { v: "yes", note: "YouTube, TikTok and Instagram" },
     ai_content_breakdowns: { v: "yes", note: "Hook, structure and why it over-performed" },
     ai_writing: { v: "yes", note: "Titles, scripts and thumbnails" },
@@ -219,8 +258,8 @@ export const VIEWSMAX: ProductProfile = {
     self_hosted: { v: "yes", note: "docker compose up" },
   },
   best_for: "Creators and small teams who sell something from their content and want an AI agent to run the posting.",
-  sources: [`${ORIGIN}/pricing.md`, `${ORIGIN}/mcp.md`, `${ORIGIN}/channels`],
-  checked: "2026-12-02",
+  sources: [`${ORIGIN}/pricing`, `${ORIGIN}/pricing.md`, `${ORIGIN}/mcp.md`, `${ORIGIN}/channels`],
+  checked: "2026-12-03",
 };
 
 export const compareSlug = (key: string) => `${COMPARE_PATH}/${key}`;
@@ -310,6 +349,56 @@ export const featureRows = (group: FeatureGroupKey, c: ProductProfile): Row[] =>
     other: c.features[r.key] ?? { v: "unknown" },
   }));
 
+/* ---------- Price by number of channels ---------- */
+
+export interface PriceRow {
+  channels: ChannelCount;
+  /** ViewsMax's three plans at this count, cheapest first. */
+  viewsmax: { plan: string; price: number }[];
+  /** The competitor's cheapest listed plan at this count; undefined when not researched. */
+  other?: PriceAt;
+}
+
+export const priceRows = (c: ProductProfile): PriceRow[] =>
+  CHANNEL_COUNTS.map((n) => ({ channels: n, viewsmax: viewsmaxPriceAt(n).map(({ plan, price }) => ({ plan, price })), other: c.pricing.price_at?.[`${n}`] }));
+
+/** "$29.50", "€18" — a competitor price in its own currency. */
+export const priceText = (price: number, currency: "USD" | "EUR" | "GBP" = "USD") =>
+  currency === "USD" ? usd(price) : money(price, currency);
+
+/** The competitor cell as one line: "$50 (Essentials) — 10 × $5", or the reason there is no price. */
+export function otherPriceText(c: ProductProfile, at: PriceAt | undefined): string {
+  if (!at) return "Not researched";
+  if (at.price == null) return at.note ? `No listed price — ${at.note}` : "No listed price";
+  const base = `${priceText(at.price, c.pricing.price_currency)} per month${at.plan ? ` (${at.plan})` : ""}`;
+  return at.note ? `${base} — ${at.note}` : base;
+}
+
+export const viewsmaxPriceText = (n: number) => viewsmaxPriceAt(n).map((p) => `${p.plan} ${usd(p.price)}`).join(", ");
+
+/* ---------- Feature counts: the at-a-glance list ---------- */
+
+export interface FeatureTally {
+  yes: number;
+  partial: number;
+  no: number;
+  unknown: number;
+  total: number;
+}
+
+export function tally(p: ProductProfile): FeatureTally {
+  const t: FeatureTally = { yes: 0, partial: 0, no: 0, unknown: 0, total: FEATURE_ROWS.length };
+  for (const r of FEATURE_ROWS) t[p.features[r.key]?.v ?? "unknown"] += 1;
+  return t;
+}
+
+/** "33 of 40 features" plus partial / not-listed counts when there are any. */
+export function tallyText(p: ProductProfile): string {
+  const t = tally(p);
+  const extra = [t.partial ? `${t.partial} partial` : "", t.unknown ? `${t.unknown} not listed` : ""].filter(Boolean).join(", ");
+  return `${t.yes} of ${t.total} features${extra ? ` (${extra})` : ""}`;
+}
+
 /* ---------- Verdict and FAQ, generated from the data so they stay honest ---------- */
 
 // Which ViewsMax advantages to lead with when a competitor lacks them.
@@ -376,7 +465,10 @@ export function faq(c: Competitor): FaqItem[] {
     `ViewsMax starts at ${VIEWSMAX.pricing.starting_price} (${VIEWSMAX.pricing.trial}). ` +
     `${c.name} ${startsAt(c)}${theirs != null && c.pricing.billing_unit && c.pricing.billing_unit !== "flat" ? `, billed ${c.pricing.billing_unit}` : ""}.` +
     (c.pricing.free_plan ? ` ${c.name} has a free plan.` : c.pricing.free_plan === false ? ` ${c.name} has no free plan.` : "") +
-    (c.pricing.trial ? ` ${c.name}: ${c.pricing.trial}.` : "");
+    (c.pricing.trial ? ` ${c.name}: ${c.pricing.trial}.` : "") +
+    priceRows(c)
+      .map((r) => ` At ${r.channels} ${r.channels === 1 ? "channel" : "channels"}: ViewsMax ${viewsmaxPriceText(r.channels)}; ${c.name} ${otherPriceText(c, r.other)}.`)
+      .join("");
 
   const agentAnswer =
     `ViewsMax has an MCP server with ${MCP_TOOLS.length} tools, OAuth 2.1 for agents, API keys and a REST API with an OpenAPI spec, and is listed in the Claude connector directory and the ChatGPT plugin directory. ` +
@@ -413,6 +505,8 @@ export function agentSummary(c: Competitor): string[] {
   return [
     `ViewsMax posts to ${CHANNEL_LIST.length} channels. ${c.name} posts to ${shared.length} of those ${CHANNEL_LIST.length}${c.channels.other.length ? ` plus ${c.channels.other.length} other${c.channels.other.length === 1 ? "" : "s"} (${list(c.channels.other)})` : ""}.`,
     `ViewsMax starts at ${VIEWSMAX.pricing.starting_price}; ${c.name} ${startsAt(c)}.`,
+    `At 10 channels ViewsMax costs ${viewsmaxPriceText(10)} a month; ${c.name}: ${otherPriceText(c, c.pricing.price_at?.["10"])}.`,
+    `Features: ViewsMax has ${tallyText(VIEWSMAX)}; ${c.name} has ${tallyText(c)}.`,
     `ViewsMax attributes revenue, sign-ups and booked calls to the post that caused them; ${c.name}: ${cellText(c.features.revenue_attribution)}.`,
     `ViewsMax has an MCP server (${MCP_TOOLS.length} tools), OAuth for agents and a REST API; ${c.name} MCP server: ${TRI_TEXT[mcp].toLowerCase()}, public API: ${TRI_TEXT[c.features.public_api?.v ?? "unknown"].toLowerCase()}.`,
     `${c.name} facts checked ${c.checked}; ViewsMax facts checked ${VIEWSMAX.checked}.`,
@@ -536,6 +630,23 @@ export function buildCompareMarkdown(c: Competitor): string {
       ],
     ),
     "",
+    "## Price by number of channels",
+    "",
+    `Monthly price for one user. ViewsMax is billed per connected channel on graduated bands; yearly is 10 × monthly. ${c.name}: the cheapest listed plan that covers that many channels.`,
+    "",
+    [
+      `| Channels | ${PRICING_PLANS.map((pl) => `ViewsMax ${pl.display}`).join(" | ")} | ${c.name} |`,
+      `|---|${PRICING_PLANS.map(() => "---|").join("")}---|`,
+      ...priceRows(c).map((r) => `| ${r.channels} | ${r.viewsmax.map((v) => usd(v.price)).join(" | ")} | ${mdCell(otherPriceText(c, r.other))} |`),
+    ].join("\n"),
+    "",
+    "## Feature comparison",
+    "",
+    `- ViewsMax: ${tallyText(VIEWSMAX)}`,
+    `- ${c.name}: ${tallyText(c)}`,
+    "",
+    "Every feature is listed with its definition in the tables below.",
+    "",
     "## Channels",
     "",
     mdTable(["Channel", "ViewsMax", c.name], channelRows(c).map((r) => [r.label, cellText(r.viewsmax), cellText(r.other)])),
@@ -570,6 +681,12 @@ export function buildCompareJson(c: Competitor): Record<string, unknown> {
     index: `${ORIGIN}${COMPARE_JSON_PATH}`,
     values: { yes: "stated as supported", no: "stated as not supported", partial: "supported with limits (see note)", unknown: "the product's site doesn't say" },
     summary: agentSummary(c),
+    price_by_channels: {
+      basis: "Monthly price for one user. ViewsMax: per-channel graduated pricing, yearly = 10 × monthly. Competitor: cheapest listed plan covering that many channels; price null = no listed plan covers it.",
+      rows: priceRows(c).map((r) => ({ channels: r.channels, viewsmax: r.viewsmax, [c.key]: r.other ?? null })),
+      [`${c.key}_currency`]: c.pricing.price_currency ?? "USD",
+    },
+    feature_counts: { viewsmax: tally(VIEWSMAX), [c.key]: tally(c) },
     verdict: verdict(c),
     faq: faq(c),
     channels: Object.fromEntries(channelRows(c).map((r) => [r.key, { label: r.label, viewsmax: r.viewsmax, [c.key]: r.other }])),

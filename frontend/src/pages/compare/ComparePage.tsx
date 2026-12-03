@@ -11,10 +11,11 @@ import { Accordion, CARD, H2, OUTLINE_BTN, PRIMARY_BTN } from "@/components/agen
 import { useSeo } from "@/hooks/useSeo";
 import { CHANNEL_LIST } from "@/lib/channel-pages";
 import {
-  COMPARE_PATH, COMPETITOR_LIST, COMPETITORS_BY_KEY, FEATURE_GROUPS, TRI_TEXT, VIEWSMAX,
-  agentSummary, buildCompareJsonLd, channelRows, compareJsonPath, compareMdPath, compareSeo, faq, featureRows, planText, verdict,
-  type Cell, type Competitor, type Row, type Tri,
+  COMPARE_PATH, COMPETITOR_LIST, COMPETITORS_BY_KEY, FEATURE_GROUPS, FEATURE_ROWS, TRI_TEXT, VIEWSMAX,
+  agentSummary, buildCompareJsonLd, channelRows, compareJsonPath, compareMdPath, compareSeo, faq, featureRows, planText, priceRows, priceText, tallyText, verdict,
+  type Cell, type Competitor, type PriceRow, type ProductProfile, type Row, type Tri,
 } from "@/lib/compare-pages";
+import { PRICING_PLANS, money as usd } from "@/lib/pricing-tiers";
 
 const SIGNUP = "/auth?tab=signup";
 const OG_IMAGE = "https://viewsmax.com/og-image.png";
@@ -67,6 +68,110 @@ function CompareTable({ caption, first, name, rows }: { caption: string; first: 
         </tbody>
       </table>
     </div>
+  );
+}
+
+/** Monthly cost at 1, 10, 50 and 100 channels: ViewsMax's three plans next to the competitor's cheapest listed plan. */
+function OtherPrice({ c, at }: { c: Competitor; at: PriceRow["other"] }) {
+  if (!at) return <span className="font-bold text-ink-on-paper-3">Not researched</span>;
+  if (at.price == null)
+    return (
+      <span>
+        <span className="font-bold text-ink-on-paper-3">No listed price</span>
+        {at.note && <span className="block text-[13px] leading-snug text-ink-on-paper-2">{at.note}</span>}
+      </span>
+    );
+  return (
+    <span>
+      <span className="font-bold">{priceText(at.price, c.pricing.price_currency)}</span>
+      <span className="text-[12px] font-semibold text-ink-on-paper-3">/mo</span>
+      {at.plan && <span className="ml-1.5 text-[13px] font-semibold text-ink-on-paper-2">{at.plan}</span>}
+      {at.note && <span className="block text-[13px] leading-snug text-ink-on-paper-2">{at.note}</span>}
+    </span>
+  );
+}
+
+function PriceByChannels({ c }: { c: Competitor }) {
+  const rows = priceRows(c);
+  return (
+    <>
+    {/* Phones: one card per channel count, so the competitor is never scrolled off-screen. */}
+    <ul className="mt-6 space-y-3 sm:hidden" aria-label={`Monthly price by number of channels: ViewsMax vs ${c.name}`}>
+      {rows.map((r) => (
+        <li key={r.channels} className={`${CARD} p-4`}>
+          <div className="font-display text-[17px] font-extrabold">{r.channels} {r.channels === 1 ? "channel" : "channels"}</div>
+          <dl className="mt-2 grid grid-cols-3 gap-2 text-[14px]">
+            {r.viewsmax.map((v) => (
+              <div key={v.plan}>
+                <dt className="text-[11px] font-bold uppercase tracking-[0.06em] text-ink-on-paper-3">ViewsMax {v.plan}</dt>
+                <dd className="font-bold">{usd(v.price)}<span className="text-[12px] font-semibold text-ink-on-paper-3">/mo</span></dd>
+              </div>
+            ))}
+          </dl>
+          <div className="mt-3 border-t border-line-1 pt-3 text-[14px]">
+            <div className="text-[11px] font-bold uppercase tracking-[0.06em] text-ink-on-paper-3">{c.name}</div>
+            <OtherPrice c={c} at={r.other} />
+          </div>
+        </li>
+      ))}
+    </ul>
+    <div className={`${CARD} mt-6 hidden overflow-x-auto sm:block`}>
+      <table className="w-full min-w-[680px] border-collapse text-left text-[15px]">
+        <caption className="sr-only">Monthly price by number of channels: ViewsMax vs {c.name}</caption>
+        <thead>
+          <tr className="border-b border-line-1 text-xs font-bold uppercase tracking-[0.08em] text-ink-on-paper-3">
+            <th scope="col" className="px-5 py-3 font-bold">Channels</th>
+            {PRICING_PLANS.map((pl) => (
+              <th key={pl.name} scope="col" className="px-4 py-3 text-right font-bold text-ink-on-paper-1">
+                ViewsMax <span className="block normal-case tracking-normal text-ink-on-paper-3">{pl.display}</span>
+              </th>
+            ))}
+            <th scope="col" className="w-[34%] px-5 py-3 font-bold text-ink-on-paper-1">{c.name}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.channels} className="border-b border-line-1 align-top last:border-b-0">
+              <th scope="row" className="whitespace-nowrap px-5 py-3 font-semibold">{r.channels} {r.channels === 1 ? "channel" : "channels"}</th>
+              {r.viewsmax.map((v) => (
+                <td key={v.plan} className="whitespace-nowrap px-4 py-3 text-right font-bold">
+                  {usd(v.price)}<span className="text-[12px] font-semibold text-ink-on-paper-3">/mo</span>
+                </td>
+              ))}
+              <td className="px-5 py-3"><OtherPrice c={c} at={r.other} /></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    </>
+  );
+}
+
+/** One product's side of the feature list: every feature with its value, and the count on top. */
+function FeatureList({ p, lead }: { p: ProductProfile; lead?: boolean }) {
+  return (
+    <article className={`${CARD} p-6`}>
+      {lead && <div className="-mx-6 -mt-6 mb-5 h-1.5 rounded-t-[18px] bg-vm-red" />}
+      <h3 className="font-display text-[22px] font-extrabold tracking-[-0.02em]">{p.name}</h3>
+      <p className="mt-1 text-[14px] font-semibold text-ink-on-paper-2">{tallyText(p)}</p>
+      <ul className="mt-4 space-y-2 text-[14.5px]" aria-label={`${p.name} features`}>
+        {FEATURE_ROWS.map((r) => {
+          const cell = p.features[r.key] ?? { v: "unknown" as const };
+          const Icon = ICON[cell.v];
+          return (
+            <li key={r.key} className="flex items-start gap-2">
+              <Icon className={`mt-[3px] h-3.5 w-3.5 shrink-0 ${TONE[cell.v]}`} aria-hidden />
+              <span className={cell.v === "yes" ? "" : "text-ink-on-paper-2"}>
+                {r.label}
+                <span className="sr-only">: </span>
+                <span className={`ml-1.5 text-[12px] font-bold uppercase tracking-[0.04em] ${cell.v === "yes" ? "text-vm-red" : "text-ink-on-paper-3"}`}>{TRI_TEXT[cell.v]}</span>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </article>
   );
 }
 
@@ -167,6 +272,27 @@ export default function ComparePage({ competitor }: { competitor: string }) {
           <div className="mt-8 grid gap-4 md:grid-cols-2">
             <PricingCard p={VIEWSMAX} />
             <PricingCard p={c} />
+          </div>
+        </section>
+
+        {/* Price by number of channels */}
+        <section className="mt-20" id="price-by-channels">
+          <h2 className={H2}>Price by number of channels</h2>
+          <p className="mt-3 max-w-[720px] text-[16px] leading-[1.5] text-ink-on-paper-2">
+            What one user pays per month to publish to 1, 10, 50 and 100 channels. ViewsMax bills per connected channel and the rate drops as you add more; yearly is ten times monthly. For {c.name}, the cheapest listed plan that covers that many channels.
+          </p>
+          <PriceByChannels c={c} />
+        </section>
+
+        {/* Feature comparison list */}
+        <section className="mt-20" id="features">
+          <h2 className={H2}>Feature comparison</h2>
+          <p className="mt-3 max-w-[720px] text-[16px] leading-[1.5] text-ink-on-paper-2">
+            All {FEATURE_ROWS.length} features at a glance. "Not listed" means {c.name}'s site doesn't say; it is not counted against them. The tables further down define each feature and add notes.
+          </p>
+          <div className="mt-8 grid gap-4 md:grid-cols-2">
+            <FeatureList p={VIEWSMAX} lead />
+            <FeatureList p={c} />
           </div>
         </section>
 

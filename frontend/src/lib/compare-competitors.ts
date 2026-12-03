@@ -49,6 +49,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$29 per month for 5 channels",
       source: "https://postiz.com/pricing",
+      price_at: {
+        "1": {
+          price: 29,
+          plan: "Standard",
+          note: "5 channels included",
+        },
+        "10": {
+          price: 39,
+          plan: "Team",
+          note: "10 channels included",
+        },
+        "50": {
+          price: 99,
+          plan: "Ultimate",
+          note: "100 channels included",
+        },
+        "100": {
+          price: 99,
+          plan: "Ultimate",
+          note: "100 channels included",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "yes",
@@ -215,7 +238,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Developers and small teams who want an open-source, self-hostable scheduler with a public API and AI-agent integrations.",
     sources: ["https://postiz.com/pricing", "https://postiz.com/", "https://postiz.com/mcp", "https://postiz.com/llms.txt", "https://docs.postiz.com/llms.txt", "https://docs.postiz.com/public-api/introduction", "https://docs.postiz.com/public-api/openapi.json", "https://www.make.com/integrations/postiz"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "buffer",
@@ -251,6 +274,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$5 per channel per month",
       source: "https://buffer.com/pricing",
+      price_at: {
+        "1": {
+          price: 0,
+          plan: "Free",
+          note: "Free plan schedules up to 3 channels",
+        },
+        "10": {
+          price: 60,
+          plan: "Essentials",
+          note: "10 × $6 per channel, monthly billing",
+        },
+        "50": {
+          price: 195,
+          plan: "Essentials",
+          note: "10×$6 + 15×$4 + 25×$3 tiered rates",
+        },
+        "100": {
+          price: 245,
+          plan: "Essentials",
+          note: "$195 for 50 + 50×$1 above 50",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "yes",
@@ -417,8 +463,8 @@ export const COMPETITORS: ProductProfile[] = [
       },
     },
     best_for: "Creators and small businesses who want a low-cost per-channel scheduler with a free tier and solid developer tooling.",
-    sources: ["https://buffer.com/pricing", "https://support.buffer.com/articles/supported-channels-LM3P7Y4zsp", "https://support.buffer.com/article/562-using-youtube-shorts-with-buffer", "https://developers.buffer.com/guides/introduction.html", "https://developers.buffer.com/llms.txt", "https://developers.buffer.com/guides/integrations/mcp", "https://buffer.com/integrations/zapier", "https://buffer.com/integrations/make", "https://buffer.com/integrations/n8n", "https://support.buffer.com/article/980-connecting-buffer-to-automation-tools-and-ai-assistants"],
-    checked: "2026-12-02",
+    sources: ["https://buffer.com/pricing", "https://support.buffer.com/articles/supported-channels-LM3P7Y4zsp", "https://support.buffer.com/article/562-using-youtube-shorts-with-buffer", "https://developers.buffer.com/guides/introduction.html", "https://developers.buffer.com/llms.txt", "https://developers.buffer.com/guides/integrations/mcp", "https://buffer.com/integrations/zapier", "https://buffer.com/integrations/make", "https://buffer.com/integrations/n8n", "https://support.buffer.com/article/980-connecting-buffer-to-automation-tools-and-ai-assistants", "https://buffer.com/pricing.md"],
+    checked: "2026-12-03",
   },
   {
     key: "hootsuite",
@@ -461,6 +507,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$99 per user per month billed annually ($149 monthly)",
       source: "https://www.hootsuite.com/plans",
+      price_at: {
+        "1": {
+          price: 149,
+          plan: "Standard",
+          note: "Up to 10 social accounts, per user",
+        },
+        "10": {
+          price: 149,
+          plan: "Standard",
+          note: "Up to 10 social accounts, per user",
+        },
+        "50": {
+          price: 299,
+          plan: "Professional",
+          note: "Unlimited social accounts, per user",
+        },
+        "100": {
+          price: 299,
+          plan: "Professional",
+          note: "Unlimited social accounts, per user",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "yes",
@@ -621,7 +690,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Mid-size and enterprise teams that need publishing, inbox, listening and advocacy in one per-seat suite.",
     sources: ["https://www.hootsuite.com/plans", "https://www.hootsuite.com/platform/publish", "https://www.hootsuite.com/integrations/mcp", "https://www.hootsuite.com/llms.txt", "https://hootsuite.com/docs", "https://www.hootsuite.com/whats-new/schedule-your-first-comment-on-instagram-posts-in-create", "https://zapier.com/apps/hootsuite/integrations", "https://www.make.com/integrations/hootsuite"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "sprout-social",
@@ -671,6 +740,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$79 per seat per month billed annually ($99 monthly)",
       source: "https://sproutsocial.com/pricing/",
+      price_at: {
+        "1": {
+          price: 99,
+          plan: "Essentials",
+          note: "Up to 5 profiles, per seat, monthly billing",
+        },
+        "10": {
+          price: 299,
+          plan: "Professional",
+          note: "Unlimited profiles per seat; billing term not stated",
+        },
+        "50": {
+          price: 299,
+          plan: "Professional",
+          note: "Unlimited profiles per seat; billing term not stated",
+        },
+        "100": {
+          price: 299,
+          plan: "Professional",
+          note: "Unlimited profiles per seat; billing term not stated",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "yes",
@@ -825,7 +917,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Larger marketing and customer-care teams that prioritise reporting, inbox workflows and enterprise integrations over price.",
     sources: ["https://sproutsocial.com/pricing/", "https://sproutsocial.com/integrations/", "https://sproutsocial.com/features/social-media-publishing/", "https://api.sproutsocial.com/docs", "https://support.sproutsocial.com/hc/en-us/articles/40034843877901-How-do-I-schedule-a-first-comment-in-Sprout", "https://support.sproutsocial.com/hc/en-us/articles/115005864203", "https://sproutsocial.com/llms.txt", "https://zapier.com/apps/sprout-social/integrations", "https://apps.make.com/sprout-social-h1emgt"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "later",
@@ -861,6 +953,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$18.75 per month billed yearly ($25 billed monthly)",
       source: "https://later.com/pricing/",
+      price_at: {
+        "1": {
+          price: 18.75,
+          plan: "Starter",
+          note: "Billed yearly; 1 social set, 8 profiles (one per platform)",
+        },
+        "10": {
+          price: 37.5,
+          plan: "Growth",
+          note: "Billed yearly; 2 sets, 16 profiles (two per platform)",
+        },
+        "50": {
+          price: 93.75,
+          plan: "Scale",
+          note: "Billed yearly; $82.50 + 1 extra set $11.25 = 56 profiles",
+        },
+        "100": {
+          price: 161.25,
+          plan: "Scale",
+          note: "Billed yearly; $82.50 + 7 extra sets × $11.25 = 104 profiles",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "yes",
@@ -1021,7 +1136,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Instagram- and TikTok-focused creators and small brands who want a visual planner and Link in Bio rather than API access.",
     sources: ["https://later.com/pricing/", "https://later.com/social-media-scheduler/", "https://help.later.com/hc/articles/360060842914", "https://help.later.com/hc/en-us/articles/33709975610135-Ending-Support-for-X-formerly-Twitter", "https://help.later.com/hc/articles/360043099194", "https://docs.reporting.api.later.com/", "https://zapier.com/apps/later-com/integrations", "https://www.socialpilot.co/blog/later-pricing", "https://www.socialync.io/blog/later-pricing-2026"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "agorapulse",
@@ -1064,6 +1179,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$79 per user per month billed annually ($99 monthly)",
       source: "https://www.agorapulse.com/pricing/",
+      price_at: {
+        "1": {
+          price: 99,
+          plan: "Standard",
+          note: "10 profiles included, per user, monthly billing",
+        },
+        "10": {
+          price: 99,
+          plan: "Standard",
+          note: "10 profiles included, per user, monthly billing",
+        },
+        "50": {
+          price: 699,
+          plan: "Standard",
+          note: "$99 + 40 extra profiles × $15",
+        },
+        "100": {
+          price: 1449,
+          plan: "Standard",
+          note: "$99 + 90 extra profiles × $15",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "yes",
@@ -1228,7 +1366,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Agencies and marketing teams that want inbox moderation, approvals and ROI reporting alongside publishing.",
     sources: ["https://www.agorapulse.com/pricing/", "https://agorapulse.com/integrations", "https://www.agorapulse.com/llms.txt", "https://www.agorapulse.com/blog/agorapulse-news/agorapulse-mcp-announcement/", "https://support.agorapulse.com/en/articles/9155447-analytics-open-api", "https://support.agorapulse.com/en/articles/12277852-how-to-use-the-zapier-integration-with-agorapulse", "https://support.agorapulse.com/en/articles/8773180-choosing-a-custom-thumbnail-for-a-video", "https://agorapulse.com/release-notes/twitter-threads-first-comments-facebook-linkedin", "https://npmjs.com/package/@agorapulse/mcp"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "sendible",
@@ -1278,6 +1416,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$35 per month (third-party figure; site hides amounts)",
       source: "https://www.sendible.com/pricing",
+      price_at: {
+        "1": {
+          price: 35,
+          plan: "Core",
+          note: "6 profiles; site hides amounts, third-party figure",
+        },
+        "10": {
+          price: 99,
+          plan: "Plus",
+          note: "18 profiles; site hides amounts, third-party figure",
+        },
+        "50": {
+          price: 299,
+          plan: "Elite",
+          note: "90 profiles; site hides amounts, third-party figure",
+        },
+        "100": {
+          price: 750,
+          plan: "Enterprise",
+          note: "300 profiles; site hides amounts, third-party figure",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "yes",
@@ -1438,8 +1599,8 @@ export const COMPETITORS: ProductProfile[] = [
       },
     },
     best_for: "Agencies managing many client workspaces who want unlimited users, approvals and white-label reporting.",
-    sources: ["https://www.sendible.com/pricing", "https://www.sendible.com/features", "https://www.sendible.com/integrations", "https://www.sendible.com/integrations/zapier", "https://support.sendible.com/hc/en-us/articles/115000122106", "https://www.sendible.com/changelog", "https://zapier.com/apps/sendible/integrations", "https://contentstudio.io/blog/sendible-pricing", "https://www.socialync.io/blog/sendible-pricing-2026"],
-    checked: "2026-12-02",
+    sources: ["https://www.sendible.com/pricing", "https://www.sendible.com/features", "https://www.sendible.com/integrations", "https://www.sendible.com/integrations/zapier", "https://support.sendible.com/hc/en-us/articles/115000122106", "https://www.sendible.com/changelog", "https://zapier.com/apps/sendible/integrations", "https://contentstudio.io/blog/sendible-pricing", "https://www.socialync.io/blog/sendible-pricing-2026", "https://frontdeskreview.com/software/social-media-management/sendible/"],
+    checked: "2026-12-03",
   },
   {
     key: "socialpilot",
@@ -1482,6 +1643,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$28 per month billed annually ($32 monthly) for 10 accounts",
       source: "https://www.socialpilot.co/pricing",
+      price_at: {
+        "1": {
+          price: 32,
+          plan: "Business",
+          note: "10 accounts, 2 users; no smaller plan listed",
+        },
+        "10": {
+          price: 32,
+          plan: "Business",
+          note: "10 accounts included",
+        },
+        "50": {
+          price: 160,
+          plan: "Agency Plus",
+          note: "50 accounts included",
+        },
+        "100": {
+          price: 360,
+          plan: "Agency Plus",
+          note: "$160 + 50 extra accounts × $4",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "yes",
@@ -1639,7 +1823,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Small agencies and businesses that want client approvals, bulk scheduling and an MCP server at a low flat price.",
     sources: ["https://www.socialpilot.co/pricing", "https://www.socialpilot.co/features", "https://www.socialpilot.co/plans", "https://www.socialpilot.co/product-update/mcp-server", "https://www.socialpilot.co/llms.txt", "https://help.socialpilot.co/article/805-how-to-use-zapier-with-socialpilot", "https://help.socialpilot.co/article/890-how-to-connect-socialpilot-with-zapier-using-mcp-server", "https://zapier.com/mcp/socialpilot"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "metricool",
@@ -1682,6 +1866,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$25 per month (Starter, 5 brands); X is a $12 per account add-on",
       source: "https://metricool.com/pricing/",
+      price_at: {
+        "1": {
+          price: 0,
+          plan: "Free",
+          note: "1 brand, 20 posts/month; no X or LinkedIn",
+        },
+        "10": {
+          price: 25,
+          plan: "Starter",
+          note: "2 brands; a brand holds one account on 9 networks",
+        },
+        "50": {
+          price: 45,
+          plan: "Starter",
+          note: "6 brands of 9 networks; Starter up to 10 brands",
+        },
+        "100": {
+          price: 67,
+          plan: "Advanced",
+          note: "12 brands of 9 networks; X excluded (paid add-on)",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "yes",
@@ -1838,8 +2045,8 @@ export const COMPETITORS: ProductProfile[] = [
       },
     },
     best_for: "Creators and small agencies who want analytics-led planning across many brands with a usable free tier.",
-    sources: ["https://metricool.com/pricing/", "https://metricool.com/integrations/", "https://metricool.com/metricool-mcp/", "https://metricool.com/metricool-api-guide/", "https://help.metricool.com/en/article/how-to-schedule-posts-in-batch-with-a-csv-file-in-metricool-3wihqx/", "https://help.metricool.com/how-to-schedule-threads-in-metricool-qq3fr", "https://metricool.com/zapier-with-metricool/", "https://claude.com/connectors/metricool-social-media-management", "https://openai.com/business/plugins/metricool/", "https://metricool.com/llms.txt"],
-    checked: "2026-12-02",
+    sources: ["https://metricool.com/pricing/", "https://metricool.com/integrations/", "https://metricool.com/metricool-mcp/", "https://metricool.com/metricool-api-guide/", "https://help.metricool.com/en/article/how-to-schedule-posts-in-batch-with-a-csv-file-in-metricool-3wihqx/", "https://help.metricool.com/how-to-schedule-threads-in-metricool-qq3fr", "https://metricool.com/zapier-with-metricool/", "https://claude.com/connectors/metricool-social-media-management", "https://openai.com/business/plugins/metricool/", "https://metricool.com/llms.txt", "https://help.metricool.com/how-to-connect-social-media-and-ad-platforms-to-metricool-qrkvn.md"],
+    checked: "2026-12-03",
   },
   {
     key: "publer",
@@ -1882,6 +2089,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$5 per month for one social account (Professional)",
       source: "https://publer.com/help/en/article/what-are-publers-plans-and-pricing-15h4yqh/",
+      price_at: {
+        "1": {
+          price: 0,
+          plan: "Free",
+          note: "Up to 3 accounts excluding X; 10 scheduled posts each",
+        },
+        "10": {
+          price: 37,
+          plan: "Professional",
+          note: "$5 + 8 extra × $4; every 10th account free",
+        },
+        "50": {
+          price: 181,
+          plan: "Professional",
+          note: "$5 + 44 extra × $4; 5 accounts free",
+        },
+        "100": {
+          price: 361,
+          plan: "Professional",
+          note: "$5 + 89 extra × $4; 10 accounts free",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "yes",
@@ -2035,8 +2265,8 @@ export const COMPETITORS: ProductProfile[] = [
       },
     },
     best_for: "Budget-conscious individuals and small teams who want many networks, including Telegram and Mastodon, priced per account.",
-    sources: ["https://publer.com/help/en/article/what-are-publers-plans-and-pricing-15h4yqh/", "https://publer.com/help/en/article/what-social-networks-are-supported-npoun1/", "https://publer.com/docs/llms.txt", "https://publer.com/docs/getting-started/authentication", "https://publer.com/help/en/article/how-to-add-follow-up-comments-to-my-posts-qym287/", "https://publer.com/help/en/article/how-to-schedule-xtwitter-threads-1nwuyrd/", "https://publer.com/help/en/article/how-to-set-up-and-use-publers-mcp-server-14orlq0/", "https://publer.com/help/en/article/how-to-connect-to-zapier-and-automate-your-workflows-18mun8n/", "https://publer.com/blog/auto-comment-share-delete-posts-by-performance/"],
-    checked: "2026-12-02",
+    sources: ["https://publer.com/help/en/article/what-are-publers-plans-and-pricing-15h4yqh/", "https://publer.com/help/en/article/what-social-networks-are-supported-npoun1/", "https://publer.com/docs/llms.txt", "https://publer.com/docs/getting-started/authentication", "https://publer.com/help/en/article/how-to-add-follow-up-comments-to-my-posts-qym287/", "https://publer.com/help/en/article/how-to-schedule-xtwitter-threads-1nwuyrd/", "https://publer.com/help/en/article/how-to-set-up-and-use-publers-mcp-server-14orlq0/", "https://publer.com/help/en/article/how-to-connect-to-zapier-and-automate-your-workflows-18mun8n/", "https://publer.com/blog/auto-comment-share-delete-posts-by-performance/", "https://www.socialync.io/blog/publer-pricing-2026.md"],
+    checked: "2026-12-03",
   },
   {
     key: "socialbee",
@@ -2093,6 +2323,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$29 per month (Bootstrap, 5 profiles)",
       source: "https://socialbee.com/pricing/",
+      price_at: {
+        "1": {
+          price: 29,
+          plan: "Bootstrap",
+          note: "5 profiles, 1 user",
+        },
+        "10": {
+          price: 44,
+          plan: "Bootstrap",
+          note: "$29 + one 5-profile add-on $15",
+        },
+        "50": {
+          price: 164,
+          plan: "Bootstrap",
+          note: "$29 + nine 5-profile add-ons × $15",
+        },
+        "100": {
+          price: 314,
+          plan: "Bootstrap",
+          note: "$29 + nineteen 5-profile add-ons × $15; no cap stated",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "yes",
@@ -2240,7 +2493,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Small businesses that want an evergreen content queue by category rather than developer or agent access.",
     sources: ["https://socialbee.com/pricing/", "https://socialbee.com/integrations/", "https://socialbee.com/features/", "https://help.socialbee.com/article/80-how-do-i-import-content-via-csv", "https://supergood.ai/api-report-card/socialbee", "https://apps.make.com/socialbee", "https://zapier.com/mcp/socialbee", "https://socialbee.com/llms.txt"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "vista-social",
@@ -2283,6 +2536,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$99 per month (Professional, 15 profiles); X is $29 per profile add-on",
       source: "https://vistasocial.com/llms.txt",
+      price_at: {
+        "1": {
+          price: 99,
+          plan: "Professional",
+          note: "15 profiles, 2 users",
+        },
+        "10": {
+          price: 99,
+          plan: "Professional",
+          note: "15 profiles, 2 users",
+        },
+        "50": {
+          price: 449,
+          plan: "Scale",
+          note: "70 profiles; extra-profile price not listed",
+        },
+        "100": {
+          price: null,
+          plan: null,
+          note: "Scale caps at 70; extra sets unpriced; Enterprise quote",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "yes",
@@ -2433,7 +2709,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Agencies and multi-location brands that want inbox, reviews, listening and publishing in one tool with MCP access.",
     sources: ["https://vistasocial.com/pricing/", "https://vistasocial.com/llms.txt", "https://vistasocial.com/integrations/", "https://vistasocial.com/integrations/mcp/", "https://support.vistasocial.com/hc/en-us/articles/32993061787035-Vista-Social-API", "https://support.vistasocial.com/hc/en-us/articles/46525029430299-Vista-Social-s-Available-MCP-Tools", "https://support.vistasocial.com/hc/en-us/articles/10598636403227-Zapier-Integration-Overview", "https://support.vistasocial.com/hc/en-us/articles/44605437081371"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "loomly",
@@ -2469,6 +2745,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$65 per month (Starter, 12 accounts; $49 billed annually)",
       source: "https://www.loomly.com/pricing",
+      price_at: {
+        "1": {
+          price: 65,
+          plan: "Starter",
+          note: "12 social accounts, 3 users, monthly billing",
+        },
+        "10": {
+          price: 65,
+          plan: "Starter",
+          note: "12 social accounts, 3 users, monthly billing",
+        },
+        "50": {
+          price: 332,
+          plan: "Beyond",
+          note: "60 social accounts, monthly billing",
+        },
+        "100": {
+          price: null,
+          plan: null,
+          note: "61+ accounts: Enterprise only, quote",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "yes",
@@ -2617,7 +2916,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Marketing teams that prioritise approval workflows and brand calendars over automation or agent access.",
     sources: ["https://www.loomly.com/pricing", "https://www.loomly.com/integrations", "https://www.loomly.com/features", "https://www.loomly.com/ai-content-creation", "https://intercom.help/loomly/en/articles/1897339-which-social-media-platforms-does-loomly-support", "https://intercom.help/loomly/en/articles/3647434-how-to-use-zapier-to-connect-loomly-with-other-apps", "https://supergood.ai/api-report-card/loomly"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "planable",
@@ -2660,6 +2959,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$33 per workspace per month (Basic); analytics and inbox are add-ons",
       source: "https://planable.io/pricing",
+      price_at: {
+        "1": {
+          price: 33,
+          plan: "Basic",
+          note: "4 social pages per workspace",
+        },
+        "10": {
+          price: 49,
+          plan: "Pro",
+          note: "10 social pages per workspace",
+        },
+        "50": {
+          price: 245,
+          plan: "Pro",
+          note: "5 Pro workspaces × $49, 10 pages each",
+        },
+        "100": {
+          price: 490,
+          plan: "Pro",
+          note: "10 Pro workspaces × $49, 10 pages each",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "yes",
@@ -2816,7 +3138,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Agencies that need client approvals and unlimited collaborators per workspace, with AI-agent drafting into that flow.",
     sources: ["https://planable.io/pricing", "https://planable.io/integrations", "https://planable.io/features", "https://planable.io/guides/planable-public-api/", "https://planable.io/mcp-ecosystem/", "https://planable.io/guides/planable-mcp-connector-chatgpt/", "https://planable.io/guides/zapier-integration-in-planable/", "https://help.planable.io/hc/en-us/articles/27538577098780-How-to-connect-Planable-MCP-to-your-AI-tools"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "typefully",
@@ -2859,6 +3181,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$20 per social set per month (Business); Creator is $99 per year",
       source: "https://opentweet.io/blog/typefully-pricing-2026",
+      price_at: {
+        "1": {
+          price: 0,
+          plan: "Free",
+          note: "1 social set, 10 posts/month; third-party figure",
+        },
+        "10": {
+          price: 40,
+          plan: "Business",
+          note: "2 sets × $20; a set holds one account on 5 networks",
+        },
+        "50": {
+          price: 200,
+          plan: "Business",
+          note: "10 sets × $20; 5 networks per set",
+        },
+        "100": {
+          price: 400,
+          plan: "Business",
+          note: "20 sets × $20; Business allows up to 50 sets",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "no",
@@ -3011,8 +3356,8 @@ export const COMPETITORS: ProductProfile[] = [
       },
     },
     best_for: "Text-first creators on X, LinkedIn, Threads and Bluesky who want a clean editor plus API, MCP and agent skills.",
-    sources: ["https://typefully.com/llms.txt", "https://typefully.com/index.md", "https://typefully.com/docs/api.md", "https://typefully.com/changelog/all-new-api-zapier-integration-mcp-and-126", "https://support.typefully.com/en/articles/13128440-typefully-mcp-server", "https://claude.com/connectors/typefully", "https://opentweet.io/blog/typefully-pricing-2026"],
-    checked: "2026-12-02",
+    sources: ["https://typefully.com/llms.txt", "https://typefully.com/index.md", "https://typefully.com/docs/api.md", "https://typefully.com/changelog/all-new-api-zapier-integration-mcp-and-126", "https://support.typefully.com/en/articles/13128440-typefully-mcp-server", "https://claude.com/connectors/typefully", "https://opentweet.io/blog/typefully-pricing-2026", "https://support.typefully.com/en/articles/8717640-connect-multiple-accounts", "https://socialk.it/en/vs/typefully"],
+    checked: "2026-12-03",
   },
   {
     key: "feedhive",
@@ -3055,6 +3400,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$19 per month (Creator, 4 accounts); site shows EUR in some regions",
       source: "https://www.feedhive.com/pricing",
+      price_at: {
+        "1": {
+          price: 15,
+          plan: "Creator",
+          note: "Billed yearly; 4 accounts; monthly price not shown",
+        },
+        "10": {
+          price: 22,
+          plan: "Brand",
+          note: "Billed yearly; 10 accounts",
+        },
+        "50": {
+          price: 69,
+          plan: "Business",
+          note: "Billed yearly; 100 accounts",
+        },
+        "100": {
+          price: 69,
+          plan: "Business",
+          note: "Billed yearly; 100 accounts",
+        },
+      },
+      price_currency: "EUR",
     },
     channels: {
       youtube: "yes",
@@ -3210,7 +3578,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Creators and small agencies who want recycling and conditional reposting with full API, CLI and MCP access for agents.",
     sources: ["https://www.feedhive.com/", "https://www.feedhive.com/pricing", "https://www.feedhive.com/integrations", "https://docs.feedhive.com/rest-api/introduction", "https://docs.feedhive.com/mcp", "https://docs.feedhive.com/cli", "https://docs.feedhive.com/webhooks/introduction", "https://docs.feedhive.com/automation-integrations/zapier", "https://www.feedhive.com/llms.txt", "https://socialrails.com/blog/feedhive-pricing"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "pallyy",
@@ -3253,6 +3621,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$25 per month for one social set",
       source: "https://pallyy.com/pricing",
+      price_at: {
+        "1": {
+          price: 0,
+          plan: "Free",
+          note: "1 set, up to 11 accounts; 15 posts/month",
+        },
+        "10": {
+          price: 0,
+          plan: "Free",
+          note: "1 set holds up to 11 accounts; 15 posts/month",
+        },
+        "50": {
+          price: 65,
+          plan: "Pro",
+          note: "5 sets of 11: $25 + 4 extra sets × $10",
+        },
+        "100": {
+          price: 99,
+          plan: "Agency",
+          note: "10 sets of up to 11 accounts each",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "yes",
@@ -3410,7 +3801,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Small agencies and brands that want an affordable all-in-one scheduler with inbox, approvals and client reports.",
     sources: ["https://pallyy.com/pricing", "https://pallyy.com/integrations", "https://pallyy.com/features.md", "https://pallyy.com/llms.txt", "https://pallyy.com/docs/api", "https://pallyy.com/docs/api/mcp/claude", "https://pallyy.com/integrations/twitter", "https://pallyy.com/help/video-cover-images"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "mixpost",
@@ -3471,6 +3862,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$29 per month (Cloud) or $299 one-time self-hosted Pro",
       source: "https://mixpost.app/pricing",
+      price_at: {
+        "1": {
+          price: 29,
+          plan: "Cloud Spark",
+          note: "11 channels, 1 user",
+        },
+        "10": {
+          price: 29,
+          plan: "Cloud Spark",
+          note: "11 channels, 1 user",
+        },
+        "50": {
+          price: 149,
+          plan: "Cloud Agency",
+          note: "180 channels; self-hosted Pro $299 one-time, unlimited",
+        },
+        "100": {
+          price: 149,
+          plan: "Cloud Agency",
+          note: "180 channels; self-hosted Pro $299 one-time, unlimited",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "yes",
@@ -3630,7 +4044,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Teams and agencies that want a self-hosted, one-time-licence scheduler, or developers building a white-label SaaS on it.",
     sources: ["https://mixpost.app/pricing", "https://mixpost.app/features", "https://mixpost.app/self-hosted", "https://github.com/inovector/mixpost", "https://docs.mixpost.app/", "https://docs.mixpost.app/api/", "https://docs.mixpost.app/mcp/"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "blotato",
@@ -3666,6 +4080,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$29 per month for 5 accounts",
       source: "https://www.blotato.com/pricing",
+      price_at: {
+        "1": {
+          price: 29,
+          plan: "Solo",
+          note: "5 accounts included",
+        },
+        "10": {
+          price: 54,
+          plan: "Solo",
+          note: "$29 + 5 extra × $5",
+        },
+        "50": {
+          price: 97,
+          plan: "Team",
+          note: "50 accounts included",
+        },
+        "100": {
+          price: 197,
+          plan: "Agency",
+          note: "100 accounts included",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "yes",
@@ -3828,7 +4265,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Creators and automation builders who publish through n8n, Make or AI agents and want AI image/video generation bundled in.",
     sources: ["https://www.blotato.com/pricing", "https://www.blotato.com/", "https://www.blotato.com/llms.txt", "https://help.blotato.com/api/getting-started", "https://help.blotato.com/rest-api-reference/openapi-reference", "https://www.blotato.com/blog/zapier-social-media-automation", "https://help.blotato.com/api/publish-post/get-post"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "ayrshare",
@@ -3871,6 +4308,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$149 per month for one profile",
       source: "https://www.ayrshare.com/pricing/",
+      price_at: {
+        "1": {
+          price: 149,
+          plan: "Premium",
+          note: "1 profile, up to 14 accounts, single user",
+        },
+        "10": {
+          price: 149,
+          plan: "Premium",
+          note: "1 profile holds up to 14 accounts, one per network",
+        },
+        "50": {
+          price: 299,
+          plan: "Launch",
+          note: "4 profiles of 14; Launch allows 10 profiles",
+        },
+        "100": {
+          price: 299,
+          plan: "Launch",
+          note: "8 profiles of 14; Launch allows 10 profiles",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "yes",
@@ -4031,7 +4491,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Developers and SaaS products embedding social posting for many end users through an API.",
     sources: ["https://www.ayrshare.com/pricing/", "https://www.ayrshare.com/docs/apis/post/social-networks/overview", "https://www.ayrshare.com/docs/apis/post/post", "https://www.ayrshare.com/docs/apis/post/social-networks/youtube", "https://www.ayrshare.com/docs/apis/post/social-networks/x-twitter", "https://www.ayrshare.com/integrations.md", "https://www.ayrshare.com/docs/additional/mcp-action-server", "https://www.ayrshare.com/llms.txt"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "post-bridge",
@@ -4067,6 +4527,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$39 per month for 15 accounts",
       source: "https://www.post-bridge.com/pricing",
+      price_at: {
+        "1": {
+          price: 39,
+          plan: "Marketer",
+          note: "15 accounts; free plan account limit not stated",
+        },
+        "10": {
+          price: 39,
+          plan: "Marketer",
+          note: "15 accounts included",
+        },
+        "50": {
+          price: 99,
+          plan: "Operator",
+          note: "99 accounts included",
+        },
+        "100": {
+          price: 100,
+          plan: "Operator",
+          note: "$99 for 99 + 1 extra × $1",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "yes",
@@ -4222,7 +4705,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Solo founders who want cheap unlimited cross-posting plus an MCP/CLI path for AI agents.",
     sources: ["https://www.post-bridge.com/pricing", "https://www.post-bridge.com/", "https://www.post-bridge.com/llms.txt", "https://post-bridge.com/llms-full.txt", "https://post-bridge.com/mcp/docs"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "upload-post",
@@ -4272,6 +4755,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$24 per month for 5 profiles",
       source: "https://upload-post.com/pricing",
+      price_at: {
+        "1": {
+          price: 0,
+          plan: "Free",
+          note: "2 profiles, 10 uploads/month, no TikTok",
+        },
+        "10": {
+          price: 0,
+          plan: "Free",
+          note: "1 profile, one account per platform (22); no TikTok",
+        },
+        "50": {
+          price: 24,
+          plan: "Basic",
+          note: "3 profiles of 22 platforms; Basic allows 5",
+        },
+        "100": {
+          price: 24,
+          plan: "Basic",
+          note: "5 profiles of 22 platforms; Basic allows 5",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "yes",
@@ -4429,7 +4935,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Developers and resellers who need the widest platform coverage behind one API with white-label connect pages.",
     sources: ["https://upload-post.com/pricing", "https://upload-post.com/", "https://upload-post.com/llms-full.txt", "https://docs.upload-post.com/", "https://upload-post.com/zapier-integration-guide"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "zernio",
@@ -4471,6 +4977,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$6 per connected account per month after 2 free accounts",
       source: "https://zernio.com/pricing",
+      price_at: {
+        "1": {
+          price: 0,
+          plan: "Pay per account",
+          note: "First 2 accounts free, all features",
+        },
+        "10": {
+          price: 48,
+          plan: "Pay per account",
+          note: "2 free + 8 × $6",
+        },
+        "50": {
+          price: 168,
+          plan: "Pay per account",
+          note: "$48 + 40 × $3, graduated",
+        },
+        "100": {
+          price: 318,
+          plan: "Pay per account",
+          note: "$48 + 90 × $3, graduated",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "yes",
@@ -4624,7 +5153,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Products and AI agents that need API-first posting, inbox and conversion tracking on their customers' behalf with usage-based pricing.",
     sources: ["https://zernio.com/pricing", "https://zernio.com/", "https://docs.zernio.com/llms.txt", "https://docs.zernio.com/platforms", "https://docs.zernio.com/resources/mcp", "https://docs.zernio.com/resources/integrations/zapier", "https://zernio.com/changelog/bulk-upload-500-social-media-posts-with-csv"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "nuelink",
@@ -4674,6 +5203,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$24 per month for 10 channels",
       source: "https://nuelink.com/pricing",
+      price_at: {
+        "1": {
+          price: 24,
+          plan: "Standard",
+          note: "10 channels, 1 brand",
+        },
+        "10": {
+          price: 24,
+          plan: "Standard",
+          note: "10 channels, 1 brand",
+        },
+        "50": {
+          price: 84,
+          plan: "Business",
+          note: "60 channels",
+        },
+        "100": {
+          price: 120,
+          plan: "Agency",
+          note: "100 channels",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "yes",
@@ -4832,7 +5384,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "E-commerce stores, bloggers and podcasters who want new products and content auto-posted across many channels.",
     sources: ["https://nuelink.com/pricing", "https://nuelink.com/features", "https://nuelink.com/llms.txt", "https://nuelink.com/agents", "https://nuelink.com/features/scheduling", "https://nuelink.com/features/automations", "https://nuelink.com/integrations", "https://docs.nuelink.com/", "https://zapier.com/mcp/nuelink"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "contentstudio",
@@ -4875,6 +5427,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$19 per month (Standard, promotional; regular $29)",
       source: "https://contentstudio.io/pricing",
+      price_at: {
+        "1": {
+          price: 29,
+          plan: "Standard",
+          note: "5 accounts; $19/mo billed yearly",
+        },
+        "10": {
+          price: 69,
+          plan: "Advanced",
+          note: "10 accounts; $42/mo billed yearly",
+        },
+        "50": {
+          price: null,
+          plan: null,
+          note: "Agency Unlimited lists 25 accounts; extra account price not listed",
+        },
+        "100": {
+          price: null,
+          plan: null,
+          note: "Agency Unlimited lists 25 accounts; extra account price not listed",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "yes",
@@ -5040,7 +5615,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Agencies and teams that want client workspaces, approvals and a social inbox with a full developer API and MCP server.",
     sources: ["https://contentstudio.io/pricing", "https://contentstudio.io/integrations", "https://contentstudio.io/social-media-api", "https://contentstudio.io/llms.txt", "https://docs.contentstudio.io/article/1172-contentstudio-mcp-server", "https://api-prod.contentstudio.io/guide", "https://docs.contentstudio.io/articles/public-webhooks-in-contentstudio-7712cb06"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "tailwind",
@@ -5083,6 +5658,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$14.99 per Pinterest account per month (scheduling plan from $29.99)",
       source: "https://www.tailwindapp.com/pricing",
+      price_at: {
+        "1": {
+          price: 29.99,
+          plan: "Pin Scheduling & Creation",
+          note: "Per Pinterest account; Pinterest only",
+        },
+        "10": {
+          price: 299.9,
+          plan: "Pin Scheduling & Creation",
+          note: "10 × $29.99 per Pinterest account",
+        },
+        "50": {
+          price: 1499.5,
+          plan: "Pin Scheduling & Creation",
+          note: "50 × $29.99 per Pinterest account",
+        },
+        "100": {
+          price: 2999,
+          plan: "Pin Scheduling & Creation",
+          note: "100 × $29.99 per Pinterest account",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "no",
@@ -5234,7 +5832,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Small businesses and bloggers whose social strategy is centred on Pinterest.",
     sources: ["https://www.tailwindapp.com/pricing", "https://www.tailwindapp.com/features", "https://www.tailwindapp.com/llms.txt", "https://zapier.com/apps/tailwind/integrations"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "taplio",
@@ -5273,6 +5871,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$39 per month (Starter)",
       source: "https://taplio.com/pricing",
+      price_at: {
+        "1": {
+          price: 39,
+          plan: "Starter",
+          note: "Your one LinkedIn account",
+        },
+        "10": {
+          price: null,
+          plan: null,
+          note: "Channel limit not stated",
+        },
+        "50": {
+          price: null,
+          plan: null,
+          note: "Channel limit not stated",
+        },
+        "100": {
+          price: null,
+          plan: null,
+          note: "Channel limit not stated",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "no",
@@ -5428,7 +6049,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Individuals and ghostwriters focused solely on growing a LinkedIn presence with AI help.",
     sources: ["https://taplio.com/pricing", "https://taplio.com/", "https://taplio.com/llms.txt", "https://taplio.com/blog/linkedin-mcp-claude", "https://zapier.com/apps/taplio/integrations"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "tweet-hunter",
@@ -5464,6 +6085,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$29 per month (Discover, 1 X account)",
       source: "https://tweethunter.io/pricing",
+      price_at: {
+        "1": {
+          price: 29,
+          plan: "Discover",
+          note: "1 X account",
+        },
+        "10": {
+          price: 199,
+          plan: "Enterprise",
+          note: "Unlimited X accounts; X only",
+        },
+        "50": {
+          price: 199,
+          plan: "Enterprise",
+          note: "Unlimited X accounts; X only",
+        },
+        "100": {
+          price: 199,
+          plan: "Enterprise",
+          note: "Unlimited X accounts; X only",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "no",
@@ -5618,7 +6262,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Creators and ghostwriters who publish only on X and want AI writing plus engagement automations.",
     sources: ["https://tweethunter.io/pricing", "https://tweethunter.io/", "https://zapier.com/apps/tweet-hunter/integrations", "https://intercom.help/tweethunter/en/articles/10093388-how-does-scheduling-work"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "hopper-hq",
@@ -5647,6 +6291,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$6 per social account per month",
       source: "https://www.hopperhq.com/pricing/",
+      price_at: {
+        "1": {
+          price: 6,
+          plan: "Grow",
+          note: "$6 per account, 1 user",
+        },
+        "10": {
+          price: 60,
+          plan: "Grow",
+          note: "10 × $6 per account",
+        },
+        "50": {
+          price: 300,
+          plan: "Grow",
+          note: "50 × $6 per account",
+        },
+        "100": {
+          price: 600,
+          plan: "Grow",
+          note: "100 × $6 per account",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "yes",
@@ -5802,7 +6469,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Small businesses that want cheap per-account scheduling with a visual Instagram grid planner.",
     sources: ["https://www.hopperhq.com/pricing/", "https://www.hopperhq.com/features/", "https://www.hopperhq.com/llms.txt"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "oneup",
@@ -5852,6 +6519,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$15 per month (Basic, 5 accounts, promotional; regular $25)",
       source: "https://www.oneupapp.io/price",
+      price_at: {
+        "1": {
+          price: 15,
+          plan: "Basic",
+          note: "5 accounts; promo price, regular $25",
+        },
+        "10": {
+          price: 40,
+          plan: "Basic",
+          note: "$15 + 5 extra × $5",
+        },
+        "50": {
+          price: 144,
+          plan: "Growth",
+          note: "$84 for 30 + 20 × $3",
+        },
+        "100": {
+          price: 260,
+          plan: "Business",
+          note: "$240 for 80 + 20 × $1",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "yes",
@@ -6013,7 +6703,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Small teams that want broad network coverage plus an API and MCP connector at a low flat price.",
     sources: ["https://www.oneupapp.io/price", "https://www.oneupapp.io/", "https://www.oneupapp.io/llms.txt", "https://www.oneupapp.io/agentic-social-media-scheduler", "https://docs.oneupapp.io/docs/overview", "https://help.oneupapp.io/en-us/article/does-oneup-have-an-api-or-mcp-server-or-webhooks-3octje/"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "recurpost",
@@ -6056,6 +6746,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$9 per month (Starter, 2 accounts)",
       source: "https://recurpost.com/pricing/",
+      price_at: {
+        "1": {
+          price: 9,
+          plan: "Starter",
+          note: "2 accounts, 1 user",
+        },
+        "10": {
+          price: 41,
+          plan: "Starter",
+          note: "$9 + 8 extra × $4",
+        },
+        "50": {
+          price: 199,
+          plan: "Agency",
+          note: "$79 for 20 + 30 × $4",
+        },
+        "100": {
+          price: 399,
+          plan: "Agency",
+          note: "$79 for 20 + 80 × $4",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "yes",
@@ -6215,7 +6928,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Agencies and small teams that want evergreen content libraries, client workspaces and white-label reports at a low price.",
     sources: ["https://recurpost.com/pricing/", "https://recurpost.com/features/", "https://recurpost.com/llms.txt", "https://recurpost.com/features/schedule/zapier-automation/", "https://knowledgebase.recurpost.com/recurpost-mcp-server/", "https://developers.recurpost.com/"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "meetedgar",
@@ -6244,6 +6957,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$29.99 per month (Eddie, 5 accounts)",
       source: "https://meetedgar.com/pricing",
+      price_at: {
+        "1": {
+          price: 29.99,
+          plan: "Eddie",
+          note: "5 accounts",
+        },
+        "10": {
+          price: 49.99,
+          plan: "Edgar",
+          note: "25 accounts",
+        },
+        "50": {
+          price: null,
+          plan: null,
+          note: "Max 25 accounts on any plan",
+        },
+        "100": {
+          price: null,
+          plan: null,
+          note: "Max 25 accounts on any plan",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "yes",
@@ -6400,7 +7136,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Solopreneurs and small businesses who want a set-and-forget evergreen library with category-based queues.",
     sources: ["https://meetedgar.com/pricing", "https://meetedgar.com/features", "https://meetedgar.com/integrations", "https://meetedgar.com/blog/how-to-schedule-a-first-comment", "https://help.meetedgar.com/en/articles/281245-bulk-import", "https://zapier.com/apps/edgar/integrations"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "post-planner",
@@ -6450,6 +7186,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$14 per month (Starter, 3 accounts)",
       source: "https://www.postplanner.com/pricing",
+      price_at: {
+        "1": {
+          price: 0,
+          plan: "Free",
+          note: "Free plan: 1 account, 30 scheduled posts",
+        },
+        "10": {
+          price: 59,
+          plan: "Growth",
+          note: "15 accounts, 2 users",
+        },
+        "50": {
+          price: 179,
+          plan: "Agency",
+          note: "50 accounts, 10 users",
+        },
+        "100": {
+          price: 329,
+          plan: "Agency + 50",
+          note: "100 accounts, 20 users",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "yes",
@@ -6606,7 +7365,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Solo creators and small businesses who want a cheap scheduler with content curation and do not need an API or AI-agent access.",
     sources: ["https://www.postplanner.com/pricing", "https://www.postplanner.com/features", "https://help.postplanner.com/", "https://zapier.com/apps/post-planner/integrations"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "coschedule",
@@ -6649,6 +7408,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$39 per month (Starter, 3 profiles)",
       source: "https://coschedule.com/pricing",
+      price_at: {
+        "1": {
+          price: 0,
+          plan: "Free",
+          note: "Free plan: 1 profile, 15 scheduled posts",
+        },
+        "10": {
+          price: 74,
+          plan: "Starter",
+          note: "$39 incl. 3 profiles + 7 × $5 extra",
+        },
+        "50": {
+          price: 274,
+          plan: "Starter",
+          note: "$39 incl. 3 profiles + 47 × $5 extra",
+        },
+        "100": {
+          price: 524,
+          plan: "Starter",
+          note: "$39 incl. 3 profiles + 97 × $5 extra",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "yes",
@@ -6803,7 +7585,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Marketing teams and agencies that want a single calendar for social plus projects, with evergreen automation and approvals, and do not need a public API.",
     sources: ["https://coschedule.com/pricing", "https://coschedule.com/social-calendar", "https://coschedule.com/support/troubleshooting/faqs/does-coschedule-have-a-public-api", "https://coschedule.com/support/social-media/social-messages/first-comment", "https://coschedule.com/support/integrations/miscellaneous-integrations/zapier-with-coschedule", "https://coschedule.com/llms.txt"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "missinglettr",
@@ -6853,6 +7635,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$15 per month (Solo, 3 profiles)",
       source: "https://missinglettr.com/pricing/",
+      price_at: {
+        "1": {
+          price: 15,
+          plan: "Solo",
+          note: "3 profiles; free plan profile limit not stated",
+        },
+        "10": {
+          price: 39,
+          plan: "Pro",
+          note: "10 profiles",
+        },
+        "50": {
+          price: null,
+          plan: null,
+          note: "Agency caps at 25; add-on profile price not listed",
+        },
+        "100": {
+          price: null,
+          plan: null,
+          note: "Agency caps at 25; Enterprise quote only",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "no",
@@ -7008,7 +7813,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Bloggers and small teams who want blog content automatically turned into long-running social campaigns on text-first networks.",
     sources: ["https://missinglettr.com/pricing/", "https://missinglettr.com/", "https://help.missinglettr.com/getting-started/connect-your-social-media-accounts", "https://help.missinglettr.com/integrations"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "dlvr-it",
@@ -7051,6 +7856,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$14.99 per month (Pro, 10 profiles)",
       source: "https://help.dlvrit.com/en/articles/15080088-dlvr-it-plans-overview-free-pro-plus-and-agency",
+      price_at: {
+        "1": {
+          price: 0,
+          plan: "Free",
+          note: "Free plan: 3 profiles, 10 posts a month",
+        },
+        "10": {
+          price: 14.99,
+          plan: "Pro",
+          note: "10 profiles",
+        },
+        "50": {
+          price: 149.58,
+          plan: "Agency",
+          note: "Billed yearly; 250 profiles; extra-profile prices not listed",
+        },
+        "100": {
+          price: 149.58,
+          plan: "Agency",
+          note: "Billed yearly; 250 profiles",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "yes",
@@ -7206,7 +8034,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Publishers and bloggers who want RSS feeds auto-posted to many networks cheaply, with a basic API for scripted posting.",
     sources: ["https://help.dlvrit.com/en/articles/15080088-dlvr-it-plans-overview-free-pro-plus-and-agency", "https://dlvrit.com/features", "https://intercom.help/dlvrit/en/articles/14862156-supported-channels-in-dlvr-it", "https://api.dlvrit.com/1/help", "https://apps.make.com/dlvrit.md"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "postcron",
@@ -7255,6 +8083,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$14.99 per month (Personal)",
       source: "https://pricingsaas.com/companies/postcron",
+      price_at: {
+        "1": {
+          price: 0,
+          plan: "Free",
+          note: "Free version: 3 accounts, limited pending posts",
+        },
+        "10": {
+          price: 14.99,
+          plan: "Personal",
+          note: "11 accounts: max 1 X, 2 Instagram",
+        },
+        "50": {
+          price: 199,
+          plan: "Enterprise",
+          note: "148 accounts; Corporate caps at 44",
+        },
+        "100": {
+          price: 199,
+          plan: "Enterprise",
+          note: "148 accounts: 8 X, 40 Instagram, 100 others",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "unknown",
@@ -7401,8 +8252,8 @@ export const COMPETITORS: ProductProfile[] = [
       },
     },
     best_for: "Small businesses that bulk-schedule hundreds of image posts from a spreadsheet to Instagram, Facebook and Pinterest on a budget.",
-    sources: ["https://postcron.com/en/", "https://pricingsaas.com/companies/postcron", "https://postcron.com/llms.txt", "https://zapier.com/apps/postcron/integrations"],
-    checked: "2026-12-02",
+    sources: ["https://postcron.com/en/", "https://pricingsaas.com/companies/postcron", "https://postcron.com/llms.txt", "https://zapier.com/apps/postcron/integrations", "https://intercom.help/postcron/en/articles/6899353-how-many-social-accounts-can-i-manage-with-postcron"],
+    checked: "2026-12-03",
   },
   {
     key: "oktopost",
@@ -7431,6 +8282,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "Custom (pricing estimator shows from $999 per month, billed annually)",
       source: "https://www.oktopost.com/pricing/",
+      price_at: {
+        "1": {
+          price: null,
+          plan: null,
+          note: "Quote only; estimator starts at $999/mo billed yearly",
+        },
+        "10": {
+          price: null,
+          plan: null,
+          note: "Quote only; estimator starts at $999/mo billed yearly",
+        },
+        "50": {
+          price: null,
+          plan: null,
+          note: "Quote only; estimator starts at $999/mo billed yearly",
+        },
+        "100": {
+          price: null,
+          plan: null,
+          note: "Quote only; estimator starts at $999/mo billed yearly",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "yes",
@@ -7587,7 +8461,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "B2B marketing teams that need social tied to CRM pipeline data, employee advocacy, and first-party AI-agent access.",
     sources: ["https://www.oktopost.com/pricing/", "https://www.oktopost.com/integrations/", "https://www.oktopost.com/platform/oktopost-claude-plugin/", "https://developers.oktopost.com/", "https://developers.oktopost.com/docs/mcp", "https://www.oktopost.com/llms.txt"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "sprinklr",
@@ -7609,6 +8483,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "Custom (self-serve plans discontinued; historically $299 per seat per month, annual)",
       source: "https://www.sprinklr.com/products/social-media-management/",
+      price_at: {
+        "1": {
+          price: null,
+          plan: null,
+          note: "Enterprise only, quote; self-serve plans discontinued",
+        },
+        "10": {
+          price: null,
+          plan: null,
+          note: "Enterprise only, quote; self-serve plans discontinued",
+        },
+        "50": {
+          price: null,
+          plan: null,
+          note: "Enterprise only, quote; self-serve plans discontinued",
+        },
+        "100": {
+          price: null,
+          plan: null,
+          note: "Enterprise only, quote; self-serve plans discontinued",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "yes",
@@ -7759,7 +8656,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Large enterprises that need governed publishing across dozens of channels and regions alongside listening and customer service, with budget for an annual contract.",
     sources: ["https://www.sprinklr.com/products/social-media-management/", "https://www.sprinklr.com/help/articles/channels/channel-support-in-sprinklr/66c8663f617d523ee2cbf609", "https://www.sprinklr.com/help/articles/channels/social-channels-capabilities/64564f02e66f2e36b4514d88", "https://developer.sprinklr.com/", "https://www.sprinklr.com/releases/26-10-release/", "https://zapier.com/apps/sprinklr/integrations", "https://socialbu.com/blog/sprinklr-pricing", "https://www.agorapulse.com/blog/social-media-management-tools/sprinklr-pricing/", "https://www.sprinklr.com/llms.txt"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "brandwatch",
@@ -7780,6 +8677,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "Custom",
       source: "https://www.brandwatch.com/pricing/",
+      price_at: {
+        "1": {
+          price: null,
+          plan: null,
+          note: "Quote only, annual contract",
+        },
+        "10": {
+          price: null,
+          plan: null,
+          note: "Quote only, annual contract",
+        },
+        "50": {
+          price: null,
+          plan: null,
+          note: "Quote only, annual contract",
+        },
+        "100": {
+          price: null,
+          plan: null,
+          note: "Quote only, annual contract",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "yes",
@@ -7937,7 +8857,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Enterprise brands that want publishing, engagement and benchmarking in one suite next to Brandwatch listening data, and can commit to an annual contract.",
     sources: ["https://www.brandwatch.com/pricing/", "https://www.brandwatch.com/products/social-media-management/", "https://www.brandwatch.com/products/publish", "https://social-media-management-help.brandwatch.com/hc/en-us/articles/4491453014941-Scheduling-the-First-Comment", "https://social-media-management-help.brandwatch.com/en/articles/12767703-bulk-importing-posts-for-scheduling-in-publish", "https://social-media-management-help.brandwatch.com/hc/en-us/articles/4497378737693", "https://social-media-management-help.brandwatch.com/en/articles/15554383-faqs-social-media-management-apis", "https://developers.brandwatch.com/llms.txt", "https://www.make.com/en/integrations/brandwatch-community"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "semrush",
@@ -7973,6 +8893,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$20 per month (billed annually)",
       source: "https://www.semrush.com/pricing/social/",
+      price_at: {
+        "1": {
+          price: 20,
+          plan: "Base",
+          note: "Billed yearly; 5 profiles; monthly price not shown",
+        },
+        "10": {
+          price: 40,
+          plan: "Pro",
+          note: "Billed yearly; 10 profiles",
+        },
+        "50": {
+          price: null,
+          plan: null,
+          note: "Over 10 profiles on request; price not listed",
+        },
+        "100": {
+          price: null,
+          plan: null,
+          note: "Over 10 profiles on request; price not listed",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "yes",
@@ -8127,7 +9070,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Marketers already paying for Semrush who want basic scheduling and competitor tracking without a second tool.",
     sources: ["https://www.semrush.com/pricing/social/", "https://www.semrush.com/kb/1544-social-toolkit-pricing-and-plans", "https://www.semrush.com/kb/756-social-poster", "https://www.semrush.com/pricing/", "https://developer.semrush.com/api/basics/semrush-mcp/", "https://claude.com/marketplace/connectors/semrush", "https://www.semrush.com/news/439260-semrush-launches-official-app-in-chatgpt-offering-users-direct-access-to-semrush-data/", "https://zapier.com/es/apps/semrush/integrations", "https://www.semrush.com/llms.txt"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "iconosquare",
@@ -8181,6 +9124,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "€9 per month (billed yearly; EUR pricing only)",
       source: "https://www.iconosquare.com/plans-and-pricing",
+      price_at: {
+        "1": {
+          price: 0,
+          plan: "Free",
+          note: "Free plan: 2 profiles, 10 posts per profile a month",
+        },
+        "10": {
+          price: 119,
+          plan: "Scale",
+          note: "Billed yearly; 10-profile tier",
+        },
+        "50": {
+          price: null,
+          plan: null,
+          note: "Scale caps at 20; Custom plan quote",
+        },
+        "100": {
+          price: null,
+          plan: null,
+          note: "Scale caps at 20; Custom plan quote",
+        },
+      },
+      price_currency: "EUR",
     },
     channels: {
       youtube: "yes",
@@ -8333,7 +9299,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Brands and agencies that prioritise Instagram and Facebook analytics and want scheduling in the same tool.",
     sources: ["https://www.iconosquare.com/plans-and-pricing", "https://www.iconosquare.com/", "https://iconosquare.com/integrations", "https://iconosquare.com/features/publishing", "https://www.iconosquare.com/mcp", "https://support.iconosquare.com/zapier-integration-on-iconosquare", "https://support.iconosquare.com/How-can-I-schedule-a-first-comment-for-my-Instagram-post", "https://www.iconosquare.com/llms.txt"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "napoleoncat",
@@ -8376,6 +9342,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$89 per month (2 users, 5 profiles)",
       source: "https://napoleoncat.com/pricing/",
+      price_at: {
+        "1": {
+          price: 89,
+          plan: "Standard",
+          note: "Minimum bundle: 2 users, 5 profiles",
+        },
+        "10": {
+          price: 149,
+          plan: "Standard",
+          note: "5 users / 10 profiles bundle",
+        },
+        "50": {
+          price: null,
+          plan: null,
+          note: "50-profile bundle price not listed",
+        },
+        "100": {
+          price: null,
+          plan: null,
+          note: "Over 60 profiles: contact sales",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "unknown",
@@ -8523,8 +9512,8 @@ export const COMPETITORS: ProductProfile[] = [
       },
     },
     best_for: "Teams whose main problem is high comment and DM volume, with publishing as a secondary need.",
-    sources: ["https://napoleoncat.com/pricing/", "https://postplanify.com/napoleoncat-pricing", "https://napoleoncat.com/features/", "https://brain.napoleoncat.com/en/articles/7906833-publisher-overview-features-benefits", "https://napoleoncat.com/blog/how-to-schedule-a-first-comment-on-instagram/", "https://napoleoncat.com/llms.txt"],
-    checked: "2026-12-02",
+    sources: ["https://napoleoncat.com/pricing/", "https://postplanify.com/napoleoncat-pricing", "https://napoleoncat.com/features/", "https://brain.napoleoncat.com/en/articles/7906833-publisher-overview-features-benefits", "https://napoleoncat.com/blog/how-to-schedule-a-first-comment-on-instagram/", "https://napoleoncat.com/llms.txt", "https://socialk.it/en/pricing/napoleoncat"],
+    checked: "2026-12-03",
   },
   {
     key: "eclincher",
@@ -8560,6 +9549,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$149 per month",
       source: "https://www.eclincher.com/pricing",
+      price_at: {
+        "1": {
+          price: 149,
+          plan: "Standard",
+          note: "15 profiles, 1 user",
+        },
+        "10": {
+          price: 149,
+          plan: "Standard",
+          note: "15 profiles, 1 user",
+        },
+        "50": {
+          price: null,
+          plan: null,
+          note: "Professional max 40 profiles; Enterprise quote",
+        },
+        "100": {
+          price: null,
+          plan: null,
+          note: "Professional max 40 profiles; Enterprise quote",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "yes",
@@ -8711,7 +9723,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Agencies and multi-brand teams that want publishing, inbox, monitoring and an MCP/API in one higher-priced suite.",
     sources: ["https://www.eclincher.com/pricing", "https://www.eclincher.com/", "https://eclincher.com/mcp", "https://www.eclincher.com/developers", "https://www.eclincher.com/articles/eclincher-mcp-server-where-to-use-it-and-how-to-connect", "https://eclincher.com/blog/eclincher-now-supports-bulk-uploading", "https://www.eclincher.com/llms.txt"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "kontentino",
@@ -8754,6 +9766,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$83 per month ($59 billed annually)",
       source: "https://www.kontentino.com/pricing/",
+      price_at: {
+        "1": {
+          price: 83,
+          plan: "Starter",
+          note: "10 profiles; also listed as €69",
+        },
+        "10": {
+          price: 83,
+          plan: "Starter",
+          note: "10 profiles",
+        },
+        "50": {
+          price: 323,
+          plan: "Pro",
+          note: "Unlimited profiles; Standard caps at 40",
+        },
+        "100": {
+          price: 323,
+          plan: "Pro",
+          note: "Unlimited profiles",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "yes",
@@ -8905,7 +9940,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Agencies whose bottleneck is client approval and collaboration rather than automation or integrations.",
     sources: ["https://www.kontentino.com/pricing/", "https://www.kontentino.com/", "https://www.kontentino.com/social-media-publishing-tool/", "https://help.kontentino.com/en/articles/12523039-key-features-and-benefits-of-kontentino", "https://www.kontentino.com/llms.txt"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "statusbrew",
@@ -8955,6 +9990,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$89 per month (1 user, 5 profiles)",
       source: "https://statusbrew.com/pricing",
+      price_at: {
+        "1": {
+          price: 89,
+          plan: "Lite",
+          note: "5 profiles, 1 user",
+        },
+        "10": {
+          price: 179,
+          plan: "Standard",
+          note: "10 profiles, 3 users",
+        },
+        "50": {
+          price: null,
+          plan: null,
+          note: "Premium caps at 15; extra profile price not listed",
+        },
+        "100": {
+          price: null,
+          plan: null,
+          note: "Premium caps at 15; Enterprise quote",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "yes",
@@ -9107,7 +10165,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Brands and agencies that need an engagement inbox with moderation rules alongside team publishing.",
     sources: ["https://statusbrew.com/pricing", "https://napoleoncat.com/blog/statusbrew-pricing/", "https://statusbrew.com/integrations", "https://statusbrew.com/publish", "https://statusbrew.com/mcp", "https://statusbrew.com/help/articles/using-statusbrew-via-mcp-with-ai-tools", "https://statusbrew.com/help/articles/schedule-first-comment", "https://statusbrew.com/help/articles/bulk-scheduling"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "promorepublic",
@@ -9143,6 +10201,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "Custom",
       source: "https://promorepublic.com/en/pricing.php",
+      price_at: {
+        "1": {
+          price: null,
+          plan: null,
+          note: "Quote only, priced per location",
+        },
+        "10": {
+          price: null,
+          plan: null,
+          note: "Quote only, priced per location",
+        },
+        "50": {
+          price: null,
+          plan: null,
+          note: "Quote only, priced per location",
+        },
+        "100": {
+          price: null,
+          plan: null,
+          note: "Quote only, priced per location",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "yes",
@@ -9292,7 +10373,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Franchise and multi-location brands that need brand-controlled local social, listings and reviews in one contract.",
     sources: ["https://promorepublic.com/en/pricing.php", "https://promorepublic.com/en/", "https://help.promorepublic.com/en/articles/118513-supported-social-media", "https://help.promorepublic.com/en/articles/15040799-connecting-claude-or-chatgpt-to-promorepublic", "https://www.g2.com/products/promorepublic/features"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "fedica",
@@ -9342,6 +10423,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$15 per month ($10 billed annually)",
       source: "https://fedica.com/pricing",
+      price_at: {
+        "1": {
+          price: 0,
+          plan: "Free",
+          note: "Free plan: 12 accounts, 10 scheduled posts at once",
+        },
+        "10": {
+          price: 0,
+          plan: "Free",
+          note: "12 accounts, one per platform",
+        },
+        "50": {
+          price: null,
+          plan: null,
+          note: "Paid plans cap at 15 accounts; Custom quote",
+        },
+        "100": {
+          price: null,
+          plan: null,
+          note: "Paid plans cap at 15 accounts; Custom quote",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "yes",
@@ -9494,7 +10598,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Creators and small teams posting to many networks, including Bluesky, Mastodon and Telegram, on a low budget with API and MCP access.",
     sources: ["https://fedica.com/pricing", "https://fedica.com/", "https://fedica.com/blog/first-comment-auto-publish-bluesky-mentions-custom-links-rss-approval-queue/", "https://fedica.com/blog/fedica-mcp-analytics-api-bulk-alt-text/", "https://fedica.com/social-media/fedica-api", "https://fedica.com/social-media/claude-mcp"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "sked-social",
@@ -9530,6 +10634,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$69 per month (6 profiles, 3 users)",
       source: "https://skedsocial.com/pricing",
+      price_at: {
+        "1": {
+          price: 69,
+          plan: "Grow",
+          note: "6 profiles included; monthly billing",
+        },
+        "10": {
+          price: 101,
+          plan: "Grow",
+          note: "$69 + 4 extra profiles × $8",
+        },
+        "50": {
+          price: 421,
+          plan: "Grow",
+          note: "$69 + 44 × $8; custom volume pricing from 50",
+        },
+        "100": {
+          price: 821,
+          plan: "Grow",
+          note: "$69 + 94 × $8; custom volume pricing from 50",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "yes",
@@ -9687,7 +10814,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Marketing teams and agencies that need Instagram-centric planning with approval workflows and an inbox at a flat team price.",
     sources: ["https://skedsocial.com/pricing", "https://skedsocial.com/pricing.md", "https://skedsocial.com/integrations.md", "https://skedsocial.com/llms.txt", "https://skedsocial.com/features/mcp.md", "https://zapier.com/apps/sked-social/integrations"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "hookle",
@@ -9716,6 +10843,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$9.99 per month (Premium, monthly)",
       source: "https://www.capterra.com/p/203511/Hookle/pricing/",
+      price_at: {
+        "1": {
+          price: 0,
+          plan: "Free",
+          note: "3 accounts, 5 queued posts; Capterra figures",
+        },
+        "10": {
+          price: 9.99,
+          plan: "Premium",
+          note: "20 accounts; Capterra figures",
+        },
+        "50": {
+          price: null,
+          plan: null,
+          note: "Max 20 accounts on any plan (Capterra)",
+        },
+        "100": {
+          price: null,
+          plan: null,
+          note: "Max 20 accounts on any plan (Capterra)",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "yes",
@@ -9860,7 +11010,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Solo small-business owners who want to schedule posts from their phone with AI help at a very low price.",
     sources: ["https://www.hookle.net/", "https://www.hookle.net/pricing", "https://www.capterra.com/p/203511/Hookle/pricing/", "https://apps.apple.com/app/id1330557977"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "radaar",
@@ -9910,6 +11060,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$4.99 per month (3 profiles, 1 user)",
       source: "https://www.radaar.io/pricing-93/",
+      price_at: {
+        "1": {
+          price: 4.99,
+          plan: "Basic",
+          note: "3 profiles, 1 user",
+        },
+        "10": {
+          price: 29.99,
+          plan: "Professional",
+          note: "12 profiles",
+        },
+        "50": {
+          price: null,
+          plan: null,
+          note: "Max 24 profiles listed; Enterprise limit not stated",
+        },
+        "100": {
+          price: null,
+          plan: null,
+          note: "Max 24 profiles listed; Enterprise limit not stated",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "yes",
@@ -10068,7 +11241,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Budget-conscious small teams and agencies that want many channels, an inbox and an MCP server in one low-priced tool.",
     sources: ["https://www.radaar.io/", "https://www.radaar.io/pricing-93/", "https://radaar.io/integrations-3796", "https://www.radaar.io/resources-121/knowledge-base-538/does-radaar-support-model-context-protocol-mcp-19455/", "https://github.com/radaario/radaar-agent-plugin", "https://zapier.com/apps/radaar/integrations", "https://www.radaar.io/features-38/scheduler-159/chain-comments-2215/", "https://www.radaar.io/resources-121/knowledge-base-538/which-platforms-does-radaar-support-5823"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "creasquare",
@@ -10118,6 +11291,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$24.90 per month (5 accounts)",
       source: "https://www.creasquare.io/pricing",
+      price_at: {
+        "1": {
+          price: 0,
+          plan: "Free",
+          note: "Up to 3 accounts, scheduling included",
+        },
+        "10": {
+          price: 49.9,
+          plan: "Professional",
+          note: "10 accounts",
+        },
+        "50": {
+          price: null,
+          plan: null,
+          note: "Over 20 accounts: Enterprise, custom from $199",
+        },
+        "100": {
+          price: null,
+          plan: null,
+          note: "Over 20 accounts: Enterprise, custom from $199",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "yes",
@@ -10266,7 +11462,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Small businesses that want design templates, AI captions and scheduling for Instagram, TikTok, Facebook, LinkedIn and YouTube in one tool.",
     sources: ["https://www.creasquare.io/", "https://www.creasquare.io/pricing", "https://www.capterra.com/p/267523/Creasquare/"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "storefries",
@@ -10309,6 +11505,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$12 per month (2 workspaces, 10 accounts)",
       source: "https://storefries.com/pricing.html",
+      price_at: {
+        "1": {
+          price: 12,
+          plan: "Basic",
+          note: "10 accounts",
+        },
+        "10": {
+          price: 12,
+          plan: "Basic",
+          note: "10 accounts",
+        },
+        "50": {
+          price: null,
+          plan: null,
+          note: "Agency price unclear ($10000 listed); Enterprise custom",
+        },
+        "100": {
+          price: null,
+          plan: null,
+          note: "Enterprise only, custom pricing",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "unknown",
@@ -10459,7 +11678,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Multi-location local businesses that want social posting, reviews and Google Business Profile management in one dashboard.",
     sources: ["https://storefries.com/", "https://storefries.com/pricing.html", "https://postiz.com/compare/socialpilot/storefries", "https://www.softwareadvice.com/marketing/storefries-profile"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "socialkiwi",
@@ -10489,6 +11708,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "18 EUR per month (Pro; USD price not shown)",
       source: "https://socialkiwi.co/pricing",
+      price_at: {
+        "1": {
+          price: 0,
+          plan: "Free",
+          note: "1 Social Set, 5 scheduled posts/month",
+        },
+        "10": {
+          price: null,
+          plan: null,
+          note: "Social Sets hold one account per network; channel count not stated",
+        },
+        "50": {
+          price: null,
+          plan: null,
+          note: "Social Sets hold one account per network; channel count not stated",
+        },
+        "100": {
+          price: null,
+          plan: null,
+          note: "Social Sets hold one account per network; channel count not stated",
+        },
+      },
+      price_currency: "EUR",
     },
     channels: {
       youtube: "no",
@@ -10638,7 +11880,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Creators who only post to Instagram, TikTok and X and want the simplest possible scheduler.",
     sources: ["https://socialkiwi.co/pricing", "https://alternativeto.net/software/socialkiwi/about", "https://postiz.com/compare/socialkiwi/socialpilot"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "sociality",
@@ -10688,6 +11930,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$99 per month (Pro dashboard; MCP-only from $49)",
       source: "https://sociality.io/pricing/",
+      price_at: {
+        "1": {
+          price: 99,
+          plan: "Pro",
+          note: "10 pages, 1 user",
+        },
+        "10": {
+          price: 99,
+          plan: "Pro",
+          note: "10 pages, 1 user",
+        },
+        "50": {
+          price: 636.5,
+          plan: "Business",
+          note: "$199 + 35 × $12.5; table shows $15",
+        },
+        "100": {
+          price: 1261.5,
+          plan: "Business",
+          note: "$199 + 85 × $12.5; table shows $15",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "yes",
@@ -10842,7 +12107,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Agencies and brand teams that want competitor analytics and reporting alongside publishing, or AI agents that need social data via MCP.",
     sources: ["https://sociality.io/pricing/", "https://sociality.io/docs", "https://sociality.io/docs/capabilities/supported-channels", "https://docs.sociality.io/", "https://sociality.io/blog/deep-dive-publish-module/", "https://sociality.io/faqs/3835178-introduction-publish-101"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "followr",
@@ -10885,6 +12150,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$12 per month (Pro; official page not readable)",
       source: "https://aisotools.com/pricing/followr",
+      price_at: {
+        "1": {
+          price: 14,
+          plan: "Pro",
+          note: "2 company sets; Capterra figure, sources disagree",
+        },
+        "10": {
+          price: null,
+          plan: null,
+          note: "Limits per company set; channel count not stated",
+        },
+        "50": {
+          price: null,
+          plan: null,
+          note: "Limits per company set; channel count not stated",
+        },
+        "100": {
+          price: null,
+          plan: null,
+          note: "Limits per company set; channel count not stated",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "yes",
@@ -11033,7 +12321,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Small teams and agencies that want AI-generated text, image and video content with scheduling built in.",
     sources: ["https://followr.ai/pricing", "https://aisotools.com/pricing/followr", "https://postiz.com/compare/followr/radaar", "https://www.capterra.com/p/10016075/Followr/"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "social-champ",
@@ -11097,6 +12385,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$5 per social profile per month",
       source: "https://www.socialchamp.com/pricing/",
+      price_at: {
+        "1": {
+          price: 0,
+          plan: "Free",
+          note: "3 accounts, 15 scheduled posts",
+        },
+        "10": {
+          price: 49,
+          plan: "Standard",
+          note: "$29 for 6 + 4 × $5",
+        },
+        "50": {
+          price: 160,
+          plan: "Starter",
+          note: "Graduated tiers: 10×$5+10×$4+20×$3+10×$1",
+        },
+        "100": {
+          price: 210,
+          plan: "Starter",
+          note: "Graduated tiers: 10×$5+10×$4+20×$3+60×$1",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "yes",
@@ -11266,8 +12577,8 @@ export const COMPETITORS: ProductProfile[] = [
       },
     },
     best_for: "Agencies and marketing teams that want inbox, listening and approvals alongside scheduling at per-profile prices.",
-    sources: ["https://www.socialchamp.com/pricing/", "https://www.socialchamp.com/features/", "https://www.socialchamp.com/integrations/", "https://www.socialchamp.com/developers/", "https://www.socialchamp.com/llms.txt", "https://help.socialchamp.com/knowledge-base/publish/schedule-twitter-threads/", "https://help.socialchamp.com/knowledge-base/publish/add-video-thumbnails/", "https://developers.socialchamp.com/docs/integrations/claude", "https://zapier.com/apps/social-champ/integrations"],
-    checked: "2026-12-02",
+    sources: ["https://www.socialchamp.com/pricing/", "https://www.socialchamp.com/features/", "https://www.socialchamp.com/integrations/", "https://www.socialchamp.com/developers/", "https://www.socialchamp.com/llms.txt", "https://help.socialchamp.com/knowledge-base/publish/schedule-twitter-threads/", "https://help.socialchamp.com/knowledge-base/publish/add-video-thumbnails/", "https://developers.socialchamp.com/docs/integrations/claude", "https://zapier.com/apps/social-champ/integrations", "https://www.socialchamp.com/pricing.md"],
+    checked: "2026-12-03",
   },
   {
     key: "socialpika",
@@ -11303,6 +12614,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$10.80 per month (Organic)",
       source: "https://onlysocial.io/socialpika-alternatives",
+      price_at: {
+        "1": {
+          price: 0,
+          plan: "Basic (Free)",
+          note: "5 accounts, 15 posts/month; third-party figure",
+        },
+        "10": {
+          price: 34.8,
+          plan: "Growth",
+          note: "10 accounts; third-party figure (onlysocial.io)",
+        },
+        "50": {
+          price: null,
+          plan: null,
+          note: "No plan above 10 accounts listed",
+        },
+        "100": {
+          price: null,
+          plan: null,
+          note: "No plan above 10 accounts listed",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "no",
@@ -11454,7 +12788,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Solo users and very small businesses who need a cheap, basic scheduler for the six main networks.",
     sources: ["https://www.socialpika.com/pricing", "https://www.socialpika.com/sitemap.xml", "https://onlysocial.io/socialpika-alternatives", "https://postiz.com/compare/postiz/socialpika", "https://www.softwareadvice.com/marketing/socialpika-profile"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "postflow",
@@ -11497,6 +12831,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$12 per month (Solo, 8 accounts)",
       source: "https://postflow.app/pricing",
+      price_at: {
+        "1": {
+          price: 12,
+          plan: "Solo",
+          note: "8 accounts, 1 user",
+        },
+        "10": {
+          price: 27,
+          plan: "Brand",
+          note: "24 accounts",
+        },
+        "50": {
+          price: 57,
+          plan: "Business",
+          note: "50 accounts",
+        },
+        "100": {
+          price: 97,
+          plan: "Agency",
+          note: "100 accounts",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "yes",
@@ -11666,7 +13023,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Small teams and agencies that want approvals and unlimited collaborators on a flat monthly price, plus API/MCP access.",
     sources: ["https://postflow.app/pricing", "https://postflow.app/", "https://postflow.app/docs", "https://postflow.app/docs/llms.txt", "https://postflow.app/changelog", "https://postflow.app/changelog/2026-09-24-postflow-mcp-and-more", "https://postiz.com/compare/postiz/postflow"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "the-social-poster",
@@ -11695,6 +13052,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$39 per month after $3 3-day trial",
       source: "https://thesocialposter.com/",
+      price_at: {
+        "1": {
+          price: null,
+          plan: null,
+          note: "Channel limit not stated",
+        },
+        "10": {
+          price: null,
+          plan: null,
+          note: "Channel limit not stated",
+        },
+        "50": {
+          price: null,
+          plan: null,
+          note: "Channel limit not stated",
+        },
+        "100": {
+          price: null,
+          plan: null,
+          note: "Channel limit not stated",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "yes",
@@ -11844,7 +13224,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Small businesses that want set-and-forget recurring posting with Canva and an AI caption writer on one flat plan.",
     sources: ["https://thesocialposter.com/", "https://postiz.com/compare/postiz/the-social-poster"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "unboxsocial",
@@ -11887,6 +13267,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$9 per month (Unbox Starter)",
       source: "https://www.g2.com/products/unbox-social/pricing",
+      price_at: {
+        "1": {
+          price: null,
+          plan: null,
+          note: "Channel limit not stated",
+        },
+        "10": {
+          price: null,
+          plan: null,
+          note: "Channel limit not stated",
+        },
+        "50": {
+          price: null,
+          plan: null,
+          note: "Channel limit not stated",
+        },
+        "100": {
+          price: null,
+          plan: null,
+          note: "Channel limit not stated",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "unknown",
@@ -12037,7 +13440,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Brands and agencies that mainly want competitor, influencer and audience analytics with light scheduling for Meta and X.",
     sources: ["https://www.unboxsocial.com/", "https://www.unboxsocial.com/features/social-media-scheduling/", "https://www.g2.com/products/unbox-social/pricing", "https://www.capterra.com/p/183595/Unbox-Social/", "https://postiz.com/compare/postiz/unboxsocial"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "bardeen",
@@ -12080,6 +13483,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$10 per month (Basic, credit-based)",
       source: "https://www.bardeen.ai/pricing",
+      price_at: {
+        "1": {
+          price: null,
+          plan: null,
+          note: "Does not publish to social channels",
+        },
+        "10": {
+          price: null,
+          plan: null,
+          note: "Does not publish to social channels",
+        },
+        "50": {
+          price: null,
+          plan: null,
+          note: "Does not publish to social channels",
+        },
+        "100": {
+          price: null,
+          plan: null,
+          note: "Does not publish to social channels",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "no",
@@ -12228,7 +13654,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Sales and GTM teams automating lead scraping, enrichment and CRM sync in the browser, not social publishing.",
     sources: ["https://www.bardeen.ai/", "https://www.bardeen.ai/pricing", "https://www.bardeen.ai/integrations", "https://bardeen.ai/answers/schedule-linkedin-posts", "https://support.bardeen.ai/hc/en-us/articles/23958651015693-Is-there-a-Bardeen-API-or-custom-webhooks"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "planly",
@@ -12271,6 +13697,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$15 per month (Individual, 4 channels)",
       source: "https://planly.com/pricing",
+      price_at: {
+        "1": {
+          price: 15,
+          plan: "Individual",
+          note: "4 channels, 1 user",
+        },
+        "10": {
+          price: 80,
+          plan: "Agency",
+          note: "16 channels",
+        },
+        "50": {
+          price: null,
+          plan: null,
+          note: "Max 16 channels listed; Enterprise custom",
+        },
+        "100": {
+          price: null,
+          plan: null,
+          note: "Max 16 channels listed; Enterprise custom",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "yes",
@@ -12433,7 +13882,7 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Creators and small teams who want an affordable calendar-first scheduler with inbox and approvals as they grow.",
     sources: ["https://planly.com/pricing", "https://planly.com/", "https://planly.com/scheduler/", "https://docs.planly.com/", "https://planly.com/zapier-planly-integration/", "https://zapier.com/apps/planly/integrations"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
   {
     key: "postsyncer",
@@ -12476,6 +13925,29 @@ export const COMPETITORS: ProductProfile[] = [
       ],
       starting_price: "$29 per month (Starter, 10 accounts)",
       source: "https://postsyncer.com/pricing",
+      price_at: {
+        "1": {
+          price: 0,
+          plan: "Free",
+          note: "2 accounts, 20 posts/month",
+        },
+        "10": {
+          price: 29,
+          plan: "Starter",
+          note: "10 accounts",
+        },
+        "50": {
+          price: 99,
+          plan: "Agency",
+          note: "100 accounts included",
+        },
+        "100": {
+          price: 99,
+          plan: "Agency",
+          note: "100 accounts included",
+        },
+      },
+      price_currency: "USD",
     },
     channels: {
       youtube: "yes",
@@ -12647,6 +14119,6 @@ export const COMPETITORS: ProductProfile[] = [
     },
     best_for: "Creators and agencies who want to drive scheduling from AI agents (Claude, ChatGPT, Cursor) with a free tier that includes the API and MCP.",
     sources: ["https://postsyncer.com/pricing", "https://postsyncer.com/", "https://postsyncer.com/docs", "https://postsyncer.com/agents", "https://postsyncer.com/docs/mcp/tools-reference", "https://postsyncer.com/llms.txt", "https://www.pkgstats.com/pkg:postsyncer-cli", "https://postsyncer.com/comparison/postiz"],
-    checked: "2026-12-02",
+    checked: "2026-12-03",
   },
 ];
