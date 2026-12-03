@@ -76,10 +76,16 @@ final class RetentionOffer
         return null;
     }
 
-    /** The offer as the SPA shows it: terms plus the price before and after. */
+    /**
+     * The offer as the SPA shows it: terms plus the price before and after.
+     * With the user's plan row (carrying its pivot) the price is what that
+     * subscription bills: per channel at its quantity and interval, or the
+     * flat amount a grandfathered subscriber keeps (ChannelBilling::describe).
+     */
     public static function describe(Plan $plan): array
     {
-        $price = (float) $plan->price;
+        $billing = isset($plan->pivot) ? ChannelBilling::describe($plan, $plan->pivot) : null;
+        $price = $billing ? $billing['amount_cents'] / 100 : (float) $plan->price;
 
         return [
             'type' => 'discount',
@@ -88,6 +94,8 @@ final class RetentionOffer
             'price' => round($price, 2),
             'discounted_price' => round($price * (100 - self::PERCENT_OFF) / 100, 2),
             'currency' => $plan->currency ?: 'USD',
+            'interval' => $billing['interval'] ?? 'month',
+            'quantity' => $billing['quantity'] ?? 1,
         ];
     }
 }

@@ -12,6 +12,7 @@ class UserPlan extends Model
         'plan_id',
         'stripe_subscription_id',
         'stripe_price_id',
+        'quantity',
         'status',
         'starts_at',
         'expires_at',
@@ -20,6 +21,7 @@ class UserPlan extends Model
     ];
 
     protected $casts = [
+        'quantity' => 'integer',
         'starts_at' => 'datetime',
         'expires_at' => 'datetime',
         'cancelled_at' => 'datetime',

@@ -74,7 +74,9 @@ class AnalyticsBackfillTest extends TestCase
 
         AnalyticsAccess::backfill($user);
 
-        Queue::assertNothingPushed();
+        // (Connecting the account queues the channel-billing sync; that is not an import.)
+        Queue::assertNotPushed(ImportChannelVideosJob::class);
+        Queue::assertNotPushed(ImportRecentPostsJob::class);
     }
 
     public function test_repeated_calls_queue_the_backfill_once(): void

@@ -85,17 +85,23 @@ class SyncStripePricesCommandTest extends TestCase
         $this->assertSame('59.00', (string) $pro->fresh()->price);
     }
 
-    public function test_reseeding_keeps_the_stripe_synced_price(): void
+    public function test_reseeding_keeps_the_stripe_synced_price_of_a_flat_plan_only(): void
     {
+        // A flat plan keeps what Stripe synced; a per-channel plan's price is its
+        // first channel's rate, owned by config/pricing.php, so a stale flat
+        // amount on the row is corrected.
         $this->plan('starter', 19.00, 'price_starter');
-        config(['services.stripe.prices.starter' => 'price_starter']);
+        config(['services.stripe.prices.starter' => ['month' => 'price_starter', 'year' => null]]);
+        $pro = $this->plan('pro', 59.00, 'price_pro');
 
         $this->seed(\Database\Seeders\PlanSeeder::class);
 
         $starter = Plan::where('name', 'starter')->first();
-        $this->assertSame('19.00', (string) $starter->price, 'the seeder must not overwrite a Stripe-linked price');
-        $this->assertSame(5, $starter->max_channels, 'limits are still re-tuned by the seeder');
-        $this->assertSame('79.00', (string) Plan::where('name', 'agency')->first()->price, 'new plans get the seeder default');
+        $this->assertSame('4.00', (string) $starter->price, 'a per-channel plan is priced from the tier table');
+        $this->assertNull($starter->max_channels, 'channels are paid for, not capped');
+        $this->assertSame(1, $starter->max_offers, 'limits are still re-tuned by the seeder');
+        $this->assertSame('59.00', (string) $pro->fresh()->price, 'a flat plan keeps the synced price');
+        $this->assertSame('10.00', (string) Plan::where('name', 'agency')->first()->price, 'new plans get the seeder default');
     }
 
     public function test_a_new_price_id_in_config_replaces_the_stored_one(): void
@@ -130,6 +136,73 @@ class SyncStripePricesCommandTest extends TestCase
         $this->artisan('plans:sync-stripe-prices')->assertExitCode(0);
 
         $this->assertSame('price_pro', $pro->fresh()->stripe_price_id);
+    }
+
+    // --- Per-channel (tiered) prices --------------------------------------------
+
+    private function tiered(string $plan, string $interval, array $overrides = []): array
+    {
+        return array_merge([
+            'amount' => config("pricing.tiers.$plan.$interval")[0]['unit_amount'] / 100,
+            'currency' => 'USD',
+            'interval' => $interval,
+            'billing_scheme' => 'tiered',
+            'tiers_mode' => 'graduated',
+            'tiers' => config("pricing.tiers.$plan.$interval"),
+        ], $overrides);
+    }
+
+    public function test_a_tiered_price_is_verified_against_the_tier_table_not_copied(): void
+    {
+        $creator = $this->plan('creator', 39.00, 'price_creator_flat'); // pre-migration state: a stale flat amount
+        config(['services.stripe.prices.creator' => ['month' => 'price_creator_m', 'year' => 'price_creator_y']]);
+
+        $this->mock(StripeService::class, function ($mock) {
+            $mock->shouldReceive('retrievePrice')->with('price_creator_m')->once()->andReturn($this->tiered('creator', 'month'));
+            $mock->shouldReceive('retrievePrice')->with('price_creator_y')->once()->andReturn($this->tiered('creator', 'year'));
+        });
+
+        $this->artisan('plans:sync-stripe-prices')
+            ->expectsOutputToContain('price_creator_flat → price_creator_m')
+            ->assertExitCode(0);
+
+        $creator->refresh();
+        $this->assertSame('price_creator_m', $creator->stripe_price_id);
+        $this->assertSame('price_creator_y', $creator->stripe_price_id_yearly);
+        $this->assertSame('7.00', (string) $creator->price, 'the first channel rate, never a tier copied as a flat amount');
+    }
+
+    public function test_a_tiers_mismatch_fails_the_run_and_links_nothing(): void
+    {
+        $creator = $this->plan('creator', 7.00, null);
+        config(['services.stripe.prices.creator' => ['month' => 'price_creator_m', 'year' => null]]);
+
+        $this->mock(StripeService::class, function ($mock) {
+            $wrong = $this->tiered('creator', 'month');
+            $wrong['tiers'][1]['unit_amount'] = 300; // someone typed $3.00 for channels 2-10 instead of $2.50
+            $mock->shouldReceive('retrievePrice')->with('price_creator_m')->once()->andReturn($wrong);
+        });
+
+        $this->artisan('plans:sync-stripe-prices')
+            ->expectsOutputToContain('TIERS MISMATCH')
+            ->assertExitCode(1);
+
+        $this->assertNull($creator->fresh()->stripe_price_id);
+    }
+
+    public function test_a_tiered_price_that_matches_is_reported_as_ok(): void
+    {
+        $this->plan('starter', 4.00, 'price_starter_m');
+        config(['services.stripe.prices.starter' => ['month' => 'price_starter_m', 'year' => null]]);
+
+        $this->mock(StripeService::class, function ($mock) {
+            $mock->shouldReceive('retrievePrice')->with('price_starter_m')->once()->andReturn($this->tiered('starter', 'month'));
+        });
+
+        $this->artisan('plans:sync-stripe-prices')
+            ->expectsOutputToContain('tiers ok')
+            ->doesntExpectOutputToContain('updated')
+            ->assertExitCode(0);
     }
 
     public function test_an_equal_amount_is_reported_unchanged_whatever_its_php_type(): void

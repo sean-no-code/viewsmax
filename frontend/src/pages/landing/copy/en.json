@@ -201,23 +201,23 @@
   },
   "pricing": {
     "eyebrow": "PRICING",
-    "title": "Free to start. Cheap to scale.",
-    "sub": "Schedule on every channel, track every sale, and pick the plan that grows with you.",
+    "title": "Pay per channel. Scale when you do.",
+    "sub": "Every plan is priced per connected channel, monthly or yearly. Start with one, add more as you grow.",
     "popular": "POPULAR",
     "perMonth": "/mo",
     "talkToUs": "Talk to us",
+    "from": "From {{price}}/mo per channel",
+    "seeAll": "See full pricing",
     "tiers": {
       "Starter": {
         "blurb": "Launch your first offer.",
         "feats": [
-          "5 channels",
           "400 posts/mo"
         ]
       },
       "Creator": {
         "blurb": "For brands that sell.",
         "feats": [
-          "30 channels",
           "Unlimited posts/mo",
           "Channel & post analytics"
         ]
@@ -225,7 +225,6 @@
       "Agency": {
         "blurb": "For teams & agencies.",
         "feats": [
-          "Unlimited channels",
           "Unlimited posts/mo",
           "Channel & post analytics",
           "Tracked links & revenue attribution"

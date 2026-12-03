@@ -39,6 +39,16 @@ describe("renderStaticPageBody", () => {
     expect(renderStaticPageBody("/channels/pinterest")).toContain("Schedule Pinterest Pins to the right board");
   });
 
+  it("bakes the per-channel prices and the comparison table into /pricing", () => {
+    const html = renderStaticPageBody("/pricing") ?? "";
+    expect(html).toContain("$4");
+    expect(html).toContain("$7");
+    expect(html).toContain("$10");
+    expect(html).toContain("Starter");
+    expect(html).toContain("Compare plans");
+    expect(html).toContain("What counts as a channel?");
+  });
+
   it("returns null for a path with no static body", () => {
     expect(renderStaticPageBody("/dashboard")).toBeNull();
   });

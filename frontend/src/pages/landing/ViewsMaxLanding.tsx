@@ -16,9 +16,11 @@ import { Btn, LandingNav, LandingFooter, type Variant } from "./LandingChrome";
 import { DEFAULT_HOME, HomeLocaleContext, useLandingCopy, type HomeLocale } from "./locales";
 import { CHANNELS as CHANNEL_PAGES } from "@/lib/channel-pages";
 import { brandIconPath } from "@/components/post/brand-icons";
+import { money, perChannelFrom } from "@/lib/pricing-tiers";
 
 const AUTH = "/auth";
 const SIGNUP = "/auth?tab=signup";
+const PRICING = "/pricing";
 const scrollToId = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
 
 /* ---------- Icon (name → lucide component, mirrors the prototype's API) ---------- */
@@ -394,18 +396,18 @@ function Monetize() {
   );
 }
 
-/* ---------- Pricing (the real plan tiers, restyled to the new design) ---------- */
+/* ---------- Pricing teaser (per-channel plans; the full page is /pricing) ---------- */
 const TIERS = [
-  { name: "Starter", price: 19, variant: "outline" as Variant, hl: false, talk: false },
-  { name: "Creator", price: 39, variant: "primary" as Variant, hl: true, talk: false },
-  { name: "Agency", price: 79, variant: "dark" as Variant, hl: false, talk: true },
+  { name: "Starter", plan: "starter" as const, variant: "outline" as Variant, hl: false },
+  { name: "Creator", plan: "creator" as const, variant: "primary" as Variant, hl: true },
+  { name: "Agency", plan: "agency" as const, variant: "dark" as Variant, hl: false },
 ] as const;
 
 function Pricing() {
   const navigate = useNavigate();
   const copy = useLandingCopy();
   const c = copy.pricing;
-  const tiers = TIERS.map((t) => ({ ...t, ...c.tiers[t.name], cta: t.talk ? c.talkToUs : copy.nav.start }));
+  const tiers = TIERS.map((t) => ({ ...t, ...c.tiers[t.name], from: money(perChannelFrom(t.plan) ?? 0) }));
   return (
     <section id="pricing" style={{ maxWidth: 1200, margin: "0 auto", padding: "104px 24px 0", scrollMarginTop: 80 }}>
       <Heading eyebrow={c.eyebrow} title={c.title} sub={c.sub} />
@@ -415,14 +417,16 @@ function Pricing() {
             {t.hl && <span style={{ position: "absolute", top: 18, right: 18, background: "var(--vm-red)", color: "#fff", fontFamily: "var(--font-mono)", fontSize: 10, fontWeight: 700, padding: "4px 9px", borderRadius: 999 }}>{c.popular}</span>}
             <div style={{ fontFamily: "var(--font-display)", fontWeight: 800, fontSize: 18, color: t.hl ? "var(--fg-1)" : "var(--ink-on-paper-1)" }}>{t.name}</div>
             <div style={{ fontFamily: "var(--font-body)", fontSize: 13, color: t.hl ? "var(--fg-3)" : "var(--ink-on-paper-3)", marginTop: 4 }}>{t.blurb}</div>
-            <div style={{ display: "flex", alignItems: "baseline", gap: 4, margin: "20px 0" }}>
-              <span style={{ fontFamily: "var(--font-display)", fontWeight: 900, fontSize: 44, letterSpacing: "-.03em", color: t.hl ? "var(--fg-1)" : "var(--ink-on-paper-1)" }}>${t.price}</span>
-              <span style={{ fontFamily: "var(--font-body)", fontSize: 14, color: t.hl ? "var(--fg-3)" : "var(--ink-on-paper-3)" }}>{c.perMonth}</span>
+            {/* c.from is "From {{price}}/mo per channel": the words around the price in the locale's order. */}
+            <div style={{ display: "flex", alignItems: "baseline", gap: 6, margin: "20px 0", flexWrap: "wrap" }}>
+              <span style={{ fontFamily: "var(--font-body)", fontSize: 14, color: t.hl ? "var(--fg-3)" : "var(--ink-on-paper-3)" }}>{c.from.split("{{price}}")[0].trim()}</span>
+              <span style={{ fontFamily: "var(--font-display)", fontWeight: 900, fontSize: 44, letterSpacing: "-.03em", color: t.hl ? "var(--fg-1)" : "var(--ink-on-paper-1)" }}>{t.from}</span>
+              <span style={{ fontFamily: "var(--font-body)", fontSize: 14, color: t.hl ? "var(--fg-3)" : "var(--ink-on-paper-3)" }}>{c.from.split("{{price}}")[1]?.trim()}</span>
             </div>
-            <Btn variant={t.variant} onClick={() => navigate(AUTH)} style={{ width: "100%" }}>{t.cta}</Btn>
-            {!t.talk && <div style={{ fontFamily: "var(--font-body)", fontSize: 12, color: t.hl ? "var(--fg-3)" : "var(--ink-on-paper-3)", textAlign: "center", marginTop: 8 }}>{copy.hero.noCard}</div>}
+            <Btn variant={t.variant} onClick={() => navigate(PRICING)} style={{ width: "100%" }}>{c.seeAll}</Btn>
+            <div style={{ fontFamily: "var(--font-body)", fontSize: 12, color: t.hl ? "var(--fg-3)" : "var(--ink-on-paper-3)", textAlign: "center", marginTop: 8 }}>{copy.hero.noCard}</div>
             <div style={{ display: "flex", flexDirection: "column", gap: 11, marginTop: 22 }}>
-              {[...t.feats, ...c.includes].map((f) => (
+              {[...t.feats, ...c.includes.slice(0, 3)].map((f) => (
                 <div key={f} style={{ display: "flex", gap: 10, alignItems: "flex-start", fontFamily: "var(--font-body)", fontSize: 14, lineHeight: 1.35, color: t.hl ? "var(--fg-2)" : "var(--ink-on-paper-2)" }}>
                   <Ico name="check" size={16} stroke={t.hl ? "var(--vm-volt)" : "var(--vm-red)"} /><span>{f}</span>
                 </div>
@@ -430,6 +434,9 @@ function Pricing() {
             </div>
           </div>
         ))}
+      </div>
+      <div style={{ display: "flex", justifyContent: "center", marginTop: 28 }}>
+        <Btn variant="outline" onClick={() => navigate(PRICING)}>{c.seeAll}</Btn>
       </div>
     </section>
   );

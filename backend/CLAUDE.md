@@ -52,6 +52,25 @@ Tests use in-memory SQLite (see `phpunit.xml`) — no external DB needed.
   and `change-plan` all refuse them); users link via `user_plans` pivot
   (`UserPlan`) carrying Stripe subscription/status. `CheckPlan` middleware currently gates by plan *name*,
   not by numeric limits.
+- **Per-channel pricing (2026-12-02).** The plans on sale bill per connected channel on graduated Stripe prices
+  (`billing_scheme=tiered`, `tiers_mode=graduated`): the rate table is `config/pricing.php` (`App\Support\ChannelPricing`
+  does the maths; `frontend/src/lib/pricing-tiers.json` is a copy the public /pricing page is built from, held equal by
+  `ChannelPricingTest`). A plan is per-channel when that config has tiers for its name (`Plan::isPerChannel()`, the
+  appended `channel_tiers`); `plans.stripe_price_id` is the monthly tiered price, `stripe_price_id_yearly` the yearly one
+  (10× monthly), both from `STRIPE_PRICE_<PLAN>_MONTHLY|YEARLY` via `config('services.stripe.prices.<plan>.month|year')`;
+  `STRIPE_TRIAL_PRICE_ID` must be Starter monthly. `plans.legacy_prices` (`{old flat price id: amount}`) grandfathers
+  subscribers on the flat prices: `Plan::findByStripePriceId` resolves monthly, yearly and legacy ids (use it, never
+  `where('stripe_price_id')`), `sellsPrice` is true only for the two tiered ids of an active plan (a legacy id is never
+  sold again: `SubscriptionStarter` falls back to the trial price, checkout and change-plan answer 422), and
+  `ChannelBilling::describe` tells the SPA what a subscription bills (per channel at its quantity, or the flat amount).
+  `user_plans.quantity` mirrors the Stripe item quantity (= channels billed, min 1): set on subscribe
+  (`ChannelBilling::quantityFor`), on change-plan, and from `customer.subscription.updated` (Stripe is the source of
+  truth). **The one hook that keeps it in step is `SocialAccountObserver`** (`created`/`deleted` → unique, 10 s delayed
+  `SyncChannelQuantityJob` → `ChannelBilling::sync` → `StripeService::updateSubscriptionQuantity`, prorated): a new
+  connect path only has to create a `social_accounts` row; a bulk `SocialAccount::query()->delete()` fires no events and
+  so bills nothing less. A flat/legacy subscription is never resized. `plans:sync-stripe-prices` verifies a tiered price's
+  bands against the config (`TIERS MISMATCH` fails the run) and never copies a tier as a flat amount; `plans.price` is the
+  first channel's monthly rate. Lines go to the billing log (`Channel billing: …`).
 - **Billing.** `BillingController` + `StripeService` handle Stripe. Subscriptions live on the
   `user_plans` pivot (`stripe_subscription_id`, `status`, `expires_at`). A subscription Stripe ended for
   non-payment (`cancellation_details.reason = payment_failed`) keeps its invoice payable; paying it later

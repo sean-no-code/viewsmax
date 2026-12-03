@@ -5,7 +5,20 @@ import { Check, ArrowRight, CheckCircle2, AlertTriangle, ExternalLink, BadgePerc
 import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useNavigate } from "react-router-dom";
-import { viewsMaxApi, type PlanTier, type CancellationFeedback, type RetentionOffer } from "@/lib/api-service";
+import { viewsMaxApi, type PlanTier, type PlanBilling, type CancellationFeedback, type RetentionOffer } from "@/lib/api-service";
+import IntervalToggle from "@/components/billing/IntervalToggle";
+import {
+	channelPrice,
+	intervalOfPrice,
+	isLegacyPrice,
+	isPerChannelPlan,
+	legacyAmountFor,
+	money,
+	priceIdFor,
+	rateLine,
+	MIN_CHANNELS,
+	type Interval,
+} from "@/lib/pricing-tiers";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -30,6 +43,7 @@ import {
 	sortPlansByPrice,
 	iconForPlan,
 	planIncludes,
+	planLimitLines,
 	type PlanCta,
 } from "@/lib/plan-helpers";
 
@@ -79,8 +93,22 @@ const CancelReasonFields = ({ feedback, onFeedback, comment, onComment, disabled
 	);
 };
 
+// The live subscription as cached in localStorage. `plan` is the row the
+// subscription is on (a retired Pro included) and `billing` what it bills
+// (ChannelBilling::describe on the backend): per channel at its quantity, or
+// the flat amount a grandfathered subscriber keeps.
+type ActiveSubscription = {
+	subscriptionId: string;
+	details?: { status?: string; plan_id?: string; billing_info?: { next_billing_time?: string } };
+	cancelled_at?: string;
+	expires_at?: string;
+	createdAt?: number;
+	plan?: PlanTier | null;
+	billing?: PlanBilling | null;
+};
+
 // Helper to get initial subscription from localStorage
-const getInitialSubscription = (): { subscriptionId: string; details?: { status?: string; plan_id?: string; billing_info?: { next_billing_time?: string } }; cancelled_at?: string; expires_at?: string; createdAt?: number } | null => {
+const getInitialSubscription = (): ActiveSubscription | null => {
 	try {
 		const raw = localStorage.getItem("active_subscription");
 		if (raw) {
@@ -96,22 +124,14 @@ const getInitialSubscription = (): { subscriptionId: string; details?: { status?
 const ctaLabels = (t: TFunction): Record<PlanCta, string> => ({
 	subscribe: t("billing.plans.ctaStartTrial", "Start Free Trial"),
 	current: t("billing.plans.ctaCurrent", "Current Plan"),
+	switch: t("billing.plans.ctaSwitch", "Switch to per-channel pricing"),
 	upgrade: t("billing.plans.ctaUpgrade", "Upgrade"),
 	downgrade: t("billing.plans.ctaDowngrade", "Downgrade"),
 });
 
-// Plan limit lines (null = unlimited), with real plurals per language.
-// Channels and posts, never offers: offers are monetization, the Agency tier's
-// feature (planIncludes carries that line), so a per-tier offer count on every
-// card promised the wrong thing. Mirrors planLimitLines in plan-helpers.
-const limitLines = (t: TFunction, plan: PlanTier): string[] => [
-	plan.max_channels === null
-		? t("billing.plans.unlimitedChannels", "Unlimited channels")
-		: t("billing.plans.channelCount", { count: plan.max_channels, defaultValue_one: "{{count}} channel", defaultValue_other: "{{count}} channels" }),
-	plan.max_posts_per_month === null
-		? t("billing.plans.unlimitedPostsPerMonth", "Unlimited posts/mo")
-		: t("billing.plans.postsPerMonthCount", { count: plan.max_posts_per_month, defaultValue_one: "{{count}} post/mo", defaultValue_other: "{{count}} posts/mo" }),
-];
+/** "/mo" or "/yr" in the UI language. */
+const suffixLabel = (t: TFunction, interval: Interval | null | undefined): string =>
+	interval === "year" ? t("billing.plans.perYear", "/yr") : t("billing.plans.perMonth", "/mo");
 
 
 const Plans = () => {
@@ -124,6 +144,11 @@ const Plans = () => {
 
 	const [active, setActive] = useState(() => getInitialSubscription());
 	const [plans, setPlans] = useState<PlanTier[]>([]);
+	// Per-channel pricing: the interval the cards quote (the user's own once
+	// known) and the channels they are priced for (the quantity billed, or the
+	// accounts connected so far for someone not subscribed yet; never below 1).
+	const [billingInterval, setBillingInterval] = useState<Interval>("month");
+	const [channels, setChannels] = useState<number>(MIN_CHANNELS);
 	const [plansLoading, setPlansLoading] = useState(true);
 	const [changingPriceId, setChangingPriceId] = useState<string | null>(null);
 	const [isCancelling, setIsCancelling] = useState(false);
@@ -151,6 +176,28 @@ const Plans = () => {
 	const isActive = Boolean(active) && (subStatus === 'active' || subStatus === 'trialing');
 	// The live subscription's Stripe price id identifies which tier the user is on.
 	const currentPriceId = isActive ? (active?.details?.plan_id ?? null) : null;
+	const billing = isActive ? active?.billing ?? null : null;
+
+	// Quote in the user's own interval, and price for the channels they are billed for.
+	useEffect(() => {
+		if (!isActive) return;
+		if (billing?.interval) setBillingInterval(billing.interval);
+		// A flat (legacy) subscription has no meaningful quantity: its channels are the accounts connected.
+		if (billing?.per_channel && billing.quantity) setChannels(Math.max(MIN_CHANNELS, billing.quantity));
+	}, [isActive, billing?.interval, billing?.quantity]);
+
+	// Not subscribed (or no quantity known): the channels connected so far are what a plan would bill.
+	useEffect(() => {
+		if (!user || (billing?.per_channel && billing.quantity)) return;
+		let cancelled = false;
+		(async () => {
+			try {
+				const res = await viewsMaxApi.getSocialAccounts();
+				if (!cancelled && res?.success && res.data) setChannels(Math.max(MIN_CHANNELS, res.data.length));
+			} catch (_e) { /* keep the minimum */ }
+		})();
+		return () => { cancelled = true; };
+	}, [user, billing?.per_channel, billing?.quantity]);
 
 	const formatExpiry = (dateString?: string | null) => {
 		if (!dateString) return null;
@@ -213,7 +260,7 @@ const Plans = () => {
 					const pivot = result.data?.pivot;
 					const subId = pivot?.stripe_subscription_id || pivot?.paypal_subscription_id;
 					if (result.success && pivot && subId) {
-						const subscriptionData = {
+						const subscriptionData: ActiveSubscription = {
 							subscriptionId: subId,
 							details: {
 								status: pivot?.status,
@@ -223,6 +270,9 @@ const Plans = () => {
 							cancelled_at: pivot?.cancelled_at,
 							expires_at: pivot?.expires_at,
 							createdAt: Date.now(),
+							// The plan row the subscription is on (even one no longer sold) and what it bills.
+							plan: (result.data?.plan as PlanTier | null | undefined) ?? null,
+							billing: result.data?.billing ?? null,
 						};
 						setActive(subscriptionData);
 						localStorage.setItem("active_subscription", JSON.stringify(subscriptionData));
@@ -312,31 +362,44 @@ const Plans = () => {
 		}
 	};
 
+	/** The price id a card acts on: the chosen interval's tiered price (a flat plan has only its monthly one). */
+	const cardPriceId = (plan: PlanTier): string | null => priceIdFor(plan, billingInterval) ?? plan.stripe_price_id;
+
+	/** What a card costs at the chosen interval for the user's channels, in dollars. */
+	const cardTotal = (plan: PlanTier): number => channelPrice(plan, billingInterval, channels) ?? Number(plan.price);
+
+	/** "$14.50/mo" for a card. */
+	const cardPriceLabel = (plan: PlanTier): string =>
+		`${money(cardTotal(plan))}${suffixLabel(t, isPerChannelPlan(plan) ? billingInterval : "month")}`;
+
 	const handlePlanCta = (plan: PlanTier, cta: PlanCta) => {
 		if (!user) { navigate("/auth"); return; }
 		if (cta === "subscribe") {
+			const perChannel = isPerChannelPlan(plan);
 			const params = new URLSearchParams({
 				plan: plan.display_name,
-				price: String(Math.round(Number(plan.price))),
-				period: "month",
+				price: String(cardTotal(plan)),
+				period: perChannel ? billingInterval : "month",
 				description: plan.description ?? t("billing.plans.monthlySubscription", "Monthly Subscription"),
 			});
 			params.set("tier", plan.name); // so Checkout lists this tier's inclusions
 			// The card's own limit lines, not the seeded English `features` column.
-			params.set("features", limitLines(t, plan).join(","));
-			if (plan.stripe_price_id) params.set("price_id", plan.stripe_price_id);
+			params.set("features", planLimitLines(t, plan).join(","));
+			if (perChannel) params.set("channels", String(channels));
+			const priceId = cardPriceId(plan);
+			if (priceId) params.set("price_id", priceId);
 			navigate(`/checkout?${params.toString()}`);
 			return;
 		}
-		if ((cta === "upgrade" || cta === "downgrade") && plan.stripe_price_id) {
+		if ((cta === "upgrade" || cta === "downgrade" || cta === "switch") && cardPriceId(plan)) {
 			// Don't bill on a single click — confirm first.
 			setPendingChange({ plan, cta });
 		}
 	};
 
 	const confirmChangePlan = async () => {
-		if (!pendingChange?.plan.stripe_price_id) return;
-		const priceId = pendingChange.plan.stripe_price_id;
+		const priceId = pendingChange ? cardPriceId(pendingChange.plan) : null;
+		if (!priceId) return;
 		setPendingChange(null);
 		await handleChangePlan(priceId);
 	};
@@ -444,8 +507,6 @@ const Plans = () => {
 		}
 	};
 
-	const money = (amount: number) => `$${Number.isInteger(amount) ? amount : amount.toFixed(2)}`;
-
 	// A past-due subscription has no paid time left, so the backend ends it now.
 	const handlePastDueCancel = async () => {
 		if (!pastDueSubId || !cancelFeedback) return;
@@ -471,7 +532,114 @@ const Plans = () => {
 		}
 	};
 
-	const current = findCurrentPlan(plans, currentPriceId);
+	// The plan the user is on: matched by its monthly, yearly or grandfathered
+	// price id, else the row the subscription names (a retired Pro is not in `plans`).
+	const current = findCurrentPlan(plans, currentPriceId, active?.plan ?? null);
+	// A grandfathered subscriber: on a plan not sold per channel, or on a per-channel
+	// plan's old flat price. They see what they pay today, then the per-channel plans.
+	const isLegacy = isActive && !!current && (!isPerChannelPlan(current) || isLegacyPrice(current, currentPriceId));
+	const legacyAmount = billing?.legacy_amount ?? legacyAmountFor(current, currentPriceId) ?? (billing ? billing.amount_cents / 100 : null) ?? (current ? Number(current.price) : 0);
+	const currentInterval = billing?.interval ?? intervalOfPrice(current, currentPriceId);
+
+	/** What a plan's CTA should do, with the interval taken into account for the user's own per-channel plan. */
+	const ctaFor = (plan: PlanTier): PlanCta => {
+		const cta = decidePlanCta(plan, current, currentPriceId);
+		// Same plan, other interval: a monthly subscriber can move to yearly (and back).
+		if (cta === "current" && !isLegacy && currentInterval && billingInterval !== currentInterval && isPerChannelPlan(plan)) return "switch";
+		return cta;
+	};
+	const switchLabel = (plan: PlanTier): string =>
+		isLegacy || !isPerChannelPlan(plan)
+			? ctaLabel.switch
+			: billingInterval === "year"
+				? t("billing.plans.ctaSwitchYearly", "Switch to yearly billing")
+				: t("billing.plans.ctaSwitchMonthly", "Switch to monthly billing");
+
+	/** The renew / cancel block under the user's current plan. */
+	const currentPlanControls = (plan: PlanTier) => (
+		active?.cancelled_at ? (
+			<div className="bg-orange-50 dark:bg-orange-950/20 border border-orange-200 dark:border-orange-800 rounded-lg p-4">
+				<div className="flex items-start gap-3">
+					<AlertTriangle className="w-5 h-5 text-orange-600 flex-shrink-0 mt-0.5" />
+					<p className="text-sm text-orange-700 dark:text-orange-300">
+						<Trans
+							i18nKey="billing.plans.cancelledAccessUntil"
+							defaults="Cancelled — access until <0>{{date}}</0>."
+							values={{ date: formatExpiry(active?.expires_at || active?.details?.billing_info?.next_billing_time) || t("billing.plans.billingPeriodEnds", "your billing period ends") }}
+							components={[<strong key="date" />]}
+						/>
+					</p>
+				</div>
+			</div>
+		) : (
+			<>
+				{expiryLabel && (
+					<p className="text-sm text-center text-muted-foreground mb-2">
+						{isTrialing
+							? <Trans i18nKey="billing.plans.trialEndsThenPrice" defaults="Free trial · ends <0>{{date}}</0>, then {{price}} is charged" values={{ date: expiryLabel, price: isLegacy ? `${money(legacyAmount)}${suffixLabel(t, "month")}` : `${money(billing ? billing.amount_cents / 100 : cardTotal(plan))}${suffixLabel(t, currentInterval ?? billingInterval)}` }} components={[<strong key="date" className="text-foreground" />]} />
+							: <Trans i18nKey="billing.plans.renews" defaults="Renews <0>{{date}}</0>" values={{ date: expiryLabel }} components={[<strong key="date" className="text-foreground" />]} />}
+					</p>
+				)}
+				<AlertDialog open={showCancelDialog} onOpenChange={(open) => (open ? setShowCancelDialog(true) : closeCancelDialog())}>
+				<AlertDialogTrigger asChild>
+					<Button variant="ghost" size="sm" className="w-full text-destructive hover:text-destructive hover:bg-destructive/10" disabled={isCancelling}>
+						{isCancelling ? t("billing.plans.cancelling", "Cancelling...") : t("billing.plans.cancelSubscription", "Cancel Subscription")}
+					</Button>
+				</AlertDialogTrigger>
+				<AlertDialogContent>
+					{cancelStep === "offer" && retentionOffer ? (
+						<>
+							<AlertDialogHeader>
+								<AlertDialogTitle className="flex items-center gap-2">
+									<BadgePercent className="w-5 h-5 text-primary" />
+									{t("billing.plans.offerTitle", "Before you go: {{percent}}% off for {{months}} months", { percent: retentionOffer.percent_off, months: retentionOffer.months })}
+								</AlertDialogTitle>
+								<AlertDialogDescription>
+									{t("billing.plans.offerBodyInterval", "Stay on {{plan}} for {{discounted}}{{suffix}} instead of {{price}}{{suffix}} for your next {{months}} months. The discount is applied automatically and your plan stays exactly as it is.", {
+										plan: plan.display_name,
+										discounted: money(retentionOffer.discounted_price),
+										price: money(retentionOffer.price),
+										suffix: suffixLabel(t, retentionOffer.interval ?? currentInterval),
+										months: retentionOffer.months,
+									})}
+								</AlertDialogDescription>
+							</AlertDialogHeader>
+							<AlertDialogFooter>
+								<AlertDialogCancel disabled={isCancelling || isAcceptingOffer} onClick={(e) => { e.preventDefault(); void handleCancelSubscription(); }} className="text-destructive hover:text-destructive">
+									{isCancelling ? t("billing.plans.cancelling", "Cancelling...") : t("billing.plans.offerDecline", "No thanks, cancel")}
+								</AlertDialogCancel>
+								<AlertDialogAction disabled={isCancelling || isAcceptingOffer} onClick={(e) => { e.preventDefault(); void handleAcceptOffer(); }}>
+									{isAcceptingOffer ? t("billing.plans.offerApplying", "Applying…") : t("billing.plans.offerAccept", "Take {{percent}}% off", { percent: retentionOffer.percent_off })}
+								</AlertDialogAction>
+							</AlertDialogFooter>
+						</>
+					) : (
+						<>
+							<AlertDialogHeader>
+								<AlertDialogTitle className="flex items-center gap-2">
+									<AlertTriangle className="w-5 h-5 text-destructive" />
+									{t("billing.plans.cancelConfirmTitle", "Are you sure you want to cancel?")}
+								</AlertDialogTitle>
+								<AlertDialogDescription>
+									{isTrialing
+										? t("billing.plans.trialCancelConfirmBody", "Cancelling ends your free trial now. You'll lose access straight away and you won't be charged. You can subscribe again at any time, but the free trial won't restart.")
+										: t("billing.plans.cancelConfirmBody", "You'll keep access to {{plan}} until your billing period ends, then move to the Free plan.", { plan: plan.display_name })}
+								</AlertDialogDescription>
+							</AlertDialogHeader>
+							<CancelReasonFields feedback={cancelFeedback} onFeedback={setCancelFeedback} comment={cancelComment} onComment={setCancelComment} disabled={isCancelling || isCheckingOffer} />
+							<AlertDialogFooter>
+								<AlertDialogCancel disabled={isCancelling || isCheckingOffer}>{t("billing.plans.keepSubscription", "Keep Subscription")}</AlertDialogCancel>
+								<AlertDialogAction onClick={(e) => { e.preventDefault(); void continueCancel(); }} disabled={isCancelling || isCheckingOffer || !cancelFeedback} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+									{isCancelling || isCheckingOffer ? t("billing.plans.cancelling", "Cancelling...") : t("billing.plans.yesCancel", "Yes, Cancel")}
+								</AlertDialogAction>
+							</AlertDialogFooter>
+						</>
+					)}
+				</AlertDialogContent>
+			</AlertDialog>
+			</>
+		)
+	);
 
 	return (
 		<div className="min-h-screen bg-background">
@@ -546,165 +714,125 @@ const Plans = () => {
 				{plansLoading ? (
 					<p className="text-center text-muted-foreground">{t("billing.plans.loading", "Loading plans…")}</p>
 				) : (
-					<div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4 max-w-7xl mx-auto items-stretch">
-						{plans.map((plan) => {
-							const cta = decidePlanCta(plan, current);
-							const isCurrent = cta === "current";
-							const busy = changingPriceId === plan.stripe_price_id;
-							const PlanIcon = iconForPlan(plan.name);
-							return (
-								<Card
-									key={plan.id}
-									className={`relative flex flex-col transition-all duration-300 hover:shadow-card ${
-										isCurrent ? 'border-primary/50 ring-2 ring-primary/30' : 'border-border/50 hover:border-primary/20'
-									}`}
-								>
-									{isCurrent && (
-										<div className="absolute -top-3 left-1/2 -translate-x-1/2 z-10">
-											<Badge className="bg-green-500 text-white px-4 py-1 rounded-full text-sm font-semibold">
-												<CheckCircle2 className="w-3 h-3 mr-1" />
-												{t("billing.plans.currentBadge", "Current Plan")}
-											</Badge>
-										</div>
-									)}
+					<>
+						{/* A grandfathered subscriber: the plan they hold at the price they pay, then the per-channel plans. */}
+						{isLegacy && current && (
+							<Card className="relative max-w-3xl mx-auto mb-10 border-primary/50 ring-2 ring-primary/30">
+								<div className="absolute -top-3 left-1/2 -translate-x-1/2 z-10">
+									<Badge className="bg-green-500 text-white px-4 py-1 rounded-full text-sm font-semibold">
+										<CheckCircle2 className="w-3 h-3 mr-1" />
+										{t("billing.plans.yourCurrentPlan", "Your current plan")}
+									</Badge>
+								</div>
+								<CardHeader className="text-center pb-2">
+									<CardTitle className="text-2xl font-bold text-foreground">
+										{t("billing.plans.legacyPlanTitle", "{{plan}} · {{price}} (legacy pricing)", { plan: current.display_name, price: `${money(legacyAmount)}${suffixLabel(t, "month")}` })}
+									</CardTitle>
+									<CardDescription>
+										{t("billing.plans.legacyPlanBody", "You keep this price for as long as you stay on it. The plans below bill per connected channel instead; switch whenever you like.")}
+									</CardDescription>
+								</CardHeader>
+								<CardContent className="max-w-sm mx-auto">
+									{currentPlanControls(current)}
+								</CardContent>
+							</Card>
+						)}
 
-									<CardHeader className="text-center pb-4">
-										<div className="w-14 h-14 mx-auto rounded-full flex items-center justify-center mb-4 bg-secondary">
-											<PlanIcon className="w-7 h-7 text-primary" />
-										</div>
-										<CardTitle className="text-2xl font-bold text-foreground">
-											{plan.display_name}
-										</CardTitle>
-										<CardDescription className="text-muted-foreground mb-2 min-h-[40px]">
-											{plan.description}
-										</CardDescription>
-										<div className="flex items-baseline justify-center gap-1">
-											<span className="text-4xl font-bold text-foreground">
-												${Math.round(Number(plan.price))}
-											</span>
-											<span className="text-muted-foreground">{plan.billing_cycle === "yearly" ? t("billing.plans.perYear", "/yr") : t("billing.plans.perMonth", "/mo")}</span>
-										</div>
-									</CardHeader>
+						{plans.some(isPerChannelPlan) && (
+							<div className="flex flex-col items-center gap-2 mb-8">
+								<IntervalToggle value={billingInterval} onChange={setBillingInterval} />
+								<p className="text-sm text-muted-foreground">
+									{t("billing.plans.pricedFor", { count: channels, defaultValue_one: "Priced for your {{count}} connected channel. Each channel you connect is added to your plan, prorated.", defaultValue_other: "Priced for your {{count}} connected channels. Each channel you connect is added to your plan, prorated." })}
+								</p>
+							</div>
+						)}
 
-									<CardContent className="flex flex-col flex-1 space-y-6">
-										<ul className="space-y-3">
-											{limitLines(t, plan).map((line, i) => (
-												<li key={`limit-${i}`} className="flex items-center gap-3">
-													<Check className="w-5 h-5 text-green-500 flex-shrink-0" />
-													<span className="text-muted-foreground">{line}</span>
-												</li>
-											))}
-											{planIncludes(t, plan.name).map((f) => (
-												<li key={f} className="flex items-start gap-3">
-													<Check className="w-5 h-5 text-green-500 flex-shrink-0" />
-													<span className="text-muted-foreground">{f}</span>
-												</li>
-											))}
-										</ul>
+						<div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 max-w-6xl mx-auto items-stretch">
+							{plans.map((plan) => {
+								const cta = ctaFor(plan);
+								const isCurrent = cta === "current";
+								const busy = changingPriceId === cardPriceId(plan);
+								const PlanIcon = iconForPlan(plan.name);
+								const perChannel = isPerChannelPlan(plan);
+								const breakdown = perChannel ? rateLine(plan, billingInterval) : null;
+								return (
+									<Card
+										key={plan.id}
+										className={`relative flex flex-col transition-all duration-300 hover:shadow-card ${
+											isCurrent ? 'border-primary/50 ring-2 ring-primary/30' : 'border-border/50 hover:border-primary/20'
+										}`}
+									>
+										{isCurrent && (
+											<div className="absolute -top-3 left-1/2 -translate-x-1/2 z-10">
+												<Badge className="bg-green-500 text-white px-4 py-1 rounded-full text-sm font-semibold">
+													<CheckCircle2 className="w-3 h-3 mr-1" />
+													{t("billing.plans.currentBadge", "Current Plan")}
+												</Badge>
+											</div>
+										)}
 
-										<div className="mt-auto space-y-3">
-											{!isCurrent && (
-												<Button
-													variant={cta === "downgrade" ? "outline" : "cta"}
-													size="lg"
-													className="w-full group font-semibold"
-													disabled={busy || !plan.stripe_price_id}
-													onClick={() => handlePlanCta(plan, cta)}
-												>
-													{busy ? t("billing.plans.processing", "Processing…") : cta === "subscribe" && trialUsed ? t("billing.plans.ctaSubscribe", "Subscribe") : ctaLabel[cta]}
-													{!busy && <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />}
-												</Button>
+										<CardHeader className="text-center pb-4">
+											<div className="w-14 h-14 mx-auto rounded-full flex items-center justify-center mb-4 bg-secondary">
+												<PlanIcon className="w-7 h-7 text-primary" />
+											</div>
+											<CardTitle className="text-2xl font-bold text-foreground">
+												{plan.display_name}
+											</CardTitle>
+											<CardDescription className="text-muted-foreground mb-2 min-h-[40px]">
+												{plan.description}
+											</CardDescription>
+											<div className="flex items-baseline justify-center gap-1">
+												<span className="text-4xl font-bold text-foreground">
+													{money(cardTotal(plan))}
+												</span>
+												<span className="text-muted-foreground">{suffixLabel(t, perChannel ? billingInterval : plan.billing_cycle === "yearly" ? "year" : "month")}</span>
+											</div>
+											{perChannel && (
+												<p className="text-sm text-muted-foreground" data-testid={`plan-price-${plan.name}`}>
+													{t("billing.plans.priceForChannels", { count: channels, price: cardPriceLabel(plan), defaultValue_one: "{{price}} for {{count}} channel", defaultValue_other: "{{price}} for {{count}} channels" })}
+												</p>
 											)}
+											{breakdown && <p className="text-xs text-muted-foreground mt-1">{breakdown}</p>}
+										</CardHeader>
 
-											{isCurrent && isActive && (
-												active?.cancelled_at ? (
-													<div className="bg-orange-50 dark:bg-orange-950/20 border border-orange-200 dark:border-orange-800 rounded-lg p-4">
-														<div className="flex items-start gap-3">
-															<AlertTriangle className="w-5 h-5 text-orange-600 flex-shrink-0 mt-0.5" />
-															<p className="text-sm text-orange-700 dark:text-orange-300">
-																<Trans
-																	i18nKey="billing.plans.cancelledAccessUntil"
-																	defaults="Cancelled — access until <0>{{date}}</0>."
-																	values={{ date: formatExpiry(active?.expires_at || active?.details?.billing_info?.next_billing_time) || t("billing.plans.billingPeriodEnds", "your billing period ends") }}
-																	components={[<strong key="date" />]}
-																/>
-															</p>
-														</div>
-													</div>
-												) : (
-													<>
-														{expiryLabel && (
-															<p className="text-sm text-center text-muted-foreground mb-2">
-																{isTrialing
-																	? <Trans i18nKey="billing.plans.trialEndsThenPrice" defaults="Free trial · ends <0>{{date}}</0>, then {{price}} is charged" values={{ date: expiryLabel, price: `$${Math.round(Number(plan.price))}${plan.billing_cycle === "yearly" ? t("billing.plans.perYear", "/yr") : t("billing.plans.perMonth", "/mo")}` }} components={[<strong key="date" className="text-foreground" />]} />
-																	: <Trans i18nKey="billing.plans.renews" defaults="Renews <0>{{date}}</0>" values={{ date: expiryLabel }} components={[<strong key="date" className="text-foreground" />]} />}
-															</p>
-														)}
-														<AlertDialog open={showCancelDialog} onOpenChange={(open) => (open ? setShowCancelDialog(true) : closeCancelDialog())}>
-														<AlertDialogTrigger asChild>
-															<Button variant="ghost" size="sm" className="w-full text-destructive hover:text-destructive hover:bg-destructive/10" disabled={isCancelling}>
-																{isCancelling ? t("billing.plans.cancelling", "Cancelling...") : t("billing.plans.cancelSubscription", "Cancel Subscription")}
-															</Button>
-														</AlertDialogTrigger>
-														<AlertDialogContent>
-															{cancelStep === "offer" && retentionOffer ? (
-																<>
-																	<AlertDialogHeader>
-																		<AlertDialogTitle className="flex items-center gap-2">
-																			<BadgePercent className="w-5 h-5 text-primary" />
-																			{t("billing.plans.offerTitle", "Before you go: {{percent}}% off for {{months}} months", { percent: retentionOffer.percent_off, months: retentionOffer.months })}
-																		</AlertDialogTitle>
-																		<AlertDialogDescription>
-																			{t("billing.plans.offerBody", "Stay on {{plan}} for {{discounted}}/mo instead of {{price}}/mo for your next {{months}} months. The discount is applied automatically and your plan stays exactly as it is.", {
-																				plan: plan.display_name,
-																				discounted: money(retentionOffer.discounted_price),
-																				price: money(retentionOffer.price),
-																				months: retentionOffer.months,
-																			})}
-																		</AlertDialogDescription>
-																	</AlertDialogHeader>
-																	<AlertDialogFooter>
-																		<AlertDialogCancel disabled={isCancelling || isAcceptingOffer} onClick={(e) => { e.preventDefault(); void handleCancelSubscription(); }} className="text-destructive hover:text-destructive">
-																			{isCancelling ? t("billing.plans.cancelling", "Cancelling...") : t("billing.plans.offerDecline", "No thanks, cancel")}
-																		</AlertDialogCancel>
-																		<AlertDialogAction disabled={isCancelling || isAcceptingOffer} onClick={(e) => { e.preventDefault(); void handleAcceptOffer(); }}>
-																			{isAcceptingOffer ? t("billing.plans.offerApplying", "Applying…") : t("billing.plans.offerAccept", "Take {{percent}}% off", { percent: retentionOffer.percent_off })}
-																		</AlertDialogAction>
-																	</AlertDialogFooter>
-																</>
-															) : (
-																<>
-																	<AlertDialogHeader>
-																		<AlertDialogTitle className="flex items-center gap-2">
-																			<AlertTriangle className="w-5 h-5 text-destructive" />
-																			{t("billing.plans.cancelConfirmTitle", "Are you sure you want to cancel?")}
-																		</AlertDialogTitle>
-																		<AlertDialogDescription>
-																			{isTrialing
-																				? t("billing.plans.trialCancelConfirmBody", "Cancelling ends your free trial now. You'll lose access straight away and you won't be charged. You can subscribe again at any time, but the free trial won't restart.")
-																				: t("billing.plans.cancelConfirmBody", "You'll keep access to {{plan}} until your billing period ends, then move to the Free plan.", { plan: plan.display_name })}
-																		</AlertDialogDescription>
-																	</AlertDialogHeader>
-																	<CancelReasonFields feedback={cancelFeedback} onFeedback={setCancelFeedback} comment={cancelComment} onComment={setCancelComment} disabled={isCancelling || isCheckingOffer} />
-																	<AlertDialogFooter>
-																		<AlertDialogCancel disabled={isCancelling || isCheckingOffer}>{t("billing.plans.keepSubscription", "Keep Subscription")}</AlertDialogCancel>
-																		<AlertDialogAction onClick={(e) => { e.preventDefault(); void continueCancel(); }} disabled={isCancelling || isCheckingOffer || !cancelFeedback} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-																			{isCancelling || isCheckingOffer ? t("billing.plans.cancelling", "Cancelling...") : t("billing.plans.yesCancel", "Yes, Cancel")}
-																		</AlertDialogAction>
-																	</AlertDialogFooter>
-																</>
-															)}
-														</AlertDialogContent>
-													</AlertDialog>
-													</>
-												)
-											)}
-										</div>
-									</CardContent>
-								</Card>
-							);
-						})}
-					</div>
+										<CardContent className="flex flex-col flex-1 space-y-6">
+											<ul className="space-y-3">
+												{planLimitLines(t, plan).map((line, i) => (
+													<li key={`limit-${i}`} className="flex items-center gap-3">
+														<Check className="w-5 h-5 text-green-500 flex-shrink-0" />
+														<span className="text-muted-foreground">{line}</span>
+													</li>
+												))}
+												{planIncludes(t, plan.name).map((f) => (
+													<li key={f} className="flex items-start gap-3">
+														<Check className="w-5 h-5 text-green-500 flex-shrink-0" />
+														<span className="text-muted-foreground">{f}</span>
+													</li>
+												))}
+											</ul>
+
+											<div className="mt-auto space-y-3">
+												{!isCurrent && (
+													<Button
+														variant={cta === "downgrade" ? "outline" : "cta"}
+														size="lg"
+														className="w-full group font-semibold"
+														disabled={busy || !cardPriceId(plan)}
+														onClick={() => handlePlanCta(plan, cta)}
+													>
+														{busy ? t("billing.plans.processing", "Processing…") : cta === "subscribe" && trialUsed ? t("billing.plans.ctaSubscribe", "Subscribe") : cta === "switch" ? switchLabel(plan) : ctaLabel[cta]}
+														{!busy && <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />}
+													</Button>
+												)}
+
+												{isCurrent && isActive && !isLegacy && currentPlanControls(plan)}
+											</div>
+										</CardContent>
+									</Card>
+								);
+							})}
+						</div>
+					</>
 				)}
 
 				<div className="text-center mt-12">
@@ -724,22 +852,22 @@ const Plans = () => {
 							{pendingChange?.cta === "downgrade" && <AlertTriangle className="w-5 h-5 text-orange-500" />}
 							{pendingChange?.cta === "downgrade"
 								? t("billing.plans.downgradeTitle", "Downgrade to {{plan}}?", { plan: pendingChange?.plan.display_name })
-								: t("billing.plans.upgradeTitle", "Upgrade to {{plan}}?", { plan: pendingChange?.plan.display_name })}
+								: pendingChange?.cta === "switch"
+									? t("billing.plans.switchTitle", "Switch {{plan}} to {{interval}} per-channel billing?", { plan: pendingChange?.plan.display_name, interval: billingInterval === "year" ? t("billing.plans.intervalYearly", "yearly") : t("billing.plans.intervalMonthly", "monthly") })
+									: t("billing.plans.upgradeTitle", "Upgrade to {{plan}}?", { plan: pendingChange?.plan.display_name })}
 						</AlertDialogTitle>
 						<AlertDialogDescription className="space-y-3">
 							{pendingChange?.cta === "downgrade" ? (
 								<p>
-									{t("billing.plans.downgradeBody", "You'll switch to {{plan}} (${{price}}/mo) now. Stripe applies a prorated credit toward your next invoice, and your plan limits drop to the new tier — if you're over the new offer cap you'll be asked to delete offers first.", {
-										plan: pendingChange?.plan.display_name,
-										price: pendingChange ? Math.round(Number(pendingChange.plan.price)) : 0,
-									})}
+									{t("billing.plans.downgradeBodyChannels", { count: channels, defaultValue_one: "You'll switch to {{plan}} now: {{price}} for your {{count}} channel. Stripe applies a prorated credit toward your next invoice, and your plan limits drop to the new tier — if you're over the new offer cap you'll be asked to delete offers first.", defaultValue_other: "You'll switch to {{plan}} now: {{price}} for your {{count}} channels. Stripe applies a prorated credit toward your next invoice, and your plan limits drop to the new tier — if you're over the new offer cap you'll be asked to delete offers first.", plan: pendingChange?.plan.display_name, price: pendingChange ? cardPriceLabel(pendingChange.plan) : "" })}
+								</p>
+							) : pendingChange?.cta === "switch" ? (
+								<p>
+									{t("billing.plans.switchBodyChannels", { count: channels, defaultValue_one: "You'll pay {{price}} for your {{count}} connected channel from now on, prorated from today. Each channel you connect is added to your plan; each one you disconnect is taken off.", defaultValue_other: "You'll pay {{price}} for your {{count}} connected channels from now on, prorated from today. Each channel you connect is added to your plan; each one you disconnect is taken off.", price: pendingChange ? cardPriceLabel(pendingChange.plan) : "" })}
 								</p>
 							) : (
 								<p>
-									{t("billing.plans.upgradeBody", "You'll move to {{plan}} (${{price}}/mo) right away. The prorated difference for the rest of this billing period is added to your next invoice.", {
-										plan: pendingChange?.plan.display_name,
-										price: pendingChange ? Math.round(Number(pendingChange.plan.price)) : 0,
-									})}
+									{t("billing.plans.upgradeBodyChannels", { count: channels, defaultValue_one: "You'll move to {{plan}} right away: {{price}} for your {{count}} channel. The prorated difference for the rest of this billing period is added to your next invoice.", defaultValue_other: "You'll move to {{plan}} right away: {{price}} for your {{count}} channels. The prorated difference for the rest of this billing period is added to your next invoice.", plan: pendingChange?.plan.display_name, price: pendingChange ? cardPriceLabel(pendingChange.plan) : "" })}
 								</p>
 							)}
 							{active?.cancelled_at && (
@@ -754,7 +882,7 @@ const Plans = () => {
 					<AlertDialogFooter>
 						<AlertDialogCancel>{t("billing.plans.keepCurrentPlan", "Keep current plan")}</AlertDialogCancel>
 						<AlertDialogAction onClick={confirmChangePlan}>
-							{pendingChange?.cta === "downgrade" ? t("billing.plans.yesDowngrade", "Yes, downgrade") : t("billing.plans.yesUpgrade", "Yes, upgrade")}
+							{pendingChange?.cta === "downgrade" ? t("billing.plans.yesDowngrade", "Yes, downgrade") : pendingChange?.cta === "switch" ? t("billing.plans.yesSwitch", "Yes, switch") : t("billing.plans.yesUpgrade", "Yes, upgrade")}
 						</AlertDialogAction>
 					</AlertDialogFooter>
 				</AlertDialogContent>

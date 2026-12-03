@@ -187,6 +187,31 @@ class LatePaymentResubscribeTest extends TestCase
         $this->assertSame($pro->id, $user->fresh()->plans()->wherePivot('stripe_subscription_id', 'sub_new')->first()->id);
     }
 
+    public function test_a_grandfathered_flat_price_still_finds_its_plan_and_keeps_its_channels(): void
+    {
+        // Pro's old flat id lives in legacy_prices after the per-channel move; the
+        // new subscription is on that same price with the same quantity.
+        $pro = $this->plan('pro', 'price_pro_m');
+        $pro->forceFill(['legacy_prices' => ['price_pro' => 99]])->save();
+        $user = $this->lapsedCustomer($pro);
+        $user->plans()->updateExistingPivot($pro->id, ['stripe_price_id' => 'price_pro']);
+        $stripe = $this->stripe($this->oldSubscription(['items' => ['data' => [[
+            'quantity' => 3,
+            'price' => ['id' => 'price_pro', 'recurring' => ['interval' => 'month', 'interval_count' => 1]],
+        ]]]]));
+        $stripe->shouldReceive('resubscribeAfterLatePayment')->once()->andReturn($this->newSubscription(['items' => ['data' => [[
+            'quantity' => 3, 'current_period_end' => self::NEXT_BILLING, 'price' => ['id' => 'price_pro'],
+        ]]]]));
+        $stripe->shouldReceive('voidOpenInvoices')->andReturn(0);
+
+        $this->paid($this->invoice(['lines' => ['data' => [['quantity' => 3, 'pricing' => ['price_details' => ['price' => 'price_pro']]]]]]));
+
+        $new = $user->fresh()->plans()->wherePivot('stripe_subscription_id', 'sub_new')->first();
+        $this->assertSame($pro->id, $new->id);
+        $this->assertSame('price_pro', $new->pivot->stripe_price_id);
+        $this->assertSame(3, (int) $new->pivot->quantity);
+    }
+
     public function test_a_redelivered_event_does_nothing_more(): void
     {
         $user = $this->lapsedCustomer();

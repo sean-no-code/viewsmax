@@ -68,9 +68,18 @@ export interface RetentionOffer {
   type: 'discount';
   percent_off: number;
   months: number;
+  /** What the subscription bills per interval today (per channel at its quantity, or a grandfathered flat price). */
   price: number;
   discounted_price: number;
   currency: string;
+  interval?: 'month' | 'year';
+  quantity?: number;
+}
+
+/** One graduated per-channel band (backend: config/pricing.php). */
+export interface ChannelTierBand {
+  up_to: number | null;
+  unit_amount: number;
 }
 
 export interface PlanTier {
@@ -78,6 +87,7 @@ export interface PlanTier {
   name: string;
   display_name: string;
   description: string | null;
+  /** For a per-channel plan: the first channel's monthly rate. */
   price: string;
   currency: string;
   billing_cycle: string | null;
@@ -85,8 +95,27 @@ export interface PlanTier {
   max_channels: number | null;
   max_offers: number | null;
   max_posts_per_month: number | null;
+  /** The monthly price (tiered per channel on the plans on sale). */
   stripe_price_id: string | null;
+  /** The yearly tiered price; null on a flat-priced (retired) plan. */
+  stripe_price_id_yearly?: string | null;
+  /** Graduated per-channel bands per interval; null when the plan is sold flat. */
+  channel_tiers?: { month: ChannelTierBand[]; year: ChannelTierBand[] } | null;
+  /** Flat price ids this plan used to sell at, and what they cost: grandfathered subscribers still hold them. */
+  legacy_prices?: Record<string, number> | null;
   is_active: boolean;
+}
+
+/** What the live subscription bills (backend: ChannelBilling::describe). */
+export interface PlanBilling {
+  per_channel: boolean;
+  interval: 'month' | 'year' | null;
+  quantity: number;
+  amount_cents: number;
+  currency: string;
+  next_channel_delta_cents: number;
+  /** The flat amount a grandfathered subscriber keeps; null on a per-channel price. */
+  legacy_amount: number | null;
 }
 
 export interface PaginatedResponse<T> {
@@ -4741,7 +4770,7 @@ class ViewsMaxApiService {
   /**
    * Get current user's plan
    */
-  async getCurrentPlan(): Promise<ApiResponse<{ plan: any; pivot: any }>> {
+  async getCurrentPlan(): Promise<ApiResponse<{ plan: any; pivot: any; billing?: PlanBilling }>> {
     if (isMockApi()) return mockApi.getCurrentPlan();
     try {
       const response = await fetch(`${this.baseUrl}/api/user-plans/current`, {
@@ -4802,7 +4831,7 @@ class ViewsMaxApiService {
    * over the target plan's offer cap (HTTP 422) — that message is surfaced as
    * `error` so the UI can prompt the user to delete offers first.
    */
-  async changePlan(priceId: string): Promise<ApiResponse<{ subscription_id: string; new_price_id: string; status: string | null }>> {
+  async changePlan(priceId: string): Promise<ApiResponse<{ subscription_id: string; new_price_id: string; status: string | null; quantity?: number | null; interval?: 'month' | 'year' | null }>> {
     try {
       const response = await fetch(`${this.baseUrl}/api/user-plans/change-plan`, {
         method: 'POST',
@@ -5537,6 +5566,10 @@ class ViewsMaxApiService {
     plan_id?: string;
     subscription_id?: string;
     expires_at?: string | null;
+    /** Per-channel pricing: the channels billed and the price's interval; a grandfathered flat price has neither. */
+    quantity?: number;
+    interval?: 'month' | 'year' | null;
+    per_channel?: boolean;
   }>> {
     try {
       const response = await fetch(`${this.baseUrl}/api/billing/status`, {

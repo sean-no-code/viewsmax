@@ -3,7 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Plan;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Support\ChannelPricing;
 use Illuminate\Database\Seeder;
 
 class PlanSeeder extends Seeder
@@ -13,18 +13,30 @@ class PlanSeeder extends Seeder
      */
     public function run(): void
     {
-        // Per-tier limits and credits are read from env (with sensible defaults)
-        // and stripe_price_id from config services.stripe.prices — so a tier is
-        // tuned by setting env vars and re-running this seeder. `price` is only a default for a brand-new
-        // row: once a plan is linked to a Stripe price, plans:sync-stripe-prices
-        // owns price + currency and re-seeding leaves them alone. NULL means "unlimited" for a limit. Returns
+        // Per-tier limits are read from env (with sensible defaults) and the Stripe
+        // price ids from config services.stripe.prices — so a tier is tuned by setting
+        // env vars and re-running this seeder. NULL means "unlimited" for a limit. Returns
         // null when an env var is unset *and* the default is null (= unlimited).
         $num = fn (string $key, ?int $default = null): ?int => ($v = env($key, $default)) === null ? null : (int) $v;
 
-        // The three paid tiers on sale (Pro was retired 2026-11-23, see below). `features` lists
-        // the tier's limits for display; offers are deliberately absent — they are
-        // monetization, which is the Agency tier's feature, and the SPA builds the
-        // card bullets from the numeric limits anyway (lib/plan-helpers.ts).
+        // The three paid tiers on sale are priced per connected channel
+        // (config/pricing.php): `price` is the first channel's monthly rate,
+        // `stripe_price_id` / `stripe_price_id_yearly` the tiered Stripe prices,
+        // and channels are not capped. `features` lists the tier's limits for
+        // display; offers are deliberately absent — they are monetization, which is
+        // the Agency tier's feature. Pro was retired 2026-11-23 (see below).
+        $perChannel = fn (string $name, ?int $posts): array => [
+            'price' => ChannelPricing::tiers($name)[0]['unit_amount'] / 100,
+            'currency' => 'USD',
+            'billing_cycle' => 'monthly',
+            'features' => ['Pay per channel', $posts === null ? 'Unlimited posts/mo' : "$posts posts/mo"],
+            'max_channels' => null,
+            'max_posts_per_month' => $posts,
+            'stripe_price_id' => config("services.stripe.prices.$name.month") ?: null,
+            'stripe_price_id_yearly' => config("services.stripe.prices.$name.year") ?: null,
+            'is_active' => true,
+        ];
+
         $plans = [
             [
                 'name' => 'free',
@@ -48,58 +60,31 @@ class PlanSeeder extends Seeder
                 'name' => 'starter',
                 'display_name' => 'Starter',
                 'description' => 'For creators just getting started',
-                'price' => 19.00,
-                'currency' => 'USD',
-                'billing_cycle' => 'monthly',
-                'features' => [
-                    '5 channels',
-                    '400 posts/mo',
-                ],
-                'max_channels' => $num('LIMIT_STARTER_CHANNELS', 5),
                 'max_offers' => $num('LIMIT_STARTER_OFFERS', 1),
-                'max_posts_per_month' => $num('LIMIT_STARTER_POSTS', 400),
-                'stripe_price_id' => config('services.stripe.prices.starter'),
-                'is_active' => true,
+                ...$perChannel('starter', $num('LIMIT_STARTER_POSTS', 400)),
             ],
             [
                 'name' => 'creator',
                 'display_name' => 'Creator',
                 'description' => 'For growing creators running multiple offers',
-                'price' => 39.00,
-                'currency' => 'USD',
-                'billing_cycle' => 'monthly',
-                'features' => [
-                    '30 channels',
-                    'Unlimited posts/mo',
-                ],
-                'max_channels' => $num('LIMIT_CREATOR_CHANNELS', 30),
                 'max_offers' => $num('LIMIT_CREATOR_OFFERS', 5),
-                'max_posts_per_month' => $num('LIMIT_CREATOR_POSTS'), // null = unlimited
-                'stripe_price_id' => config('services.stripe.prices.creator'),
-                'is_active' => true,
+                ...$perChannel('creator', $num('LIMIT_CREATOR_POSTS')), // null = unlimited
             ],
             [
                 'name' => 'agency',
                 'display_name' => 'Agency',
                 'description' => 'Unlimited everything for agencies',
-                'price' => 79.00,
-                'currency' => 'USD',
-                'billing_cycle' => 'monthly',
-                'features' => [
-                    'Unlimited channels',
-                    'Unlimited posts/mo',
-                ],
-                'max_channels' => $num('LIMIT_AGENCY_CHANNELS'), // null = unlimited
-                'max_offers' => $num('LIMIT_AGENCY_OFFERS'),   // null = unlimited
-                'max_posts_per_month' => $num('LIMIT_AGENCY_POSTS'), // null = unlimited
-                'stripe_price_id' => config('services.stripe.prices.agency'),
-                'is_active' => true,
+                'max_offers' => $num('LIMIT_AGENCY_OFFERS'), // null = unlimited
+                ...$perChannel('agency', $num('LIMIT_AGENCY_POSTS')), // null = unlimited
             ],
         ];
 
         foreach ($plans as $plan) {
             $existing = Plan::where('name', $plan['name'])->first();
-            if ($existing?->stripe_price_id) {
+            // A flat plan linked to a Stripe price keeps the price and currency
+            // plans:sync-stripe-prices copied from Stripe. A per-channel plan's
+            // `price` is its first channel's rate, which the table above owns.
+            if ($existing?->stripe_price_id && ! ChannelPricing::isPerChannel($plan['name'])) {
                 unset($plan['price'], $plan['currency']);
             }
 

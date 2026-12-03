@@ -48,7 +48,12 @@
                                 <span class="plan-desc">{{ $p->description }}</span>
                             @endif
                         </span>
-                        <span class="plan-price">${{ (int) round($p->price) }}<small>/mo</small></span>
+                        @if ($p->isPerChannel())
+                            {{-- Per channel: the graduated total for the channels connected so far. --}}
+                            <span class="plan-price">${{ rtrim(rtrim(number_format(\App\Support\ChannelPricing::amount($p->channel_tiers['month'], $quantity) / 100, 2, '.', ''), '0'), '.') }}<small>/mo for {{ $quantity }} {{ Str::plural('channel', $quantity) }}</small></span>
+                        @else
+                            <span class="plan-price">${{ (int) round($p->price) }}<small>/mo</small></span>
+                        @endif
                     </label>
                 @endforeach
             </div>

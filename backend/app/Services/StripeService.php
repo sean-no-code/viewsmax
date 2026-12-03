@@ -31,18 +31,37 @@ class StripeService
     }
 
     /**
-     * A recurring price's current amount (major units) and upper-case
-     * currency, for syncing plans.price from Stripe. Throws on an unknown id.
+     * A recurring price as plans:sync-stripe-prices needs it: amount in major
+     * units (for a tiered price, the first band's unit amount stands in),
+     * upper-case currency, interval, billing scheme and, for a tiered price,
+     * its bands as config/pricing.php spells them. Throws on an unknown id.
      *
-     * @return array{amount: float, currency: string}
+     * @return array{amount: float, currency: string, interval: ?string, billing_scheme: ?string, tiers_mode: ?string, tiers: ?list<array{up_to: ?int, unit_amount: int}>}
      */
     public function retrievePrice(string $priceId): array
     {
-        $price = Price::retrieve($priceId);
+        $price = Price::retrieve(['id' => $priceId, 'expand' => ['tiers']]);
+        $tiers = null;
+
+        if (! empty($price->tiers)) {
+            $tiers = [];
+            foreach ($price->tiers as $tier) {
+                $tiers[] = [
+                    'up_to' => $tier->up_to === null ? null : (int) $tier->up_to,
+                    'unit_amount' => (int) $tier->unit_amount,
+                ];
+            }
+        }
+
+        $unitAmount = $price->unit_amount ?? ($tiers[0]['unit_amount'] ?? 0);
 
         return [
-            'amount' => (float) (((int) $price->unit_amount) / 100),
+            'amount' => (float) (((int) $unitAmount) / 100),
             'currency' => strtoupper((string) $price->currency),
+            'interval' => $price->recurring->interval ?? null,
+            'billing_scheme' => $price->billing_scheme ?? null,
+            'tiers_mode' => $price->tiers_mode ?? null,
+            'tiers' => $tiers,
         ];
     }
 
@@ -428,32 +447,24 @@ class StripeService
     }
 
     /**
-     * Update (upgrade/downgrade) a subscription to a new price.
+     * Update (upgrade/downgrade) a subscription to a new price, and with a
+     * per-channel price the quantity (connected channels) it bills.
      * Uses proration so charges/refunds are handled by Stripe automatically.
      * cancel_at_period_end is deliberately not sent: a pending cancellation
      * survives a plan change (resuming is a separate, explicit decision).
      */
-    public function changeSubscriptionPrice(string $subscriptionId, string $newPriceId): array
+    public function changeSubscriptionPrice(string $subscriptionId, string $newPriceId, ?int $quantity = null): array
     {
         try {
-            $subscription = Subscription::retrieve($subscriptionId);
-            $itemId = $subscription->items->data[0]->id ?? null;
-
-            if (! $itemId) {
-                throw new Exception("Subscription {$subscriptionId} has no items");
-            }
-
-            $updated = Subscription::update($subscriptionId, [
-                'proration_behavior' => 'create_prorations',
-                'items' => [[
-                    'id' => $itemId,
-                    'price' => $newPriceId,
-                ]],
-            ]);
+            $updated = $this->updateSubscriptionItem($subscriptionId, array_filter([
+                'price' => $newPriceId,
+                'quantity' => $quantity,
+            ]));
 
             Log::info('Stripe subscription price changed', [
                 'subscription_id' => $subscriptionId,
                 'new_price_id' => $newPriceId,
+                'quantity' => $quantity,
                 'status' => $updated->status,
             ]);
 
@@ -466,6 +477,49 @@ class StripeService
             ]);
             throw new Exception('Stripe change subscription price error: '.$e->getMessage());
         }
+    }
+
+    /**
+     * Set the channels a per-channel subscription bills (the item quantity),
+     * prorated from today. Only the quantity changes: the price, the pending
+     * cancellation and everything else stay as they are.
+     */
+    public function updateSubscriptionQuantity(string $subscriptionId, int $quantity): array
+    {
+        try {
+            $updated = $this->updateSubscriptionItem($subscriptionId, ['quantity' => $quantity]);
+
+            Log::info('Stripe subscription quantity changed', [
+                'subscription_id' => $subscriptionId,
+                'quantity' => $quantity,
+                'status' => $updated->status,
+            ]);
+
+            return $updated->toArray();
+        } catch (Exception $e) {
+            Log::error('Stripe change subscription quantity error', [
+                'error' => $e->getMessage(),
+                'subscription_id' => $subscriptionId,
+                'quantity' => $quantity,
+            ]);
+            throw new Exception('Stripe change subscription quantity error: '.$e->getMessage());
+        }
+    }
+
+    /** Update the subscription's single item (our subscriptions have one) with prorations. */
+    private function updateSubscriptionItem(string $subscriptionId, array $item): Subscription
+    {
+        $subscription = Subscription::retrieve($subscriptionId);
+        $itemId = $subscription->items->data[0]->id ?? null;
+
+        if (! $itemId) {
+            throw new Exception("Subscription {$subscriptionId} has no items");
+        }
+
+        return Subscription::update($subscriptionId, [
+            'proration_behavior' => 'create_prorations',
+            'items' => [['id' => $itemId, ...$item]],
+        ]);
     }
 
     /**
@@ -522,7 +576,7 @@ class StripeService
     /**
      * Create a Checkout Session for a new subscription (signup or resubscribe).
      */
-    public function createCheckoutSession(User $user, string $priceId, ?string $successUrl = null, ?string $cancelUrl = null, ?string $referralId = null): CheckoutSession
+    public function createCheckoutSession(User $user, string $priceId, ?string $successUrl = null, ?string $cancelUrl = null, ?string $referralId = null, int $quantity = 1): CheckoutSession
     {
         $customer = $this->findOrCreateCustomer($user);
 
@@ -535,7 +589,7 @@ class StripeService
             'customer' => $customer->id,
             'line_items' => [[
                 'price' => $priceId,
-                'quantity' => 1,
+                'quantity' => $quantity, // the channels a per-channel price bills
             ]],
             'success_url' => $successUrl ?? config('services.stripe.success_url').'?session_id={CHECKOUT_SESSION_ID}',
             'cancel_url' => $cancelUrl ?? config('services.stripe.cancel_url'),
@@ -639,7 +693,7 @@ class StripeService
      *
      * @param  array{trial_end?: int}  $trial
      */
-    public function createSubscription(User $user, string $priceId, array $trial, ?string $referralId = null): array
+    public function createSubscription(User $user, string $priceId, array $trial, ?string $referralId = null, int $quantity = 1): array
     {
         $customer = $this->findOrCreateCustomer($user);
 
@@ -653,12 +707,13 @@ class StripeService
             ]);
         }
 
-        $subscription = Subscription::create($this->subscriptionParams($user, $customer->id, $priceId, $trial, $referralId));
+        $subscription = Subscription::create($this->subscriptionParams($user, $customer->id, $priceId, $trial, $referralId, $quantity));
 
         Log::info('Stripe subscription created', [
             'user_id' => $user->id,
             'subscription_id' => $subscription->id,
             'status' => $subscription->status,
+            'quantity' => $quantity,
         ]);
 
         return $subscription->toArray();
@@ -667,15 +722,16 @@ class StripeService
     /**
      * Parameters for Subscription::create. A trial (free window still open)
      * charges nothing today; without one, `error_if_incomplete` makes a
-     * declined plan price fail the request.
+     * declined plan price fail the request. The quantity is the connected
+     * channels a per-channel (tiered) price bills.
      *
      * @param  array{trial_end?: int}  $trial
      */
-    public function subscriptionParams(User $user, string $customerId, string $priceId, array $trial, ?string $referralId = null): array
+    public function subscriptionParams(User $user, string $customerId, string $priceId, array $trial, ?string $referralId = null, int $quantity = 1): array
     {
         return [
             'customer' => $customerId,
-            'items' => [['price' => $priceId]],
+            'items' => [['price' => $priceId, 'quantity' => $quantity]],
             ...$trial,
             'payment_behavior' => 'error_if_incomplete',
             'metadata' => array_filter([

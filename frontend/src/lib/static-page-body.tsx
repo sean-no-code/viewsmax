@@ -12,6 +12,8 @@ import Privacy from "@/pages/Privacy";
 import Terms from "@/pages/Terms";
 import ConnectAI from "@/pages/ConnectAI";
 import McpLanding from "@/pages/McpLanding";
+import Pricing from "@/pages/Pricing";
+import { PRICING_PATH } from "@/lib/pricing-page";
 import RevenueCalculator from "@/pages/RevenueCalculator";
 import ThumbnailPreview from "@/pages/ThumbnailPreview";
 import FreeToolsHub from "@/pages/free-tools/FreeToolsHub";
@@ -33,6 +35,7 @@ import { HOME_LOCALES, localizedPath } from "@/pages/landing/locales";
 const PAGES: Record<string, ReactElement> = {
   "/": <Index />,
   ...Object.fromEntries(HOME_LOCALES.filter((l) => l.path !== "/").map((l) => [l.path, <Index locale={l.code} />])),
+  [PRICING_PATH]: <Pricing />,
   "/privacy": <Privacy />,
   "/terms": <Terms />,
   "/ai": <ConnectAI />,

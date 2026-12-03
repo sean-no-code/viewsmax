@@ -6,6 +6,7 @@ use App\Models\Plan;
 use App\Models\User;
 use App\Models\UserEvent;
 use App\Services\Billing\BillingEmails;
+use App\Services\Billing\ChannelBilling;
 use App\Services\Billing\UnpaidTrial;
 use App\Support\AnalyticsAccess;
 use App\Services\CreditService;
@@ -51,6 +52,9 @@ class UserPlanController extends Controller
                 'data' => [
                     'plan' => $planRow,
                     'pivot' => $pivotData,
+                    // What this subscription costs: per channel at the billed
+                    // quantity, or the flat amount a grandfathered subscriber keeps.
+                    'billing' => ChannelBilling::describe($planRow, $pivot),
                 ],
             ]);
         } catch (\Exception $e) {
@@ -86,6 +90,18 @@ class UserPlanController extends Controller
             ], 422);
         }
 
+        // Only a price a plan on sale sells today: a retired plan's price or a
+        // legacy flat id is refused, by any route.
+        $targetPlan = Plan::findByStripePriceId($request->input('price_id'));
+        if ($targetPlan && ! $targetPlan->sellsPrice($request->input('price_id'))) {
+            return response()->json([
+                'success' => false,
+                'message' => $targetPlan->is_active
+                    ? 'That price is no longer available.'
+                    : "The {$targetPlan->display_name} plan is no longer available.",
+            ], 422);
+        }
+
         try {
             $user = $request->user();
             $session = $stripeService->createCheckoutSession(
@@ -94,6 +110,7 @@ class UserPlanController extends Controller
                 $request->input('success_url'),
                 $request->input('cancel_url'),
                 $request->input('referral'),
+                ChannelBilling::quantityFor($user), // the channels connected so far (min 1)
             );
 
             return response()->json([
@@ -140,7 +157,6 @@ class UserPlanController extends Controller
 
         try {
             $user = $request->user();
-            $plan = Plan::where('name', Plan::getDefaultPlan())->first();
             $subscriptionId = $request->stripe_subscription_id;
 
             $existing = $user->plans()
@@ -152,9 +168,9 @@ class UserPlanController extends Controller
                     'success' => true,
                     'message' => 'Subscription already active',
                     'data' => [
-                        'plan' => $plan,
+                        'plan' => $existing,
                         'user' => $user->load('plans'),
-                        'credits_allocated' => $creditService->getSubscriptionCredits($plan),
+                        'credits_allocated' => $creditService->getSubscriptionCredits($existing),
                     ],
                 ]);
             }
@@ -211,8 +227,12 @@ class UserPlanController extends Controller
             }
 
             $priceId = $request->stripe_price_id ?? ($subDetails['items']['data'][0]['price']['id'] ?? null);
+            $quantity = (int) ($subDetails['items']['data'][0]['quantity'] ?? 1);
+            // The plan is the one the price belongs to (a yearly or legacy id
+            // included); the default plan only when the price is unknown here.
+            $plan = Plan::findByStripePriceId($priceId) ?? Plan::where('name', Plan::getDefaultPlan())->first();
 
-            DB::transaction(function () use ($user, $plan, $subscriptionId, $priceId, $subDetails, $status) {
+            DB::transaction(function () use ($user, $plan, $subscriptionId, $priceId, $quantity, $subDetails, $status) {
                 $activeIds = $user->plans()
                     ->wherePivotIn('status', User::ACTIVE_SUBSCRIPTION_STATUSES)
                     ->pluck('plans.id')->toArray();
@@ -232,6 +252,7 @@ class UserPlanController extends Controller
                 $user->plans()->attach($plan->id, [
                     'stripe_subscription_id' => $subscriptionId,
                     'stripe_price_id' => $priceId,
+                    'quantity' => max(1, $quantity),
                     // Honour the real Stripe status so a trial stays 'trialing'.
                     'status' => in_array($status, ['active', 'trialing'], true) ? $status : 'active',
                     'starts_at' => now(),
@@ -308,14 +329,18 @@ class UserPlanController extends Controller
 
             // Block a downgrade that would leave the user over the target plan's
             // offer cap. They must delete offers down to the new limit first.
-            $targetPlan = Plan::where('stripe_price_id', $request->price_id)->first();
+            $targetPlan = Plan::findByStripePriceId($request->price_id);
 
             // A retired plan (Pro, the legacy creator_* tiers) keeps its
-            // subscribers but takes no new ones, by any route.
-            if ($targetPlan && ! $targetPlan->is_active) {
+            // subscribers but takes no new ones, by any route; nor is a plan's
+            // old flat price sold again (a grandfathered subscriber moving to
+            // per-channel pricing picks the monthly or yearly tiered price).
+            if ($targetPlan && ! $targetPlan->sellsPrice($request->price_id)) {
                 return response()->json([
                     'success' => false,
-                    'message' => "The {$targetPlan->display_name} plan is no longer available.",
+                    'message' => $targetPlan->is_active
+                        ? 'That price is no longer available.'
+                        : "The {$targetPlan->display_name} plan is no longer available.",
                 ], 422);
             }
 
@@ -331,21 +356,27 @@ class UserPlanController extends Controller
                 }
             }
 
-            $result = $stripeService->changeSubscriptionPrice($subscriptionId, $request->price_id);
+            // A per-channel price bills the channels connected right now; this
+            // is also how a grandfathered flat subscriber moves onto it.
+            $quantity = $targetPlan?->isPerChannel() ? ChannelBilling::quantityFor($user) : null;
+
+            $result = $stripeService->changeSubscriptionPrice($subscriptionId, $request->price_id, $quantity);
 
             // Reflect the change locally right away so plan limits (e.g. the offer
             // cap) apply immediately — don't make the user wait on the webhook.
-            // Repoint the active subscription row at the target plan + price.
+            // Repoint the active subscription row at the target plan and the
+            // price actually chosen (monthly or yearly).
             if ($targetPlan) {
                 DB::table('user_plans')
                     ->where('user_id', $user->id)
                     ->where('stripe_subscription_id', $subscriptionId)
                     ->whereIn('status', User::ACTIVE_SUBSCRIPTION_STATUSES)
-                    ->update([
+                    ->update(array_filter([
                         'plan_id' => $targetPlan->id,
-                        'stripe_price_id' => $targetPlan->stripe_price_id,
+                        'stripe_price_id' => $request->price_id,
+                        'quantity' => $quantity,
                         'updated_at' => now(),
-                    ]);
+                    ], fn ($v) => $v !== null));
 
             // A plan that includes analytics backfills the imports the user
             // missed on a lower tier (the pivot fires no model events).
@@ -359,6 +390,8 @@ class UserPlanController extends Controller
                     'subscription_id' => $subscriptionId,
                     'new_price_id' => $request->price_id,
                     'status' => $result['status'] ?? null,
+                    'quantity' => $quantity,
+                    'interval' => $targetPlan?->intervalOf($request->price_id),
                 ],
             ]);
         } catch (\Exception $e) {

@@ -15,6 +15,7 @@ import { BrandIcon } from "@/components/post/brand-icons";
 import { HOME_LOCALES, localizedPath, useHomeLocale, useLandingCopy, usePagePath, type HomeLocale, type LandingCopy } from "./locales";
 
 const AUTH = "/auth";
+const PRICING = "/pricing";
 const API_DOCS = `${API_BASE_URL}/docs`;
 const BLOG = "https://blog.viewsmax.com";
 type NavItem = { label: string; desc: string; href: string; external?: boolean; icon?: ReactNode };
@@ -212,7 +213,7 @@ export function LandingNav() {
         <div className="nav-links" style={{ display: "flex", alignItems: "center", gap: 22, marginLeft: 16 }}>
           {sectionLink(c.nav.features, "demos")}
           <NavMega label={c.nav.channels} href={CHANNELS_PATH} groups={[{ columns: 3, items: channels(c) }]} allLabel={c.nav.allChannels} maxWidth={860} />
-          {sectionLink(c.nav.pricing, "pricing")}
+          <a href={PRICING} onClick={(e) => { e.preventDefault(); navigate(PRICING); }} style={{ color: "var(--ink-on-paper-2)", textDecoration: "none", fontFamily: "var(--font-body)", fontWeight: 600, fontSize: 14.5, display: "inline-flex", alignItems: "center", whiteSpace: "nowrap" }}>{c.nav.pricing}</a>
           <NavDropdown label={c.nav.freeTools} href="/free-tools" items={freeTools(c)} />
           <NavMega label={c.nav.aiAgents} href="/ai" groups={aiAgentGroups(c)} allLabel={c.agentGroups.all} />
           <NavDropdown label={c.nav.resources} href="/ai" items={resources(c)} />
@@ -235,7 +236,7 @@ export function LandingFooter() {
   const f = c.footer;
   const links = (items: NavItem[]) => items.map(({ label, href }) => ({ label, href }));
   const cols: [string, { label: string; href: string }[]][] = [
-    [f.product, [{ label: f.scheduler, href: "#" }, { label: f.salesTracking, href: "#" }, { label: f.analytics, href: "#" }, { label: c.nav.channels, href: CHANNELS_PATH }, { label: c.nav.pricing, href: "#" }]],
+    [f.product, [{ label: f.scheduler, href: "#" }, { label: f.salesTracking, href: "#" }, { label: f.analytics, href: "#" }, { label: c.nav.channels, href: CHANNELS_PATH }, { label: c.nav.pricing, href: PRICING }]],
     [f.company, [{ label: f.about, href: "#" }, { label: f.careers, href: "#" }, { label: c.resources.blog.label, href: BLOG }, { label: f.contact, href: "#" }, { label: f.affiliates, href: "https://viewsmax.getrewardful.com/signup" }]],
     [c.nav.resources, links(resources(c).slice(0, 3))],
     [c.nav.aiAgents, links(aiAgents(c))],

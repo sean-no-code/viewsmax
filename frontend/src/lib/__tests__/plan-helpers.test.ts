@@ -45,6 +45,19 @@ describe("findCurrentPlan", () => {
   it("matches the plan by its Stripe price id", () => {
     expect(findCurrentPlan(plans, "price_creator")).toBe(creator);
   });
+
+  it("matches the yearly price and a grandfathered flat price too", () => {
+    const perChannel = tier({ name: "creator", stripe_price_id: "price_creator_m", stripe_price_id_yearly: "price_creator_y", legacy_prices: { price_creator_flat: 39 } });
+    expect(findCurrentPlan([starter, perChannel], "price_creator_y")).toBe(perChannel);
+    expect(findCurrentPlan([starter, perChannel], "price_creator_flat")).toBe(perChannel);
+  });
+
+  it("falls back to the plan the subscription row names when no plan on sale has the price", () => {
+    // A retired Pro subscriber: /api/plans no longer lists Pro, but /api/user-plans/current does.
+    const retiredPro = tier({ id: 9, name: "pro", stripe_price_id: "price_pro", is_active: false });
+    expect(findCurrentPlan([starter, creator], "price_pro", retiredPro)).toBe(retiredPro);
+    expect(findCurrentPlan([starter, creator], "price_pro")).toBeNull();
+  });
 });
 
 describe("decidePlanCta", () => {
@@ -66,6 +79,28 @@ describe("decidePlanCta", () => {
     expect(decidePlanCta(starter, creator)).toBe("downgrade");
     expect(decidePlanCta(creator, pro)).toBe("downgrade");
   });
+
+  it("orders by tier, not by the first-channel price", () => {
+    // Per-channel rows carry $4 / $7 / $10; a retired Pro at $59 flat still sits between Creator and Agency.
+    const s = tier({ id: 1, name: "starter", price: "4.00", stripe_price_id: "price_s_m" });
+    const c = tier({ id: 2, name: "creator", price: "7.00", stripe_price_id: "price_c_m" });
+    const a = tier({ id: 3, name: "agency", price: "10.00", stripe_price_id: "price_a_m" });
+    const p = tier({ id: 9, name: "pro", price: "59.00", stripe_price_id: "price_pro", is_active: false });
+    expect(decidePlanCta(a, p)).toBe("upgrade");
+    expect(decidePlanCta(c, p)).toBe("downgrade");
+    expect(decidePlanCta(s, c)).toBe("downgrade");
+    expect(decidePlanCta(a, c)).toBe("upgrade");
+  });
+
+  it("offers a grandfathered flat subscriber the switch on their own plan's card", () => {
+    const c = tier({ id: 2, name: "creator", price: "7.00", stripe_price_id: "price_c_m", stripe_price_id_yearly: "price_c_y", legacy_prices: { price_c_flat: 39 } });
+    expect(decidePlanCta(c, c, "price_c_flat")).toBe("switch");
+    expect(decidePlanCta(c, c, "price_c_m")).toBe("current");
+    expect(decidePlanCta(c, c, "price_c_y")).toBe("current");
+    // A retired flat plan has nothing to switch to: it is simply current.
+    const p = tier({ id: 9, name: "pro", stripe_price_id: "price_pro", legacy_prices: { price_pro_old: 99 }, is_active: false });
+    expect(decidePlanCta(p, p, "price_pro_old")).toBe("current");
+  });
 });
 
 describe("formatLimit", () => {
@@ -83,8 +118,10 @@ describe("formatLimit", () => {
 
 describe("planLimitLines", () => {
   it("lists channels and posts, never offers", () => {
-    expect(planLimitLines(i18n.t, starter)).toEqual(["5 channels", "400 posts/mo"]);
-    expect(planLimitLines(i18n.t, tier({ max_channels: null, max_posts_per_month: null })))
+    // The plans on sale bill per channel; a flat (retired) plan still shows its cap.
+    expect(planLimitLines(i18n.t, starter)).toEqual(["Pay per channel", "400 posts/mo"]);
+    expect(planLimitLines(i18n.t, tier({ name: "pro", max_channels: 5 }))).toEqual(["5 channels", "400 posts/mo"]);
+    expect(planLimitLines(i18n.t, tier({ name: "pro", max_channels: null, max_posts_per_month: null })))
       .toEqual(["Unlimited channels", "Unlimited posts/mo"]);
     for (const plan of plans) {
       for (const line of planLimitLines(i18n.t, plan)) expect(line).not.toMatch(/offer/i);

@@ -268,7 +268,7 @@ class CreditService
      * Ensure subscription is attached to user safely (race condition safe).
      * Creates subscription attachment if it doesn't exist, updates expiration date.
      */
-    public function ensureSubscriptionAttached(User $user, string $subscriptionId, ?string $stripePriceId = null, ?string $nextBillingDate = null): void
+    public function ensureSubscriptionAttached(User $user, string $subscriptionId, ?string $stripePriceId = null, ?string $nextBillingDate = null, int $quantity = 1): void
     {
         if ($this->isSubscriptionAttached($user, $subscriptionId)) {
             Log::info("Subscription already attached, skipping", [
@@ -278,7 +278,9 @@ class CreditService
             return;
         }
 
-        $plan = Plan::where('name', Plan::getDefaultPlan())->first();
+        // The plan the price belongs to (monthly, yearly or a legacy flat id);
+        // the default plan only when the price is unknown here.
+        $plan = Plan::findByStripePriceId($stripePriceId) ?? Plan::where('name', Plan::getDefaultPlan())->first();
 
         if (!$plan) {
             Log::error("Plan not found for subscription attachment (DEFAULT_PLAN missing)", [
@@ -290,7 +292,7 @@ class CreditService
         }
 
         try {
-            DB::transaction(function () use ($user, $subscriptionId, $stripePriceId, $nextBillingDate, $plan) {
+            DB::transaction(function () use ($user, $subscriptionId, $stripePriceId, $nextBillingDate, $plan, $quantity) {
                 $activeIds = $user->plans()
                     ->wherePivotIn('status', User::ACTIVE_SUBSCRIPTION_STATUSES)
                     ->pluck('plans.id')->toArray();
@@ -305,6 +307,7 @@ class CreditService
                 $user->plans()->attach($plan->id, [
                     'stripe_subscription_id' => $subscriptionId,
                     'stripe_price_id' => $stripePriceId,
+                    'quantity' => max(1, $quantity),
                     'status' => 'active',
                     'starts_at' => now(),
                     'expires_at' => $expiresAt,

@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Models\SocialAccount;
 use App\Models\VideoTranscription;
+use App\Observers\SocialAccountObserver;
 use App\Observers\VideoTranscriptionObserver;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Events\CommandStarting;
@@ -85,6 +87,9 @@ class AppServiceProvider extends ServiceProvider
 
         // Register observer for VideoTranscription
         VideoTranscription::observe(VideoTranscriptionObserver::class);
+
+        // Per-channel billing follows connects and disconnects (ChannelBilling).
+        SocialAccount::observe(SocialAccountObserver::class);
 
         // Guard the queue worker against a poisoned DB connection. The `database`
         // queue driver shares the app's default connection, and DatabaseQueue::pop()

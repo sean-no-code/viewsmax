@@ -78,11 +78,12 @@ class PlanLimitsTest extends TestCase
 
         $plans = collect($response->json('data'))->keyBy('name');
 
-        $this->assertSame(5, $plans['starter']['max_channels']);
+        // Channels are paid for, not capped (per-channel pricing).
+        $this->assertNull($plans['starter']['max_channels']);
         $this->assertSame(1, $plans['starter']['max_offers']);
         $this->assertSame(400, $plans['starter']['max_posts_per_month']);
 
-        $this->assertSame(30, $plans['creator']['max_channels']);
+        $this->assertNull($plans['creator']['max_channels']);
         $this->assertSame(5, $plans['creator']['max_offers']);
         $this->assertNull($plans['creator']['max_posts_per_month']); // unlimited
 
@@ -174,6 +175,129 @@ class PlanLimitsTest extends TestCase
         $this->assertFalse($names->contains('creator_pro'));
         $this->assertTrue($names->contains('starter'));
         $this->assertTrue($names->contains('agency'));
+    }
+
+    // --- Per-channel pricing -----------------------------------------------
+
+    /** The six configured tiered prices, as .env would set them. */
+    private function configurePerChannelPrices(): void
+    {
+        config(['services.stripe.prices' => [
+            'starter' => ['month' => 'price_starter_m', 'year' => 'price_starter_y'],
+            'creator' => ['month' => 'price_creator_m', 'year' => 'price_creator_y'],
+            'agency' => ['month' => 'price_agency_m', 'year' => 'price_agency_y'],
+        ]]);
+    }
+
+    public function test_seeded_plans_are_sold_per_channel(): void
+    {
+        $this->configurePerChannelPrices();
+        $this->seed(\Database\Seeders\PlanSeeder::class);
+
+        $plans = collect($this->withHeaders($this->authHeaders(User::factory()->create()))->getJson('/api/plans')->json('data'))->keyBy('name');
+
+        foreach (['starter' => '4.00', 'creator' => '7.00', 'agency' => '10.00'] as $name => $firstChannel) {
+            $this->assertNull($plans[$name]['max_channels'], "$name has no channel cap");
+            $this->assertSame($firstChannel, $plans[$name]['price'], "$name price is its first channel");
+            $this->assertSame("price_{$name}_m", $plans[$name]['stripe_price_id']);
+            $this->assertSame("price_{$name}_y", $plans[$name]['stripe_price_id_yearly']);
+            $this->assertSame(config("pricing.tiers.$name"), $plans[$name]['channel_tiers']);
+        }
+
+        $this->assertNull($plans['free']['channel_tiers']);
+        $this->assertNull($plans['free']['stripe_price_id_yearly']);
+    }
+
+    public function test_reseeding_keeps_a_per_channel_plans_price_at_its_first_channel(): void
+    {
+        // The flat-price guard (a linked plan keeps the price Stripe synced) must not
+        // leave a per-channel row at its old flat amount.
+        $this->configurePerChannelPrices();
+        $this->plan('creator', ['price' => 39.00], 'price_creator_m');
+
+        $this->seed(\Database\Seeders\PlanSeeder::class);
+
+        $this->assertSame('7.00', (string) Plan::where('name', 'creator')->value('price'));
+    }
+
+    public function test_the_per_channel_migration_grandfathers_the_flat_price(): void
+    {
+        // As on production: Creator is a $39 flat plan with a subscriber on that price.
+        $this->configurePerChannelPrices();
+        $creator = $this->plan('creator', ['max_channels' => 30, 'price' => 39.00], 'price_creator_flat');
+        $subscriber = User::factory()->create();
+        $this->subscribe($subscriber, $creator);
+        $pro = $this->plan('pro', ['is_active' => false], 'price_pro');
+
+        (require database_path('migrations/2026_12_02_120100_move_plans_to_per_channel_pricing.php'))->up();
+
+        $creator->refresh();
+        $this->assertSame('price_creator_m', $creator->stripe_price_id);
+        $this->assertSame('price_creator_y', $creator->stripe_price_id_yearly);
+        $this->assertEquals(['price_creator_flat' => 39.0], $creator->legacy_prices);
+        $this->assertSame('7.00', (string) $creator->price);
+        $this->assertNull($creator->max_channels);
+        $this->assertTrue($creator->is_active);
+
+        // The subscriber keeps the plan, pays what they paid, and nobody else can buy that price.
+        $this->assertTrue(Plan::findByStripePriceId('price_creator_flat')->is($creator));
+        $this->assertEquals(39.0, $creator->legacyAmountFor('price_creator_flat'));
+        $this->assertFalse($creator->sellsPrice('price_creator_flat'));
+        $this->assertNull($creator->intervalOf('price_creator_flat'));
+        $this->assertSame('creator', $subscriber->fresh()->activePlan()->name);
+        $this->assertSame('price_creator_flat', $subscriber->fresh()->activePlan()->pivot->stripe_price_id);
+
+        // Flat retired plans are untouched.
+        $pro->refresh();
+        $this->assertSame('price_pro', $pro->stripe_price_id);
+        $this->assertNull($pro->legacy_prices);
+        $this->assertFalse($pro->isPerChannel());
+    }
+
+    public function test_the_per_channel_migration_is_safe_without_the_new_prices_configured(): void
+    {
+        // Env not set yet: the row must not keep selling its flat id as if it were tiered.
+        config(['services.stripe.prices' => ['starter' => ['month' => null, 'year' => null]]]);
+        $starter = $this->plan('starter', ['price' => 19.00], 'price_starter_flat');
+
+        (require database_path('migrations/2026_12_02_120100_move_plans_to_per_channel_pricing.php'))->up();
+
+        $starter->refresh();
+        $this->assertNull($starter->stripe_price_id);
+        $this->assertEquals(['price_starter_flat' => 19.0], $starter->legacy_prices);
+        $this->assertFalse($starter->sellsPrice('price_starter_flat'));
+        $this->assertTrue(Plan::findByStripePriceId('price_starter_flat')->is($starter));
+    }
+
+    public function test_plans_are_found_by_any_of_their_stripe_price_ids(): void
+    {
+        $creator = $this->plan('creator', [
+            'stripe_price_id_yearly' => 'price_creator_y',
+            'legacy_prices' => ['price_creator_flat' => 39, 'price_creator_older' => 29],
+        ], 'price_creator_m');
+        $retired = $this->plan('pro', ['is_active' => false, 'stripe_price_id_yearly' => 'price_pro_y'], 'price_pro');
+
+        foreach (['price_creator_m', 'price_creator_y', 'price_creator_flat', 'price_creator_older'] as $id) {
+            $this->assertTrue(Plan::findByStripePriceId($id)?->is($creator), $id);
+        }
+        $this->assertNull(Plan::findByStripePriceId('price_nope'));
+        $this->assertNull(Plan::findByStripePriceId(null));
+
+        $this->assertSame('month', $creator->intervalOf('price_creator_m'));
+        $this->assertSame('year', $creator->intervalOf('price_creator_y'));
+        $this->assertNull($creator->intervalOf('price_creator_flat'));
+        $this->assertSame('price_creator_y', $creator->priceIdFor('year'));
+        $this->assertSame('price_creator_m', $creator->priceIdFor('month'));
+
+        $this->assertTrue($creator->sellsPrice('price_creator_m'));
+        $this->assertTrue($creator->sellsPrice('price_creator_y'));
+        $this->assertFalse($creator->sellsPrice('price_creator_flat'));
+        $this->assertFalse($retired->sellsPrice('price_pro'), 'a retired plan sells nothing');
+        $this->assertFalse($retired->sellsPrice('price_pro_y'));
+
+        $this->assertTrue($creator->isPerChannel());
+        $this->assertEquals(29.0, $creator->legacyAmountFor('price_creator_older'));
+        $this->assertNull($creator->legacyAmountFor('price_creator_m'));
     }
 
     // --- Offers cap --------------------------------------------------------
@@ -290,7 +414,7 @@ class PlanLimitsTest extends TestCase
         $this->mock(StripeService::class, function ($mock) {
             $mock->shouldReceive('changeSubscriptionPrice')
                 ->once()
-                ->with('sub_starter', 'price_pro')
+                ->with('sub_starter', 'price_pro', null) // a flat plan sends no quantity
                 ->andReturn(['status' => 'active']);
         });
 
@@ -397,7 +521,7 @@ class PlanLimitsTest extends TestCase
         $this->mock(StripeService::class, function ($mock) {
             $mock->shouldReceive('changeSubscriptionPrice')
                 ->once()
-                ->with('sub_trialing', 'price_pro')
+                ->with('sub_trialing', 'price_pro', null)
                 ->andReturn(['status' => 'trialing']);
         });
 
@@ -442,7 +566,7 @@ class PlanLimitsTest extends TestCase
             $mock->shouldReceive('attachPaymentMethod')->once();
             $mock->shouldReceive('createSubscription')
                 ->once()
-                ->with(\Mockery::any(), 'price_agency', \Mockery::any(), \Mockery::any())
+                ->with(\Mockery::any(), 'price_agency', \Mockery::any(), \Mockery::any(), 1)
                 ->andReturn([
                     'id' => 'sub_agency_test',
                     'status' => 'trialing',
@@ -462,6 +586,191 @@ class PlanLimitsTest extends TestCase
             'plan_id' => $agency->id,
             'stripe_price_id' => 'price_agency',
         ]);
+    }
+
+    // --- Per-channel pricing: subscribe, checkout, change-plan ----------------
+
+    /** A per-channel plan as the migration leaves it: tiered monthly + yearly ids, the old flat id grandfathered. */
+    private function perChannelPlan(string $name, array $extra = []): Plan
+    {
+        return $this->plan($name, array_merge([
+            'price' => \App\Support\ChannelPricing::tiers($name)[0]['unit_amount'] / 100,
+            'stripe_price_id_yearly' => "price_{$name}_y",
+            'legacy_prices' => ["price_{$name}_flat" => 39],
+        ], $extra), "price_{$name}_m");
+    }
+
+    private function connectChannels(User $user, int $count): void
+    {
+        for ($i = 1; $i <= $count; $i++) {
+            \App\Models\SocialAccount::create(['user_id' => $user->id, 'platform' => 'facebook', 'platform_account_id' => "p$i", 'name' => "Page $i", 'access_token' => 'tok', 'status' => 'connected']);
+        }
+    }
+
+    public function test_subscribing_bills_the_channels_connected_so_far(): void
+    {
+        $user = User::factory()->create();
+        $this->connectChannels($user, 3);
+        $creator = $this->perChannelPlan('creator');
+
+        $this->mock(StripeService::class, function ($mock) {
+            $mock->shouldReceive('attachPaymentMethod')->once();
+            $mock->shouldReceive('createSubscription')->once()
+                ->with(\Mockery::any(), 'price_creator_y', \Mockery::any(), \Mockery::any(), 3)
+                ->andReturn(['id' => 'sub_y', 'status' => 'trialing', 'current_period_end' => now()->addYear()->timestamp]);
+        });
+
+        $this->withHeaders($this->authHeaders($user))
+            ->postJson('/api/billing/stripe/subscribe', ['payment_method_id' => 'pm_test', 'price_id' => 'price_creator_y'])
+            ->assertOk()
+            ->assertJsonPath('data.plan_id', 'price_creator_y')
+            ->assertJsonPath('data.quantity', 3)
+            ->assertJsonPath('data.interval', 'year');
+
+        $this->assertDatabaseHas('user_plans', ['user_id' => $user->id, 'plan_id' => $creator->id, 'stripe_price_id' => 'price_creator_y', 'quantity' => 3]);
+    }
+
+    public function test_a_legacy_flat_price_cannot_be_bought_and_falls_back_to_the_trial_price(): void
+    {
+        config(['services.stripe.trial_price_id' => 'price_starter_m']);
+        $user = User::factory()->create();
+        $starter = $this->perChannelPlan('starter');
+        $this->perChannelPlan('creator');
+
+        $this->mock(StripeService::class, function ($mock) {
+            $mock->shouldReceive('attachPaymentMethod')->once();
+            $mock->shouldReceive('createSubscription')->once()
+                ->with(\Mockery::any(), 'price_starter_m', \Mockery::any(), \Mockery::any(), 1)
+                ->andReturn(['id' => 'sub_s', 'status' => 'trialing', 'current_period_end' => now()->addMonth()->timestamp]);
+        });
+
+        $this->withHeaders($this->authHeaders($user))
+            ->postJson('/api/billing/stripe/subscribe', ['payment_method_id' => 'pm_test', 'price_id' => 'price_creator_flat'])
+            ->assertOk()
+            ->assertJsonPath('data.plan_id', 'price_starter_m');
+
+        $this->assertDatabaseHas('user_plans', ['user_id' => $user->id, 'plan_id' => $starter->id, 'stripe_price_id' => 'price_starter_m']);
+    }
+
+    public function test_a_trial_price_that_is_itself_a_legacy_id_refuses_to_sell(): void
+    {
+        // STRIPE_TRIAL_PRICE_ID still names the old flat Starter price after the move.
+        config(['services.stripe.trial_price_id' => 'price_starter_flat']);
+        $user = User::factory()->create();
+        $this->perChannelPlan('starter');
+        $this->mock(StripeService::class, fn ($mock) => $mock->shouldNotReceive('createSubscription'));
+
+        $this->withHeaders($this->authHeaders($user))
+            ->postJson('/api/billing/stripe/subscribe', ['payment_method_id' => 'pm_test'])
+            ->assertStatus(500)
+            ->assertJsonPath('message', 'Billing is not configured.');
+    }
+
+    public function test_the_current_plan_describes_what_it_bills(): void
+    {
+        $user = User::factory()->create();
+        $creator = $this->perChannelPlan('creator');
+        $user->plans()->attach($creator->id, ['stripe_subscription_id' => 'sub_1', 'stripe_price_id' => 'price_creator_m', 'quantity' => 4, 'status' => 'active', 'starts_at' => now(), 'expires_at' => now()->addMonth()]);
+
+        $this->withHeaders($this->authHeaders($user))->getJson('/api/user-plans/current')
+            ->assertOk()
+            ->assertJsonPath('data.pivot.quantity', 4)
+            ->assertJsonPath('data.billing.per_channel', true)
+            ->assertJsonPath('data.billing.interval', 'month')
+            ->assertJsonPath('data.billing.amount_cents', 1450) // 700 + 3 x 250
+            ->assertJsonPath('data.billing.next_channel_delta_cents', 250)
+            ->assertJsonPath('data.plan.channel_tiers.month.0.unit_amount', 700);
+
+        $this->withHeaders($this->authHeaders($user))->getJson('/api/billing/status')
+            ->assertOk()
+            ->assertJsonPath('data.quantity', 4)
+            ->assertJsonPath('data.interval', 'month')
+            ->assertJsonPath('data.per_channel', true);
+    }
+
+    public function test_a_grandfathered_subscriber_sees_their_flat_price_and_can_move_to_per_channel(): void
+    {
+        $user = User::factory()->create();
+        $this->connectChannels($user, 2);
+        $creator = $this->perChannelPlan('creator');
+        $user->plans()->attach($creator->id, ['stripe_subscription_id' => 'sub_flat', 'stripe_price_id' => 'price_creator_flat', 'status' => 'active', 'starts_at' => now(), 'expires_at' => now()->addMonth()]);
+        $headers = $this->authHeaders($user);
+
+        // Billing shows the plan they hold at the price they pay, and that it is not per channel.
+        $this->withHeaders($headers)->getJson('/api/user-plans/current')
+            ->assertOk()
+            ->assertJsonPath('data.plan.name', 'creator')
+            ->assertJsonPath('data.billing.per_channel', false)
+            ->assertJsonPath('data.billing.legacy_amount', 39)
+            ->assertJsonPath('data.billing.amount_cents', 3900);
+
+        // Moving to per-channel pricing swaps the price and bills their two channels.
+        $this->mock(StripeService::class, function ($mock) {
+            $mock->shouldReceive('changeSubscriptionPrice')->once()->with('sub_flat', 'price_creator_y', 2)->andReturn(['status' => 'active']);
+        });
+
+        $this->withHeaders($headers)
+            ->postJson('/api/user-plans/change-plan', ['price_id' => 'price_creator_y'])
+            ->assertOk()
+            ->assertJsonPath('data.quantity', 2)
+            ->assertJsonPath('data.interval', 'year');
+
+        $this->assertDatabaseHas('user_plans', ['user_id' => $user->id, 'stripe_subscription_id' => 'sub_flat', 'plan_id' => $creator->id, 'stripe_price_id' => 'price_creator_y', 'quantity' => 2]);
+    }
+
+    public function test_changing_to_a_legacy_flat_price_is_refused(): void
+    {
+        $user = User::factory()->create();
+        $starter = $this->perChannelPlan('starter');
+        $this->perChannelPlan('creator');
+        $this->subscribe($user, $starter);
+        $this->mock(StripeService::class, fn ($mock) => $mock->shouldNotReceive('changeSubscriptionPrice'));
+
+        $this->withHeaders($this->authHeaders($user))
+            ->postJson('/api/user-plans/change-plan', ['price_id' => 'price_creator_flat'])
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'That price is no longer available.');
+    }
+
+    public function test_a_plan_change_keeps_the_interval_that_was_chosen(): void
+    {
+        // Monthly Starter → yearly Creator: the pivot records the yearly id, not the plan's monthly one.
+        $user = User::factory()->create();
+        $this->connectChannels($user, 1);
+        $starter = $this->perChannelPlan('starter');
+        $creator = $this->perChannelPlan('creator');
+        $this->subscribe($user, $starter);
+        $this->mock(StripeService::class, function ($mock) {
+            $mock->shouldReceive('changeSubscriptionPrice')->once()->with('sub_starter', 'price_creator_y', 1)->andReturn(['status' => 'active']);
+        });
+
+        $this->withHeaders($this->authHeaders($user))
+            ->postJson('/api/user-plans/change-plan', ['price_id' => 'price_creator_y'])
+            ->assertOk();
+
+        $this->assertDatabaseHas('user_plans', ['user_id' => $user->id, 'plan_id' => $creator->id, 'stripe_price_id' => 'price_creator_y', 'quantity' => 1]);
+    }
+
+    public function test_checkout_refuses_a_legacy_price_and_carries_the_channel_count(): void
+    {
+        $user = User::factory()->create();
+        $this->connectChannels($user, 5);
+        $this->perChannelPlan('creator');
+        $headers = $this->authHeaders($user);
+
+        $this->mock(StripeService::class, function ($mock) {
+            $mock->shouldReceive('createCheckoutSession')->once()
+                ->with(\Mockery::any(), 'price_creator_m', null, null, null, 5)
+                ->andReturn(\Stripe\Checkout\Session::constructFrom(['id' => 'cs_1', 'url' => 'https://checkout.stripe.com/c/cs_1']));
+        });
+
+        $this->withHeaders($headers)->postJson('/api/user-plans/checkout', ['price_id' => 'price_creator_flat'])
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'That price is no longer available.');
+
+        $this->withHeaders($headers)->postJson('/api/user-plans/checkout', ['price_id' => 'price_creator_m'])
+            ->assertOk()
+            ->assertJsonPath('data.session_id', 'cs_1');
     }
 
     // --- Offer URL alias (landing_page_url <-> offer_url) ------------------
