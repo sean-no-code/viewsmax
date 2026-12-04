@@ -6,12 +6,7 @@
 @section('content')
     <div class="card">
         <h1 class="card-title">Start your free trial</h1>
-        <p class="card-description">
-            <span class="setup-step done"><b>✓</b> Verify email</span>
-            <span class="setup-step done"><b>✓</b> Connect channels</span>
-            <span class="setup-step current"><b>3</b> Add a card</span>
-            <span class="setup-step"><b>4</b> {{ $hasAgent ? 'Grant '.($client ?? 'your AI agent').' access' : 'Open ViewsMax' }}</span>
-        </p>
+        @include('auth.partials.setup-steps', ['current' => 'billing', 'needsCard' => true])
 
         @if (session('error'))
             <div class="error">{{ session('error') }}</div>
@@ -83,11 +78,6 @@
     </div>
 
     <style>
-        .setup-step { display: inline-flex; align-items: center; gap: 6px; margin: 0 8px; color: var(--muted-foreground); }
-        .setup-step b { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 999px; background: var(--border); color: var(--foreground); font-size: 12px; }
-        .setup-step.current { color: var(--foreground); font-weight: 600; }
-        .setup-step.current b { background: var(--vm-red); color: #fff; }
-        .setup-step.done b { background: #16A34A; color: #fff; }
         .terms { display: flex; flex-direction: column; gap: 4px; margin-bottom: 18px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; font-size: 14px; }
         .terms b { font-size: 15px; }
         .terms span { color: var(--muted-foreground); }

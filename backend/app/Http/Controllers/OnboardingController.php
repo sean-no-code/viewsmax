@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\OnboardingProfileRequest;
 use App\Models\OnboardingProfile;
+use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Validation\Rule;
 
 class OnboardingController extends Controller
 {
@@ -45,36 +45,9 @@ class OnboardingController extends Controller
      * to a user without one (EnsureAccessActive::ONBOARDING_PATTERNS) and
      * can be re-submitted: one row per user, replaced on repeat.
      */
-    public function profile(Request $request)
+    public function profile(OnboardingProfileRequest $request)
     {
-        $data = $request->validate([
-            'persona' => ['required', Rule::in(array_keys(OnboardingProfile::PERSONAS))],
-            'persona_other' => ['nullable', 'string', 'max:120', 'required_if:persona,other'],
-            'goals' => ['required', 'array', 'min:1', 'max:'.OnboardingProfile::MAX_GOALS],
-            'goals.*' => ['distinct', Rule::in(array_keys(OnboardingProfile::GOALS))],
-            'goals_other' => ['nullable', 'string', 'max:120', Rule::requiredIf(in_array('other', (array) $request->input('goals'), true))],
-            'note' => ['nullable', 'string', 'max:400'],
-        ]);
-
-        $user = $request->user();
-
-        $profile = OnboardingProfile::updateOrCreate(['user_id' => $user->id], [
-            'persona' => $data['persona'],
-            'persona_other' => $data['persona'] === 'other' ? trim($data['persona_other']) : null,
-            'goals' => array_values($data['goals']),
-            'goals_other' => in_array('other', $data['goals'], true) ? trim($data['goals_other']) : null,
-            'note' => isset($data['note']) && trim($data['note']) !== '' ? trim($data['note']) : null,
-        ]);
-
-        Log::channel('onboarding')->info('Onboarding goals saved', [
-            'user_id' => $user->id,
-            'persona' => $profile->persona,
-            'persona_other' => $profile->persona_other,
-            'goals' => $profile->goals,
-            'goals_other' => $profile->goals_other,
-            'note' => $profile->note,
-            'repeat' => ! $profile->wasRecentlyCreated,
-        ]);
+        $profile = OnboardingProfile::record($request->user(), $request->validated(), User::SIGNUP_SOURCE_APP);
 
         return response()->json([
             'success' => true,

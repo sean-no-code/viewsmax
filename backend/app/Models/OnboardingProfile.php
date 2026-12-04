@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Log;
 
 /**
  * The first onboarding step: who the user is (persona), what they want from
@@ -62,6 +63,35 @@ class OnboardingProfile extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Save a user's answers (validated by OnboardingProfileRequest): one row
+     * per user, replaced on repeat. Write-ins are kept only with "other".
+     * $source is the signup flow that asked (a User::SIGNUP_SOURCE_* value).
+     */
+    public static function record(User $user, array $data, string $source): self
+    {
+        $profile = self::updateOrCreate(['user_id' => $user->id], [
+            'persona' => $data['persona'],
+            'persona_other' => $data['persona'] === 'other' ? trim($data['persona_other']) : null,
+            'goals' => array_values($data['goals']),
+            'goals_other' => in_array('other', $data['goals'], true) ? trim($data['goals_other']) : null,
+            'note' => isset($data['note']) && trim($data['note']) !== '' ? trim($data['note']) : null,
+        ]);
+
+        Log::channel('onboarding')->info('Onboarding goals saved', [
+            'user_id' => $user->id,
+            'source' => $source,
+            'persona' => $profile->persona,
+            'persona_other' => $profile->persona_other,
+            'goals' => $profile->goals,
+            'goals_other' => $profile->goals_other,
+            'note' => $profile->note,
+            'repeat' => ! $profile->wasRecentlyCreated,
+        ]);
+
+        return $profile;
     }
 
     /** Persona label, with the write-in when they picked "other". */

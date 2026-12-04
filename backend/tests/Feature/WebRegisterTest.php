@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Mail\VerifyEmailMail;
+use App\Models\OnboardingProfile;
 use App\Models\Plan;
 use App\Models\Role;
 use App\Models\SocialAccount;
@@ -32,6 +33,12 @@ class WebRegisterTest extends TestCase
         'password' => 'password123',
         'password_confirmation' => 'password123',
         'marketing_consent' => '1',
+    ];
+
+    private const GOALS = [
+        'persona' => 'creator',
+        'goals' => ['grow_audience', 'proven_ideas'],
+        'note' => '  10k followers  ',
     ];
 
     protected function setUp(): void
@@ -82,6 +89,12 @@ class WebRegisterTest extends TestCase
         return $this->get($mail->verifyUrl);
     }
 
+    /** The goals step, answered the way the /register/goals form posts it. */
+    private function answerGoals(array $overrides = [])
+    {
+        return $this->post(route('register.goals'), $overrides + self::GOALS);
+    }
+
     private function assertSameUrl(string $expected, ?string $actual): void
     {
         $this->assertSame(parse_url($expected, PHP_URL_PATH), parse_url((string) $actual, PHP_URL_PATH));
@@ -126,7 +139,8 @@ class WebRegisterTest extends TestCase
         // Verify first: setup is gated until the emailed link is clicked.
         $this->get(route('register.setup'))->assertRedirect(route('register.verify'));
         $this->get(route('register.verify'))->assertOk()->assertSee('jane@example.com')->assertSee('connecting Claude');
-        $this->clickVerifyLink('jane@example.com')->assertRedirect(route('register.setup'));
+        $this->clickVerifyLink('jane@example.com')->assertRedirect(route('register.goals'));
+        $this->answerGoals();
         $this->assertNotNull($user->fresh()->email_verified_at);
 
         // Setup page names the agent and still knows where to go next.
@@ -143,7 +157,8 @@ class WebRegisterTest extends TestCase
         $this->get('/login')->assertOk();
         $this->get('/register')->assertOk();
         $this->post('/register', self::FORM)->assertRedirect(route('register.verify'));
-        $this->clickVerifyLink('jane@example.com')->assertRedirect(route('register.setup'));
+        $this->clickVerifyLink('jane@example.com')->assertRedirect(route('register.goals'));
+        $this->answerGoals();
         $this->get(route('register.setup'))->assertOk();
 
         $connect = \Mockery::mock(SocialConnect::class);
@@ -164,7 +179,8 @@ class WebRegisterTest extends TestCase
         $authorizeUrl = $this->authorizeUrl('Claude');
         $this->get($authorizeUrl)->assertRedirect('/login');
         $this->post('/register', self::FORM)->assertRedirect(route('register.verify'));
-        $this->clickVerifyLink('jane@example.com')->assertRedirect(route('register.setup'));
+        $this->clickVerifyLink('jane@example.com')->assertRedirect(route('register.goals'));
+        $this->answerGoals();
         $this->plan();
         config(['services.stripe.key' => 'pk_test_123']);
 
@@ -198,7 +214,8 @@ class WebRegisterTest extends TestCase
     public function test_a_declined_card_keeps_the_user_on_the_card_step(): void
     {
         $this->post('/register', self::FORM)->assertRedirect(route('register.verify'));
-        $this->clickVerifyLink('jane@example.com')->assertRedirect(route('register.setup'));
+        $this->clickVerifyLink('jane@example.com')->assertRedirect(route('register.goals'));
+        $this->answerGoals();
         $this->plan();
 
         $this->mock(StripeService::class, function ($mock) {
@@ -219,7 +236,8 @@ class WebRegisterTest extends TestCase
         $this->get($authorizeUrl)->assertRedirect('/login');
         $this->get('/register')->assertOk()->assertSee('approve Claude');
         $this->post('/register', self::FORM)->assertRedirect(route('register.verify'));
-        $this->clickVerifyLink('jane@example.com')->assertRedirect(route('register.setup'));
+        $this->clickVerifyLink('jane@example.com')->assertRedirect(route('register.goals'));
+        $this->answerGoals();
 
         // e.g. a provider callback that arrived without the session cookie went
         // through the guest redirect and replaced Laravel's intended URL.
@@ -234,7 +252,8 @@ class WebRegisterTest extends TestCase
     public function test_signup_without_a_pending_agent_has_no_client_and_continues_to_the_app(): void
     {
         $this->post('/register', self::FORM)->assertRedirect(route('register.verify'));
-        $this->clickVerifyLink('jane@example.com')->assertRedirect(route('register.setup'));
+        $this->clickVerifyLink('jane@example.com')->assertRedirect(route('register.goals'));
+        $this->answerGoals();
 
         $this->assertDatabaseHas('users', ['email' => 'jane@example.com', 'signup_source' => 'agent', 'signup_client' => null]);
         // No agent to go back to, so no "first thing to ask" suggestion.
@@ -430,6 +449,80 @@ class WebRegisterTest extends TestCase
         }
 
         $this->post('/register', ['email' => 'bad'])->assertStatus(429);
+    }
+
+    public function test_agent_signup_asks_the_goals_before_setup_and_consent(): void
+    {
+        $authorizeUrl = $this->authorizeUrl('Claude');
+        $this->get($authorizeUrl)->assertRedirect('/login');
+        $this->post('/register', self::FORM)->assertRedirect(route('register.verify'));
+
+        // Goals come straight after the email is verified, before anything else.
+        $this->clickVerifyLink('jane@example.com')->assertRedirect(route('register.goals'));
+        $this->get(route('register.goals'))->assertOk()
+            ->assertSee('What are you here to do?')
+            ->assertSee('Creator / personal brand')
+            ->assertSee('Find proven ideas before I post')
+            ->assertSee('Grant Claude access');
+
+        // No skipping past it: setup, continue and the consent screen send it back.
+        $this->get(route('register.setup'))->assertRedirect(route('register.goals'));
+        $this->addCard('jane@example.com');
+        $this->get(route('register.continue'))->assertRedirect(route('register.goals'));
+        $user = User::where('email', 'jane@example.com')->sole();
+        $this->assertNull($user->fresh()->onboarding_completed_at);
+
+        $this->answerGoals()->assertRedirect(route('register.setup'));
+
+        $profile = OnboardingProfile::where('user_id', $user->id)->sole();
+        $this->assertSame('creator', $profile->persona);
+        $this->assertSame(['grow_audience', 'proven_ideas'], $profile->goals);
+        $this->assertSame('10k followers', $profile->note);
+
+        // Answered: the page steps aside, and the flow finishes as before.
+        $this->get(route('register.goals'))->assertRedirect(route('register.setup'));
+        $this->get(route('register.setup'))->assertOk();
+        $this->assertSameUrl($authorizeUrl, $this->get(route('register.continue'))->headers->get('Location'));
+        $this->assertNotNull($user->fresh()->onboarding_completed_at);
+    }
+
+    public function test_goals_step_opens_before_the_card(): void
+    {
+        config(['free_trial.card_required' => true]);
+        $this->post('/register', self::FORM);
+        $this->clickVerifyLink('jane@example.com')->assertRedirect(route('register.goals'));
+
+        $this->get(route('register.goals'))->assertOk();
+        $this->answerGoals()->assertRedirect(route('register.setup'));
+    }
+
+    public function test_goals_step_validates_like_the_app(): void
+    {
+        $this->post('/register', self::FORM);
+        $this->clickVerifyLink('jane@example.com');
+
+        $this->from(route('register.goals'))->post(route('register.goals'), ['note' => 'hi'])
+            ->assertRedirect(route('register.goals'))
+            ->assertSessionHasErrors(['persona', 'goals']);
+        $this->from(route('register.goals'))->answerGoals(['persona' => 'other', 'goals' => ['other']])
+            ->assertSessionHasErrors(['persona_other', 'goals_other']);
+        $this->from(route('register.goals'))->answerGoals(['goals' => ['grow_audience', 'proven_ideas', 'get_leads', 'sell_product']])
+            ->assertSessionHasErrors('goals');
+        $this->assertSame(0, OnboardingProfile::count());
+
+        $this->answerGoals(['persona' => 'other', 'persona_other' => ' Podcaster ', 'goals' => ['other'], 'goals_other' => 'Book guests'])
+            ->assertRedirect(route('register.setup'));
+        $profile = OnboardingProfile::sole();
+        $this->assertSame('Podcaster', $profile->persona_other);
+        $this->assertSame('Book guests', $profile->goals_other);
+    }
+
+    public function test_users_who_finished_onboarding_are_not_asked_the_goals(): void
+    {
+        // Grandfathered (finished before the step existed): straight to setup.
+        $user = User::factory()->create(['signup_source' => 'agent']);
+        $this->actingAs($user, 'web')->get(route('register.setup'))->assertOk();
+        $this->actingAs($user, 'web')->get(route('register.goals'))->assertRedirect(route('register.setup'));
     }
 
     public function test_json_requests_to_register_get_the_api_pointer(): void

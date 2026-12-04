@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Http\Controllers\Auth\WebRegisterController;
 use App\Support\UserAccess;
 use Closure;
 use Illuminate\Http\Request;
@@ -15,12 +16,13 @@ use Symfony\Component\HttpFoundation\Response;
  * agent signups) and an expired trial to Billing in the app.
  *
  * Optional path patterns limit the check to matching requests, for routes
- * this app doesn't declare itself (Passport's /oauth/authorize).
+ * this app doesn't declare itself (Passport's /oauth/authorize). On those,
+ * unfinished onboarding is sent back into the signup flow too.
  */
 class EnsureWebAccess
 {
     /** Open at the card step (UserAccess::PAYMENT_REQUIRED): the steps before it. */
-    public const ONBOARDING_ROUTES = ['register.setup', 'connect.*'];
+    public const ONBOARDING_ROUTES = ['register.goals*', 'register.setup', 'connect.*'];
 
     public function handle(Request $request, Closure $next, string ...$onlyPaths): Response
     {
@@ -30,6 +32,17 @@ class EnsureWebAccess
 
         $user = $request->user('web');
         $denial = $user ? UserAccess::denial($user) : null;
+
+        // The consent screen is where the agent flow ends, as the dashboard is
+        // for the SPA (OnboardingGate): someone who could finish onboarding but
+        // hasn't (e.g. verified, then went straight back to Claude) is sent
+        // through what is left — goals, setup — and /register/continue stamps
+        // onboarding_completed_at and returns here. Users who can't finish
+        // (an exempt admin without a window) are let through, so it can't loop.
+        if (! $denial && $onlyPaths && $user && $request->isMethod('GET')
+            && is_null($user->onboarding_completed_at) && $user->canCompleteOnboarding()) {
+            return redirect()->guest(route(WebRegisterController::onboardingStep($user)));
+        }
 
         // Already where the denial sends them: the card step page and its POST.
         if (! $denial || $request->url() === $denial->url) {

@@ -95,6 +95,9 @@ Route::middleware('auth:web')->group(function () {
     Route::post('/register/resend-verification', [WebRegisterController::class, 'resendVerification'])->name('register.resend')->middleware('throttle:3,1');
 
     Route::middleware('access.web')->group(function () {
+        // The goals step (same questions as the SPA wizard's first step).
+        Route::get('/register/goals', [WebRegisterController::class, 'goals'])->name('register.goals');
+        Route::post('/register/goals', [WebRegisterController::class, 'storeGoals'])->name('register.goals.store')->middleware('throttle:10,1');
         Route::get('/register/setup', [WebRegisterController::class, 'setup'])->name('register.setup');
         // The card step. EnsureWebAccess lets a user without a card reach
         // this page (it is where the denial sends them) and nothing past it.

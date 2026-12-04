@@ -155,11 +155,19 @@ Tests use in-memory SQLite (see `phpunit.xml`) — no external DB needed.
   (up to three `goals`) and a 90-day note — `POST /api/onboarding/profile`
   (`OnboardingController::profile`, open before the card via `ONBOARDING_PATTERNS`), one row per user in
   `onboarding_profiles` (`App\Models\OnboardingProfile`, slugs mirrored in the SPA's `src/lib/onboarding.ts`).
+  Agent signups answer the same questions at `/register/goals` (`WebRegisterController::goals`, after email
+  verification, before setup); `setup` and `continue` send back there while `User::needsOnboardingGoals()` (no
+  answers and onboarding not finished, so pre-step users are grandfathered). Both flows validate with
+  `OnboardingProfileRequest` and save with `OnboardingProfile::record()` (logs the `source`). The consent screen is
+  the agent flow's dashboard: `EnsureWebAccess` (on `oauth/authorize`) sends a user who could finish onboarding but
+  hasn't back to `WebRegisterController::onboardingStep()`, and `/register/continue` stamps and returns there.
+  `SignupFlowParityTest` compares both flows step by step, card-free and card-required.
   Readers: `User::apiPayload()['onboarding_profile']` (the SPA resumes past the step and picks the landing page
   from the persona), the MCP server instructions (`ViewsMaxServer::boot` appends `agentSummary()`),
   `storage/logs/onboarding.log` (one line per save) and `php artisan onboarding:goals [--days=30]` (counts
   plus the "other" write-ins and notes — the roadmap signal). Adding an option means the model constant, the SPA list
-  (slug, icon, landing page in `src/lib/onboarding.ts` / `GoalsStep.tsx`) and the locale files.
+  (slug, icon, landing page in `src/lib/onboarding.ts` / `GoalsStep.tsx`), the locale files and the labels in
+  `resources/views/auth/goals.blade.php`.
 
 - **Handle claims.** `social_handle_claims` (`App\Services\Social\HandleClaims::claim`) records which user first
   connected each social account (platform + platform account id + handle) and is never deleted — not on

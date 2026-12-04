@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\OnboardingProfileRequest;
 use App\Mcp\Tools\CreatePost;
+use App\Models\OnboardingProfile;
 use App\Models\User;
 use App\Support\UserAccess;
 use App\Services\Registration;
@@ -16,7 +18,8 @@ use Illuminate\Support\Facades\Auth;
  * routes/web.php. AI agents (Claude, ChatGPT, ...) send brand-new users to
  * /oauth/authorize → /login → here. Signup logs straight into the 'web' guard
  * (no email-verification gate on this guard; the SPA's own login keeps it) and
- * continues to /register/setup, where the user connects channels and then
+ * continues to /register/goals (the same questions as the SPA wizard's first
+ * step), then /register/setup, where the user connects channels, and then
  * returns to the intended consent screen to grant the agent access.
  */
 class WebRegisterController extends Controller
@@ -80,7 +83,7 @@ class WebRegisterController extends Controller
         $user = $request->user();
 
         if ($user->email_verified_at) {
-            return redirect()->route('register.setup');
+            return redirect()->route(self::onboardingStep($user));
         }
 
         return view('auth.verify', [
@@ -112,7 +115,42 @@ class WebRegisterController extends Controller
             Auth::guard('web')->setUser($user);
         }
 
-        return redirect()->route('register.setup')->with('status', 'Email verified. Now connect your channels.');
+        return redirect()->route(self::onboardingStep($user))->with('status', $user->needsOnboardingGoals()
+            ? 'Email verified. Now tell us what you are here to do.'
+            : 'Email verified. Now connect your channels.');
+    }
+
+    /** Where a verified user picks up: the goals step until it is answered, then setup. */
+    public static function onboardingStep(User $user): string
+    {
+        return $user->needsOnboardingGoals() ? 'register.goals' : 'register.setup';
+    }
+
+    /**
+     * "What are you here to do?": the goals step, asked once, before channels
+     * and the card. Users who answered it (or finished onboarding before it
+     * existed) go on to setup.
+     */
+    public function goals(Request $request)
+    {
+        $user = $request->user();
+        if (! $user->needsOnboardingGoals()) {
+            return redirect()->route('register.setup');
+        }
+
+        return view('auth.goals', [
+            'client' => $this->rememberAgent($request),
+            'hasAgent' => $request->session()->has(self::SESSION_AUTHORIZE_URL),
+            'needsCard' => UserAccess::denial($user)?->code === UserAccess::PAYMENT_REQUIRED,
+            'maxGoals' => OnboardingProfile::MAX_GOALS,
+        ]);
+    }
+
+    public function storeGoals(OnboardingProfileRequest $request)
+    {
+        OnboardingProfile::record($request->user(), $request->validated(), User::SIGNUP_SOURCE_AGENT);
+
+        return redirect()->route('register.setup');
     }
 
     /**
@@ -123,6 +161,9 @@ class WebRegisterController extends Controller
     public function setup(Request $request, SocialProviderManager $providers)
     {
         $user = $request->user();
+        if ($user->needsOnboardingGoals()) {
+            return redirect()->route('register.goals');
+        }
         $postable = CreatePost::availablePlatforms();
         $accounts = $user->socialAccounts()->get()->groupBy('platform');
 
@@ -174,6 +215,11 @@ class WebRegisterController extends Controller
     public function continue(Request $request)
     {
         $user = $request->user();
+        // Finishing onboarding needs the goals, however the user got here
+        // (e.g. the card step reached straight from the consent screen).
+        if ($user->needsOnboardingGoals()) {
+            return redirect()->route('register.goals');
+        }
         if (is_null($user->onboarding_completed_at) && $user->canCompleteOnboarding()) {
             $user->forceFill(['onboarding_completed_at' => now()])->save();
         }

@@ -434,6 +434,15 @@ class User extends Authenticatable implements Wallet
     }
 
     /**
+     * Still owes the goals step: onboarding not finished and no answers saved.
+     * Users who finished before the step existed are grandfathered.
+     */
+    public function needsOnboardingGoals(): bool
+    {
+        return is_null($this->onboarding_completed_at) && ! $this->onboardingProfile()->exists();
+    }
+
+    /**
      * The feature request votes cast by the user.
      */
     public function featureRequestVotes(): HasMany

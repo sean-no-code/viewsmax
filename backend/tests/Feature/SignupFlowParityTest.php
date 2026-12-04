@@ -7,6 +7,8 @@ use App\Models\Plan;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\StripeService;
+use App\Support\UserAccess;
+use Laravel\Passport\ClientRepository;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
@@ -50,7 +52,7 @@ class SignupFlowParityTest extends TestCase
         return $user;
     }
 
-    private function agentSignup(): User
+    private function agentSignup(bool $answerGoals = true): User
     {
         $this->post('/register', [
             'name' => 'Agent User', 'email' => 'agent@example.com',
@@ -58,9 +60,78 @@ class SignupFlowParityTest extends TestCase
         ])->assertRedirect(route('register.verify'));
 
         $mail = Mail::sent(VerifyEmailMail::class, fn ($m) => $m->hasTo('agent@example.com'))->last();
-        $this->get($mail->verifyUrl)->assertRedirect(route('register.setup'));
+        $this->get($mail->verifyUrl)->assertRedirect(route('register.goals'));
+        if ($answerGoals) {
+            $this->post(route('register.goals'), self::GOALS)->assertRedirect(route('register.setup'));
+        }
 
         return User::where('email', 'agent@example.com')->sole();
+    }
+
+    private const GOALS = ['persona' => 'creator', 'goals' => ['grow_audience']];
+
+    /** The SPA wizard's first step. */
+    private function appAnswersGoals(array $headers): void
+    {
+        $this->withHeaders($headers)->postJson('/api/onboarding/profile', self::GOALS)->assertOk();
+    }
+
+    /** A pending AI-agent connection (the consent screen the agent flow ends on). */
+    private function authorizeUrl(): string
+    {
+        $client = app(ClientRepository::class)->createAuthorizationCodeGrantClient('Claude', ['https://example.test/callback'], confidential: false);
+
+        return '/oauth/authorize?'.http_build_query([
+            'client_id' => $client->id,
+            'redirect_uri' => 'https://example.test/callback',
+            'response_type' => 'code',
+            'scope' => 'mcp',
+            'code_challenge' => str_repeat('x', 43),
+            'code_challenge_method' => 'S256',
+        ]);
+    }
+
+    /**
+     * What a signup ends up as, in the fields both flows must agree on: the
+     * SPA's user payload, the access rule, and the background-work scope.
+     */
+    private function outcome(User $user): array
+    {
+        $user = $user->fresh();
+        $payload = $user->apiPayload();
+
+        return [
+            'verified' => $payload['email_verified_at'] !== null,
+            'onboarded' => $payload['onboarding_completed_at'] !== null,
+            'onboarding_profile' => $payload['onboarding_profile'],
+            'has_active_plan' => $payload['has_active_plan'],
+            'access_expired' => $payload['access_expired'],
+            'window_days' => (int) round(now()->diffInDays($user->promo_expires_at)),
+            'roles' => $user->roles->pluck('name')->sort()->values()->all(),
+            'denial' => UserAccess::denial($user)?->code,
+            'with_access' => User::withAccess()->whereKey($user->id)->exists(),
+        ];
+    }
+
+    private function assertSameOutcome(User $app, User $agent, string $step): void
+    {
+        $this->assertSame($this->outcome($app), $this->outcome($agent), "app and agent signups differ {$step}");
+    }
+
+    /**
+     * The agent flow from the consent screen, as a user coming back from
+     * Claude meets it: sent through whatever onboarding is left, then let in.
+     */
+    private function agentFinishesAtConsent(User $agent, string $authorizeUrl): void
+    {
+        // A browser, not the SPA's JSON client (whose Accept header would stop
+        // Laravel remembering the consent screen as the intended URL).
+        $this->flushHeaders();
+        $this->actingAs($agent, 'web')->get($authorizeUrl)->assertRedirect(route('register.setup'));
+        $this->assertNull($agent->fresh()->onboarding_completed_at, 'consent must not be reached unfinished');
+        $location = $this->actingAs($agent, 'web')->get(route('register.continue'))->headers->get('Location');
+        $this->assertSame(parse_url($authorizeUrl, PHP_URL_PATH), parse_url((string) $location, PHP_URL_PATH));
+        $this->actingAs($agent, 'web')->get($authorizeUrl)->assertOk();
     }
 
     private function headers(User $user): array
@@ -181,5 +252,76 @@ class SignupFlowParityTest extends TestCase
         ])->all();
 
         $this->assertSame($codes['app'], $codes['agent'], 'outcome per flow: '.json_encode($codes));
+    }
+
+    public function test_card_free_both_flows_match_at_every_step(): void
+    {
+        config(['free_trial.card_required' => false]);
+        $authorizeUrl = $this->authorizeUrl();
+        $app = $this->appSignup();
+        $agent = $this->agentSignup(answerGoals: false);
+        $appHeaders = $this->headers($app);
+        $this->assertSameOutcome($app, $agent, 'after signup and verification');
+
+        $this->appAnswersGoals($appHeaders);
+        $this->actingAs($agent, 'web')->post(route('register.goals'), self::GOALS)->assertRedirect(route('register.setup'));
+        $this->assertSameOutcome($app, $agent, 'after the goals step');
+        $this->assertFalse($this->outcome($agent)['onboarded']);
+
+        $this->withHeaders($appHeaders)->postJson('/api/onboarding/complete')->assertOk();
+        $this->agentFinishesAtConsent($agent, $authorizeUrl);
+        $this->assertSameOutcome($app, $agent, 'after finishing onboarding');
+        $this->assertTrue($this->outcome($agent)['onboarded']);
+        $this->assertFalse($this->outcome($agent)['has_active_plan'], 'card-free: nobody added a card');
+    }
+
+    public function test_card_free_agent_signup_going_straight_back_to_claude_is_sent_through_onboarding(): void
+    {
+        // Verify, then return to Claude and press connect again without
+        // finishing setup: the consent screen must not let them past unfinished.
+        config(['free_trial.card_required' => false]);
+        $authorizeUrl = $this->authorizeUrl();
+        $agent = $this->agentSignup(answerGoals: false);
+
+        $this->actingAs($agent, 'web')->get($authorizeUrl)->assertRedirect(route('register.goals'));
+        $this->actingAs($agent, 'web')->post(route('register.goals'), self::GOALS)->assertRedirect(route('register.setup'));
+        $this->agentFinishesAtConsent($agent, $authorizeUrl);
+        $this->assertNotNull($agent->fresh()->onboarding_completed_at);
+    }
+
+    public function test_card_required_both_flows_match_at_every_step(): void
+    {
+        $this->stripeTrialing(2);
+        $app = $this->appSignup();
+        $agent = $this->agentSignup(answerGoals: false);
+        $appHeaders = $this->headers($app);
+        $this->assertSameOutcome($app, $agent, 'after signup and verification');
+
+        $this->appAnswersGoals($appHeaders);
+        $this->actingAs($agent, 'web')->post(route('register.goals'), self::GOALS)->assertRedirect(route('register.setup'));
+        $this->assertSameOutcome($app, $agent, 'after the goals step');
+
+        $this->appAddsCard($app, $appHeaders);
+        $this->agentAddsCard($agent);
+        $this->assertSameOutcome($app, $agent, 'after adding a card');
+        $this->assertTrue($this->outcome($agent)['onboarded']);
+    }
+
+    public function test_agent_signup_with_a_card_but_not_finished_is_sent_back_from_consent(): void
+    {
+        $authorizeUrl = $this->authorizeUrl();
+        $agent = $this->agentSignup();
+        $agent->plans()->attach(Plan::where('name', 'starter')->value('id'), ['status' => 'trialing', 'starts_at' => now(), 'stripe_subscription_id' => 'sub_x']);
+
+        $this->agentFinishesAtConsent($agent, $authorizeUrl);
+    }
+
+    public function test_consent_does_not_loop_for_an_exempt_user_who_cannot_finish_onboarding(): void
+    {
+        config(['free_trial.card_required' => false]);
+        $admin = User::factory()->admin()->withoutWindow()->create(['onboarding_completed_at' => null]);
+        $this->assertFalse($admin->canCompleteOnboarding());
+
+        $this->actingAs($admin, 'web')->get($this->authorizeUrl())->assertOk();
     }
 }

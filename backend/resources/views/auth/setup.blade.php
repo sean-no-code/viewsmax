@@ -6,14 +6,7 @@
 @section('content')
     <div class="card">
         <h1 class="card-title">Connect your channels</h1>
-        <div class="card-description setup-steps">
-            <span class="setup-step done"><b>✓</b> Verify email</span>
-            <span class="setup-step current"><b>2</b> Connect channels</span>
-            @if ($needsCard)
-                <span class="setup-step"><b>3</b> Add a card</span>
-            @endif
-            <span class="setup-step"><b>{{ $needsCard ? 4 : 3 }}</b> {{ $hasAgent ? 'Grant '.($client ?? 'your AI agent').' access' : 'Open ViewsMax' }}</span>
-        </div>
+        @include('auth.partials.setup-steps', ['current' => 'setup'])
 
         @if (session('error'))
             <div class="error">{{ session('error') }}</div>
@@ -119,12 +112,6 @@
     <style>
         /* The layout caps .card at 28rem; this page widens its column to 36rem (see the width section above). */
         .card { max-width: none; }
-        .setup-steps { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; }
-        .setup-step { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; color: var(--muted-foreground); }
-        .setup-step b { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 999px; background: var(--border); color: var(--foreground); font-size: 12px; }
-        .setup-step.current { color: var(--foreground); font-weight: 600; }
-        .setup-step.current b { background: var(--vm-red); color: #fff; }
-        .setup-step.done b { background: #16A34A; color: #fff; }
         .platforms { display: flex; flex-direction: column; gap: 10px; }
         .first-ask { margin-top: 20px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; }
         .first-ask-label { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted-foreground); }
