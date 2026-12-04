@@ -271,7 +271,7 @@ abstract class AbstractSocialProvider implements SocialProviderInterface
      * gap at publish time. Lenient on
      * purpose: an empty $granted (provider reported no scopes) passes, and
      * $required should only list what publishing really uses — optional extras
-     * (X follows.write, LinkedIn email) must not be in it.
+     * (LinkedIn email) must not be in it.
      *
      * Token responses carry scopes space-separated (X) or comma-separated
      * (LinkedIn); OAuthResult::fromArray already splits both.

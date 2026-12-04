@@ -35,10 +35,10 @@ return [
      | "Follow us" on the connect page: our own handle (or profile link) per
      | platform. When the user leaves the box ticked, their newly connected
      | account follows it. Leave a value empty to hide the box for that
-     | platform. Only X and Bluesky have an API for this.
+     | platform. Bluesky only: X would need its follow/unfollow permission
+     | (follows.write), which the app does not ask for.
      */
     'follow_us' => [
-        'x' => env('FOLLOW_US_X'),
         'bluesky' => env('FOLLOW_US_BLUESKY'),
     ],
 

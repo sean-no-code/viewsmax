@@ -5471,8 +5471,9 @@ class ViewsMaxApiService {
   // Ask the backend to build the OAuth authorization URL for a platform. The
   // backend keeps the PKCE verifier + CSRF state server-side and returns the
   // opaque `state` we echo back at exchange time.
-  // `followUs` = the "Follow us" box was left ticked: the backend then asks
-  // for the follow permission and follows our account after the exchange.
+  // `followUs` = the "Follow us" box was left ticked: the backend follows our
+  // account after the exchange, on a platform that offers it (none of the
+  // OAuth platforms does today; X's follow permission is never requested).
   async getSocialAuthUrl(platform: string, redirectUri: string, followUs = false): Promise<ApiResponse<{ authorization_url: string; state: string; redirect_uri: string }>> {
     if (isMockApi()) return { success: false, error: 'Not available in demo mode.' };
     try {

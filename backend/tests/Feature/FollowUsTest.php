@@ -9,10 +9,11 @@ use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 /**
- * "Follow us" on the connect page: when the box is left ticked, connecting an
- * X or Bluesky account also follows the ViewsMax account configured in
- * social.follow_us. A failed follow must never fail the connection, and the X
- * follow permission is only requested when the box is ticked.
+ * "Follow us" on the connect page: when the box is left ticked, connecting a
+ * Bluesky account also follows the ViewsMax account configured in
+ * social.follow_us. X is not offered: the app never asks X for the
+ * follow/unfollow permission (follows.write) and never follows from an X
+ * account, whatever is configured or sent.
  */
 class FollowUsTest extends TestCase
 {
@@ -37,18 +38,18 @@ class FollowUsTest extends TestCase
         ];
     }
 
-    private function fakeX(int $followStatus = 200): void
+    private function fakeX(): void
     {
         Http::fake([
             'api.twitter.com/2/oauth2/token' => Http::response([
                 'access_token' => 'tok', 'refresh_token' => 'ref', 'expires_in' => 7200,
-                'scope' => 'tweet.read tweet.write users.read offline.access media.write follows.write',
+                'scope' => 'tweet.read tweet.write users.read offline.access media.write',
             ]),
             'api.twitter.com/2/users/me*' => Http::response(['data' => ['id' => '111', 'name' => 'Jo', 'username' => 'jo']]),
             // The on-connect analytics import lists recent tweets; keep it off the network.
             'api.twitter.com/2/users/111/tweets*' => Http::response(['data' => []]),
             'api.twitter.com/2/users/by/username/viewsmax*' => Http::response(['data' => ['id' => '999', 'name' => 'ViewsMax', 'username' => 'viewsmax']]),
-            'api.twitter.com/2/users/111/following' => Http::response(['data' => ['following' => true]], $followStatus),
+            'api.twitter.com/2/users/111/following' => Http::response(['data' => ['following' => true]]),
         ]);
     }
 
@@ -75,65 +76,42 @@ class FollowUsTest extends TestCase
         $catalog = collect($this->withHeaders($this->headers)->getJson('/api/social/platforms')->json('data'))
             ->pluck('follow_us', 'platform');
 
-        $this->assertSame('viewsmax', $catalog['x']);
         $this->assertSame('viewsmax.bsky.social', $catalog['bluesky']);
+        $this->assertNull($catalog['x'], 'X must not offer "Follow us", even with a handle configured');
         $this->assertNull($catalog['linkedin']);
     }
 
     public function test_handles_can_be_pasted_as_profile_links(): void
     {
-        config(['social.follow_us' => ['x' => 'https://x.com/ViewsMax/', 'bluesky' => '@viewsmax.bsky.social']]);
+        $handle = fn () => collect($this->withHeaders($this->headers)->getJson('/api/social/platforms')->json('data'))
+            ->pluck('follow_us', 'platform')['bluesky'];
 
-        $catalog = collect($this->withHeaders($this->headers)->getJson('/api/social/platforms')->json('data'))
-            ->pluck('follow_us', 'platform');
+        config(['social.follow_us' => ['bluesky' => 'https://bsky.app/profile/viewsmax.bsky.social/']]);
+        $this->assertSame('viewsmax.bsky.social', $handle());
 
-        $this->assertSame('ViewsMax', $catalog['x']);
-        $this->assertSame('viewsmax.bsky.social', $catalog['bluesky']);
+        config(['social.follow_us' => ['bluesky' => '@viewsmax.bsky.social']]);
+        $this->assertSame('viewsmax.bsky.social', $handle());
     }
 
-    public function test_x_follow_permission_is_only_requested_when_ticked(): void
+    public function test_x_is_never_asked_for_the_follow_permission(): void
     {
         $base = '/api/social/x/auth-url?redirect_uri=https://app.test/social/callback';
 
-        $ticked = $this->withHeaders($this->headers)->getJson($base.'&follow_us=1')->json('data.authorization_url');
-        $unticked = $this->withHeaders($this->headers)->getJson($base)->json('data.authorization_url');
+        foreach ([$base, $base.'&follow_us=1'] as $url) {
+            $scope = urldecode($this->withHeaders($this->headers)->getJson($url)->json('data.authorization_url'));
 
-        $this->assertStringContainsString('follows.write', urldecode($ticked));
-        $this->assertStringNotContainsString('follows.write', urldecode($unticked));
-
-        // Nothing to follow → never ask for the permission.
-        config(['social.follow_us' => []]);
-        $off = $this->withHeaders($this->headers)->getJson($base.'&follow_us=1')->json('data.authorization_url');
-        $this->assertStringNotContainsString('follows.write', urldecode($off));
+            $this->assertStringContainsString('tweet.write', $scope);
+            $this->assertStringNotContainsString('follows.', $scope);
+        }
     }
 
-    public function test_connecting_x_with_the_box_ticked_follows_our_account(): void
+    public function test_connecting_x_follows_nobody_even_with_the_box_ticked(): void
     {
         $this->fakeX();
 
         $this->connectX(followUs: true)->assertOk()->assertJsonPath('success', true);
-
-        Http::assertSent(fn (HttpRequest $r) => str_ends_with($r->url(), '/2/users/111/following')
-            && $r->method() === 'POST'
-            && $r['target_user_id'] === '999');
-    }
-
-    public function test_connecting_x_with_the_box_unticked_follows_nobody(): void
-    {
-        $this->fakeX();
-
-        $this->connectX(followUs: false)->assertOk();
 
         $this->assertSame(0, $this->followRequests());
-    }
-
-    public function test_a_failed_follow_does_not_fail_the_connection(): void
-    {
-        $this->fakeX(followStatus: 403);
-
-        $this->connectX(followUs: true)->assertOk()->assertJsonPath('success', true);
-
-        $this->assertSame(1, $this->followRequests());
         $this->assertDatabaseHas('social_accounts', ['platform' => 'x', 'platform_account_id' => '111']);
     }
 

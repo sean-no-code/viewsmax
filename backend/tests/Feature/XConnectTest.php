@@ -49,15 +49,6 @@ class XConnectTest extends TestCase
         $this->assertContains('media.write', $account->scopes);
     }
 
-    public function test_the_optional_follow_scope_is_not_required(): void
-    {
-        $this->fakeExchange('tweet.read tweet.write users.read offline.access media.write');
-
-        (new XProvider)->connectFromCode(User::factory()->create(), 'code', 'https://app/cb');
-
-        $this->assertSame('connected', SocialAccount::sole()->status);
-    }
-
     public function test_connect_missing_publishing_scopes_fails_before_anything_is_stored(): void
     {
         $this->fakeExchange('tweet.read users.read offline.access');
